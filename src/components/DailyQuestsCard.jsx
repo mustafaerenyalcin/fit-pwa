@@ -13,7 +13,7 @@ import {
   Award
 } from 'lucide-react';
 import {
-  CUSTOM_QUEST_PRESETS,
+  getCustomQuestPresets,
   getDayQuestState,
   buildDailyQuests,
   syncDayQuestExtraXp,
@@ -23,6 +23,7 @@ import {
 } from '../lib/dailyQuests.js';
 import { sounds } from '../lib/audio.js';
 import { celebration } from '../lib/celebration.js';
+import { useI18n } from '../lib/i18n.js';
 
 export default function DailyQuestsCard({
   day,
@@ -35,6 +36,7 @@ export default function DailyQuestsCard({
   onNavigate,
   onQuickWaterAdd
 }) {
+  const { t } = useI18n();
   const [dayState, setDayState] = useState(() => getDayQuestState(day));
   const [customTitle, setCustomTitle] = useState('');
   const [errMsg, setErrMsg] = useState('');
@@ -53,7 +55,8 @@ export default function DailyQuestsCard({
     totals,
     water,
     dayState,
-    plan
+    plan,
+    t
   });
 
   useEffect(() => {
@@ -91,12 +94,12 @@ export default function DailyQuestsCard({
     setErrMsg('');
     const title = presetText ?? customTitle;
     try {
-      const next = addCustomDailyQuest(day, title);
+      const next = addCustomDailyQuest(day, title, t);
       setDayState(next);
       if (!presetText) setCustomTitle('');
       sounds.tap();
     } catch (err) {
-      setErrMsg(err?.message || 'Görev eklenemedi.');
+      setErrMsg(err?.message || t('quests.errFailed'));
     }
   };
 
@@ -106,9 +109,9 @@ export default function DailyQuestsCard({
   };
 
   const existingCustomTitles = new Set(
-    dayState.customTasks.map((t) => t.title.toLowerCase())
+    dayState.customTasks.map((tItem) => tItem.title.toLowerCase())
   );
-  const availablePresets = CUSTOM_QUEST_PRESETS.filter(
+  const availablePresets = getCustomQuestPresets(t).filter(
     (p) => !existingCustomTitles.has(p.toLowerCase())
   );
 
@@ -118,16 +121,16 @@ export default function DailyQuestsCard({
         <div className="fx-questsTitleWrap">
           <div className="fx-questsEyebrowRow">
             <span className="fx-questsEyebrow">
-              <Target size={14} color="#ff6b35" /> GÜNLÜK GÖREVLER
+              <Target size={14} color="#ff6b35" /> {t('quests.eyebrow')}
             </span>
             <span className={`fx-questsCountBadge ${summary.comboUnlocked ? 'complete' : ''}`}>
-              {summary.totalCompleted} / {summary.totalQuests} Tamamlandı
+              {t('quests.doneCount', { done: summary.totalCompleted, total: summary.totalQuests })}
             </span>
           </div>
           <p className="fx-questsSub">
             {summary.comboUnlocked
-              ? `Tüm 5 ana görev tamamlandı! +${summary.comboBonusXp} XP Tam Gün Kombosu hesabına eklendi.`
-              : `Tüm 5 ana görevi tamamla ve +${summary.comboBonusXp} XP Tam Gün Kombosu kazan.`}
+              ? t('quests.subActive', { xp: summary.comboBonusXp })
+              : t('quests.subIdle', { xp: summary.comboBonusXp })}
           </p>
         </div>
 
@@ -141,14 +144,17 @@ export default function DailyQuestsCard({
 
       {/* İlerleme Çubuğu + Combo Rozeti */}
       <div className="fx-questsBarRow">
-        <div className="fx-questsBarTrack" aria-label={`Görev tamamlama %${summary.completionPct}`}>
+        <div className="fx-questsBarTrack" aria-label={`${summary.completionPct}%`}>
           <div
             className={`fx-questsBarFill ${summary.comboUnlocked ? 'complete' : ''}`}
             style={{ width: `${summary.completionPct}%` }}
           />
         </div>
         <span className={`fx-questsComboPill ${summary.comboUnlocked ? 'active' : ''}`}>
-          <Award size={12} /> {summary.comboUnlocked ? 'Kombo +100 XP Aktif!' : `Kombo ${summary.coreCompleted}/5`}
+          <Award size={12} />{' '}
+          {summary.comboUnlocked
+            ? t('quests.comboUnlocked', { xp: summary.comboBonusXp })
+            : t('quests.comboProgress', { done: summary.coreCompleted, total: summary.coreTotal })}
         </span>
       </div>
 
@@ -239,8 +245,8 @@ export default function DailyQuestsCard({
                     type="button"
                     className="fx-iconBtn"
                     onClick={() => handleRemoveCustom(q.id)}
-                    aria-label="Özel görevi sil"
-                    title="Görevi kaldır"
+                    aria-label={t('quests.deleteAria')}
+                    title={t('quests.deleteTitle')}
                   >
                     <Trash2 size={14} />
                   </button>
@@ -257,16 +263,16 @@ export default function DailyQuestsCard({
           type="text"
           value={customTitle}
           onChange={(e) => setCustomTitle(e.target.value)}
-          placeholder="+ Kendine görev ekle (ör. 10.000 adım, 20 dk kardiyo)"
+          placeholder={t('quests.placeholder')}
           maxLength={80}
-          aria-label="Yeni günlük görev"
+          aria-label={t('quests.placeholder')}
         />
         <button
           type="submit"
           className="fx-btn fx-btn--sm fx-solarBtn"
           disabled={!customTitle.trim()}
         >
-          <Plus size={14} /> Ekle
+          <Plus size={14} /> {t('quests.addBtn')}
         </button>
       </form>
 

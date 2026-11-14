@@ -55,7 +55,9 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom'],
           'vendor-icons': ['lucide-react'],
           'vendor-supabase': ['@supabase/supabase-js'],
+          'vendor-capacitor': ['@capacitor/core', '@capacitor/local-notifications'],
           'data-exercises': ['./src/lib/exerciseMedia.js', './src/lib/workoutPlans.js', './src/lib/exerciseGuide.js'],
+          'data-nutrition': ['./src/lib/foodDatabase.js', './src/lib/programGenerator.js'],
           'vendor-i18n': ['./src/lib/i18n.js']
         }
       }

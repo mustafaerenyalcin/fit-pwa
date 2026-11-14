@@ -1,10 +1,13 @@
 /**
  * Günlük Görevler (Daily Quests), Tam Gün Kombosu (+100 XP) ve Özel Görev Motoru
  * Kullanıcının gerçek antrenman, protein, hidrasyon, check-in ve günlük alışkanlık
- * verilerini birleştirir; tüm veriler kullanıcıya özel yerel kasada saklanır.
+ * verilerini birleştirir; yerel kasa + Supabase `fit_data` ayar senkronu ile cihazlar arası taşınır.
  */
 
 import { today } from './calculations.js';
+import { translate } from './i18n.js';
+import { getSetting, setSetting, subscribe } from './store.js';
+import { scheduleSync } from './supabase.js';
 
 const QUESTS_STORAGE_KEY = 'fit-daily-quests-v1';
 const ACTIVE_USER_KEY = 'fit-active-user-id';
@@ -18,6 +21,18 @@ export const CUSTOM_QUEST_PRESETS = [
   '10 dk Foam Roller & Esneme',
   'Şekersiz / Temiz Gün'
 ];
+
+export function getCustomQuestPresets(t = translate) {
+  return [
+    t('quests.preset1'),
+    t('quests.preset2'),
+    t('quests.preset3'),
+    t('quests.preset4')
+  ];
+}
+
+let isApplyingCloudMerge = false;
+let cloudSubInitialized = false;
 
 function getStorageKey() {
   if (typeof window === 'undefined') return QUESTS_STORAGE_KEY;
@@ -36,8 +51,80 @@ export function notifyQuestsChanged() {
   }
 }
 
+function pruneOldDays(days = {}) {
+  const next = { ...days };
+  const dayKeys = Object.keys(next).sort();
+  if (dayKeys.length > 30) {
+    for (const oldKey of dayKeys.slice(0, dayKeys.length - 30)) {
+      delete next[oldKey];
+    }
+  }
+  return next;
+}
+
+/**
+ * Yerel ve buluttan gelen günlük görev günlüklerini kayıpsız birleştirir.
+ */
+export function mergeDailyQuestDays(localDays = {}, cloudDays = {}) {
+  const keys = new Set([...Object.keys(localDays || {}), ...Object.keys(cloudDays || {})]);
+  const merged = {};
+  for (const dayKey of keys) {
+    const loc = localDays?.[dayKey];
+    const cld = cloudDays?.[dayKey];
+    if (!loc && !cld) continue;
+    const manualSet = new Set([
+      ...(Array.isArray(loc?.manualDoneIds) ? loc.manualDoneIds : []),
+      ...(Array.isArray(cld?.manualDoneIds) ? cld.manualDoneIds : [])
+    ]);
+    const taskMap = new Map();
+    for (const item of Array.isArray(cld?.customTasks) ? cld.customTasks : []) {
+      if (item?.id) taskMap.set(item.id, { ...item });
+    }
+    for (const item of Array.isArray(loc?.customTasks) ? loc.customTasks : []) {
+      if (!item?.id) continue;
+      const existing = taskMap.get(item.id);
+      taskMap.set(item.id, existing ? { ...existing, ...item, done: Boolean(item.done || existing.done) } : { ...item });
+    }
+    merged[dayKey] = {
+      manualDoneIds: Array.from(manualSet),
+      customTasks: Array.from(taskMap.values()).slice(0, MAX_CUSTOM_PER_DAY),
+      extraXp: Math.max(Number(loc?.extraXp) || 0, Number(cld?.extraXp) || 0)
+    };
+  }
+  return pruneOldDays(merged);
+}
+
+function syncFromCloudStore() {
+  if (typeof window === 'undefined' || isApplyingCloudMerge) return;
+  try {
+    const cloudDays = getSetting('dailyQuests');
+    if (!cloudDays || typeof cloudDays !== 'object') return;
+    const localRaw = localStorage.getItem(getStorageKey());
+    const localParsed = localRaw ? JSON.parse(localRaw) : { days: {} };
+    const localDays = localParsed && typeof localParsed.days === 'object' ? localParsed.days : {};
+    const mergedDays = mergeDailyQuestDays(localDays, cloudDays);
+    if (JSON.stringify(localDays) !== JSON.stringify(mergedDays)) {
+      isApplyingCloudMerge = true;
+      localStorage.setItem(getStorageKey(), JSON.stringify({ days: mergedDays }));
+      notifyQuestsChanged();
+      isApplyingCloudMerge = false;
+    }
+  } catch {
+    isApplyingCloudMerge = false;
+  }
+}
+
+export function initCloudQuestSync() {
+  if (cloudSubInitialized || typeof window === 'undefined') return;
+  cloudSubInitialized = true;
+  subscribe(() => syncFromCloudStore());
+  window.addEventListener('fit-sync-change', syncFromCloudStore);
+  syncFromCloudStore();
+}
+
 function readAllQuestStore() {
   if (typeof window === 'undefined') return { days: {} };
+  initCloudQuestSync();
   try {
     const raw = localStorage.getItem(getStorageKey());
     if (!raw) return { days: {} };
@@ -50,16 +137,18 @@ function readAllQuestStore() {
 
 function writeAllQuestStore(store) {
   if (typeof window === 'undefined') return;
+  const cleanStore = { days: pruneOldDays(store?.days || {}) };
   try {
-    // Son 30 günden eski kayıtları buda
-    const dayKeys = Object.keys(store.days || {}).sort();
-    if (dayKeys.length > 30) {
-      for (const oldKey of dayKeys.slice(0, dayKeys.length - 30)) {
-        delete store.days[oldKey];
-      }
+    localStorage.setItem(getStorageKey(), JSON.stringify(cleanStore));
+    if (!isApplyingCloudMerge) {
+      isApplyingCloudMerge = true;
+      setSetting('dailyQuests', cleanStore.days);
+      isApplyingCloudMerge = false;
+      scheduleSync();
     }
-    localStorage.setItem(getStorageKey(), JSON.stringify(store));
-  } catch {}
+  } catch {
+    isApplyingCloudMerge = false;
+  }
   notifyQuestsChanged();
 }
 
@@ -110,7 +199,8 @@ export function buildDailyQuests({
   totals = { calories: 0, protein: 0 },
   water = 0,
   dayState = null,
-  plan = null
+  plan = null,
+  t = translate
 } = {}) {
   const state = dayState || getDayQuestState(day);
   const workouts = Array.isArray(entries.workout) ? entries.workout : [];
@@ -139,56 +229,56 @@ export function buildDailyQuests({
       id: 'workout',
       kind: 'auto',
       actionType: 'workout',
-      title: isRestDay ? 'Aktif Dinlenme & Mobilite Tamamla' : 'Günün Antrenmanını Tamamla',
-      hint: workoutDone ? 'Bugünkü seans kaydedildi' : plan?.name || 'Planlanan seansı başlat',
+      title: isRestDay ? t('quests.workoutRestTitle') : t('quests.workoutTitle'),
+      hint: workoutDone ? t('quests.workoutDoneHint') : plan?.name || t('quests.workoutPendingHint'),
       xp: 120,
       done: workoutDone,
       progressPct: workoutDone ? 100 : 0,
-      ctaLabel: workoutDone ? 'Tamamlandı' : 'Başlat'
+      ctaLabel: workoutDone ? t('quests.ctaDone') : t('quests.ctaStart')
     },
     {
       id: 'protein',
       kind: 'auto',
       actionType: 'nutrition',
-      title: `Protein Hedefini Vur (${Math.round(targetProtein * 0.9)}g+)`,
-      hint: `${currentProtein} / ${targetProtein} g protein`,
+      title: t('quests.proteinTitle', { grams: Math.round(targetProtein * 0.9) }),
+      hint: t('quests.proteinHint', { current: currentProtein, target: targetProtein }),
       xp: 80,
       done: proteinDone,
       progressPct: Math.min(100, Math.round((currentProtein / (targetProtein * 0.9)) * 100)),
-      ctaLabel: proteinDone ? 'Tamamlandı' : 'Öğün Ekle'
+      ctaLabel: proteinDone ? t('quests.ctaDone') : t('quests.ctaAddMeal')
     },
     {
       id: 'water',
       kind: 'auto',
       actionType: 'water',
-      title: `Hidrasyon Hedefi (${(targetWater / 1000).toFixed(1)} L Su)`,
-      hint: `${currentWater} / ${targetWater} ml`,
+      title: t('quests.waterTitle', { liters: (targetWater / 1000).toFixed(1) }),
+      hint: t('quests.waterHint', { current: currentWater, target: targetWater }),
       xp: 60,
       done: waterDone,
       progressPct: Math.min(100, Math.round((currentWater / targetWater) * 100)),
-      ctaLabel: waterDone ? 'Tamamlandı' : '+500 ml'
+      ctaLabel: waterDone ? t('quests.ctaDone') : t('quests.ctaWater')
     },
     {
       id: 'checkin',
       kind: 'auto',
       actionType: 'checkin',
-      title: 'Sabah Biyometri / Uyku Check-in',
-      hint: checkinDone ? 'Toparlanma & uyku kaydedildi' : '20 sn check-in veya uyku gir',
+      title: t('quests.checkinTitle'),
+      hint: checkinDone ? t('quests.checkinDoneHint') : t('quests.checkinPendingHint'),
       xp: 40,
       done: checkinDone,
       progressPct: checkinDone ? 100 : 0,
-      ctaLabel: checkinDone ? 'Tamamlandı' : 'Check-in'
+      ctaLabel: checkinDone ? t('quests.ctaDone') : t('quests.ctaCheckin')
     },
     {
       id: 'recovery',
       kind: 'toggle',
       actionType: 'toggle',
-      title: 'Kreatin 5g & 5 dk Mobilite Esneme',
-      hint: hasSuppToday ? 'Takviye kaydı ile tamamlandı' : 'Tek dokunuşla onayla',
+      title: t('quests.recoveryTitle'),
+      hint: hasSuppToday ? t('quests.recoverySuppHint') : t('quests.recoveryTapHint'),
       xp: 45,
       done: recoveryDone,
       progressPct: recoveryDone ? 100 : 0,
-      ctaLabel: recoveryDone ? 'Tamamlandı' : 'Onayla'
+      ctaLabel: recoveryDone ? t('quests.ctaDone') : t('quests.ctaConfirm')
     }
   ];
 
@@ -197,7 +287,7 @@ export function buildDailyQuests({
     kind: 'custom',
     actionType: 'toggle',
     title: item.title,
-    hint: 'Özel Günlük Görev',
+    hint: t('quests.customHint'),
     xp: CUSTOM_QUEST_XP,
     done: Boolean(item.done),
     progressPct: item.done ? 100 : 0
@@ -259,12 +349,12 @@ export function toggleQuestCompletion(dayIso, questId) {
   });
 }
 
-export function addCustomDailyQuest(dayIso, rawTitle) {
+export function addCustomDailyQuest(dayIso, rawTitle, t = translate) {
   const title = String(rawTitle || '').trim().slice(0, 80);
-  if (!title) throw new Error('Lütfen görev adını yazın.');
+  if (!title) throw new Error(t('quests.errEmpty'));
   const current = getDayQuestState(dayIso);
   if (current.customTasks.length >= MAX_CUSTOM_PER_DAY) {
-    throw new Error(`Günde en fazla ${MAX_CUSTOM_PER_DAY} özel görev ekleyebilirsin.`);
+    throw new Error(t('quests.errMax', { max: MAX_CUSTOM_PER_DAY }));
   }
   const newTask = {
     id: `cq_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,

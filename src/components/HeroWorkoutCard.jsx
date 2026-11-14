@@ -54,7 +54,8 @@ export default function HeroWorkoutCard({
     target,
     totals,
     water,
-    plan
+    plan,
+    t
   }) : null;
 
   const workoutName = workoutDone

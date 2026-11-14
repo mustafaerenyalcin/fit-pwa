@@ -1,12 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { Bell, BellRing, Check, Droplets, Flame, ShieldAlert } from 'lucide-react';
 import { Card } from './ui.jsx';
+import { requestNotificationAccess, syncNativeSmartReminders, isNativeCapacitor } from '../lib/notifications.js';
 
 const REMINDERS_KEY = 'fit-smart-reminders-v1';
 
 export default function SmartReminders({ totals, target, setMessage }) {
   const [permission, setPermission] = useState(() =>
-    typeof Notification !== 'undefined' ? Notification.permission : 'unsupported'
+    isNativeCapacitor()
+      ? 'granted'
+      : typeof Notification !== 'undefined'
+        ? Notification.permission
+        : 'unsupported'
   );
 
   const [prefs, setPrefs] = useState(() => {
@@ -25,17 +30,21 @@ export default function SmartReminders({ totals, target, setMessage }) {
   useEffect(() => {
     try {
       localStorage.setItem(REMINDERS_KEY, JSON.stringify(prefs));
+      if (permission === 'granted') {
+        syncNativeSmartReminders(prefs);
+      }
     } catch {}
-  }, [prefs]);
+  }, [prefs, permission]);
 
   const requestPerm = async () => {
-    if (typeof Notification === 'undefined') {
+    const res = await requestNotificationAccess();
+    setPermission(res);
+    if (res === 'unsupported') {
       setMessage?.('Bu tarayıcı masaüstü/mobil bildirimleri desteklemiyor.');
       return;
     }
-    const res = await Notification.requestPermission();
-    setPermission(res);
     if (res === 'granted') {
+      await syncNativeSmartReminders(prefs);
       sendTestNotification();
     } else {
       setMessage?.('Bildirim izni verilmedi. Tarayıcı adres çubuğundan izin verebilirsin.');

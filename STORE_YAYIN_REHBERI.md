@@ -26,12 +26,12 @@ Kod tarafı, ikon boyutları, yasal metinler, KVKK/GDPR veri silme, 4 kişilik A
 ## 2. Apple App Store Connect (iOS Yayını)
 
 ### A. Native Paketleme (Capacitor iOS — Mac / Xcode gerekir)
+Paketler (`@capacitor/core`, `@capacitor/cli`, `@capacitor/local-notifications`) ve `npm` kısayolları `package.json` içine eklendi:
 ```bash
 npm run build
-npm install @capacitor/core @capacitor/cli @capacitor/ios
-npx cap add ios
-npx cap sync ios
-npx cap open ios
+npm install @capacitor/ios
+npm run cap:add:ios
+npm run cap:open:ios
 ```
 1. **Bundle Identifier:** `com.fitatelier.app` (`capacitor.config.json` ile aynı).
 2. **Uygulama İkonu:** `public/icons/app-icon-1024.png` (`1024×1024`, alfa kanalsız düz PNG) Xcode → `Assets.xcassets/AppIcon` içine sürüklenir.
@@ -51,10 +51,9 @@ npx cap open ios
 ### Seçenek A: Capacitor Android (Önerilen Native AAB)
 ```bash
 npm run build
-npm install @capacitor/core @capacitor/cli @capacitor/android
-npx cap add android
-npx cap sync android
-npx cap open android
+npm install @capacitor/android
+npm run cap:add:android
+npm run cap:open:android
 ```
 Android Studio → **Build → Generate Signed Bundle / APK → Android App Bundle (.aab)**.
 

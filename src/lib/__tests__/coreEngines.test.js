@@ -607,4 +607,63 @@ describe('Daily Quests & Full-Sweep Combo Engine', () => {
     expect(getDayQuestState(dayIso).customTasks).toHaveLength(5);
     expect(getStoredQuestExtraXp()).toBe(0);
   });
+
+  it('localizes Daily Quests & header.aiEnergy cleanly without duplicate colons across all 4 languages', async () => {
+    const { translate } = await import('../i18n.js');
+    const { buildDailyQuests, getCustomQuestPresets } = await import('../dailyQuests.js');
+
+    for (const lang of ['tr', 'en', 'de', 'es']) {
+      const energyLabel = translate('header.aiEnergy', {}, lang);
+      expect(energyLabel.trim().endsWith(':')).toBe(false);
+      expect(translate('quests.eyebrow', {}, lang)).not.toBe('quests.eyebrow');
+      const presets = getCustomQuestPresets((k, v) => translate(k, v, lang));
+      expect(presets).toHaveLength(4);
+      expect(presets.every((p) => !p.startsWith('quests.'))).toBe(true);
+    }
+
+    const enSummary = buildDailyQuests({
+      day: '2026-11-14',
+      target: { protein: 150, water: 3000 },
+      totals: { protein: 0 },
+      water: 0,
+      t: (k, v) => translate(k, v, 'en')
+    });
+    expect(enSummary.quests[0].title).toBe('Complete Today’s Workout');
+    expect(enSummary.quests[1].title).toContain('Hit Protein Goal');
+    expect(enSummary.quests[2].title).toContain('Hydration Target');
+  });
+
+  it('merges multi-device Daily Quests cloud snapshots losslessly (two-way sync safety)', async () => {
+    const { mergeDailyQuestDays } = await import('../dailyQuests.js');
+
+    const localDays = {
+      '2026-11-14': {
+        manualDoneIds: ['recovery'],
+        customTasks: [{ id: 'cq_a', title: '10.000 Adım', xp: 30, done: true }],
+        extraXp: 45
+      }
+    };
+    const cloudDays = {
+      '2026-11-14': {
+        manualDoneIds: [],
+        customTasks: [
+          { id: 'cq_a', title: '10.000 Adım', xp: 30, done: false },
+          { id: 'cq_b', title: '15 dk Kardiyo', xp: 30, done: true }
+        ],
+        extraXp: 35
+      },
+      '2026-11-13': {
+        manualDoneIds: ['recovery'],
+        customTasks: [],
+        extraXp: 180
+      }
+    };
+
+    const merged = mergeDailyQuestDays(localDays, cloudDays);
+    expect(merged['2026-11-14'].manualDoneIds).toContain('recovery');
+    expect(merged['2026-11-14'].customTasks).toHaveLength(2);
+    expect(merged['2026-11-14'].customTasks.find((t) => t.id === 'cq_a').done).toBe(true);
+    expect(merged['2026-11-14'].extraXp).toBe(45);
+    expect(merged['2026-11-13'].extraXp).toBe(180);
+  });
 });
