@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Play,
   CheckCircle2,
@@ -16,9 +16,11 @@ import {
 } from 'lucide-react';
 import { sounds } from '../lib/audio.js';
 import { calculateReadiness } from '../lib/readinessEngine.js';
+import { buildDailyQuests } from '../lib/dailyQuests.js';
 import { useI18n } from '../lib/i18n.js';
 
 export default function HeroWorkoutCard({
+  day,
   plan,
   isRest,
   doneToday = [],
@@ -35,14 +37,25 @@ export default function HeroWorkoutCard({
   const [showReadinessDetails, setShowReadinessDetails] = useState(false);
   const [showMissions, setShowMissions] = useState(false);
   const [showAllMoves, setShowAllMoves] = useState(false);
+  const [questTick, setQuestTick] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => setQuestTick((c) => c + 1);
+    window.addEventListener('fit-quests-changed', refresh);
+    return () => window.removeEventListener('fit-quests-changed', refresh);
+  }, []);
 
   const readiness = calculateReadiness(entries, profile, target);
   const workoutDone = doneToday.length > 0;
-
-  // Daily missions status
-  const isProteinDone = totals.protein >= (target.protein || 140) * 0.9;
-  const isWaterDone = water >= (target.water || 2500);
-  const completedMissions = [workoutDone, isProteinDone, isWaterDone].filter(Boolean).length;
+  // questTick okunarak özel görev / manuel onaylarda mini-bar anında güncellenir
+  const questSummary = questTick >= 0 ? buildDailyQuests({
+    day,
+    entries,
+    target,
+    totals,
+    water,
+    plan
+  }) : null;
 
   const workoutName = workoutDone
     ? doneToday.map((w) => w.payload?.name).join(', ')
@@ -252,46 +265,43 @@ export default function HeroWorkoutCard({
         )}
       </div>
 
-      {/* GÜNLÜK 3 GÖREV MİNİ ÇUBUĞU */}
+      {/* GÜNLÜK GÖREVLER ÖZET ÇUBUĞU */}
       <div className="fx-zenMissionsBar">
         <button
           type="button"
           className="fx-zenMissionsToggle"
           onClick={() => {
             sounds.tap();
-            setShowMissions((prev) => !prev);
+            const targetEl = document.getElementById('daily-quests-card');
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+              setShowMissions((prev) => !prev);
+            }
           }}
         >
           <div className="fx-zenMissionsLeft">
             <Target size={13} color="#ff4d1c" />
             <span className="fx-zenMissionsEyebrow">{t('hero.dailyMissions')}</span>
             <span className="fx-zenMissionsCountPill">
-              <b>{completedMissions}/3</b> {t('hero.completedCount')}
+              <b>{questSummary.totalCompleted}/{questSummary.totalQuests}</b> {t('hero.completedCount')}
             </span>
           </div>
           <div className="fx-zenMissionsRight">
-            <span className="fx-zenXpReward">+{completedMissions * 80 + 100} XP</span>
+            <span className="fx-zenXpReward">+{questSummary.earnedXp} XP</span>
             {showMissions ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
           </div>
         </button>
 
         {showMissions && (
           <div className="fx-zenMissionsDropdown animate-fade-in">
-            <div className={`fx-zenMissionRow ${workoutDone ? 'done' : ''}`}>
-              <CheckCircle2 size={14} color={workoutDone ? '#10b981' : 'var(--fx-muted)'} />
-              <span>{t('hero.missionWorkout')}</span>
-              <b>+120 XP</b>
-            </div>
-            <div className={`fx-zenMissionRow ${isProteinDone ? 'done' : ''}`}>
-              <CheckCircle2 size={14} color={isProteinDone ? '#10b981' : 'var(--fx-muted)'} />
-              <span>{t('hero.missionProtein')}</span>
-              <b>+80 XP</b>
-            </div>
-            <div className={`fx-zenMissionRow ${isWaterDone ? 'done' : ''}`}>
-              <CheckCircle2 size={14} color={isWaterDone ? '#10b981' : 'var(--fx-muted)'} />
-              <span>{t('hero.missionWater')}</span>
-              <b>+60 XP</b>
-            </div>
+            {questSummary.quests.map((q) => (
+              <div key={q.id} className={`fx-zenMissionRow ${q.done ? 'done' : ''}`}>
+                <CheckCircle2 size={14} color={q.done ? '#10b981' : 'var(--fx-muted)'} />
+                <span>{q.title}</span>
+                <b>+{q.xp} XP</b>
+              </div>
+            ))}
           </div>
         )}
       </div>

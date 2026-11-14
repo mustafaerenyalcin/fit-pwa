@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Activity, Sparkles, Flame, Shield, ShieldCheck } from 'lucide-react';
 import AthleteHeaderBar from '../components/AthleteHeaderBar.jsx';
 import HeroWorkoutCard from '../components/HeroWorkoutCard.jsx';
+import DailyQuestsCard from '../components/DailyQuestsCard.jsx';
 import LeapWorkoutCatalog from '../components/LeapWorkoutCatalog.jsx';
 import DailyTelemetryCard from '../components/DailyTelemetryCard.jsx';
 import AthleteToolsLaunchpad from '../components/AthleteToolsLaunchpad.jsx';
@@ -133,6 +134,7 @@ export default function TodayView({
 
       {/* 3. GÜNÜN ODAĞI: ANTRENMAN VE HAZIRLIK HERO KARTI */}
       <HeroWorkoutCard
+        day={day}
         plan={plan}
         isRest={isRest}
         doneToday={doneToday}
@@ -144,6 +146,19 @@ export default function TodayView({
         onStartWorkout={onStartWorkout}
         onNavigate={onNavigate}
         onOpenStoryCard={() => setShowStoryModal(true)}
+      />
+
+      {/* 3.2 İNTERAKTİF GÜNLÜK GÖREVLER & TAM GÜN KOMBOSU */}
+      <DailyQuestsCard
+        day={day}
+        plan={plan}
+        entries={entries}
+        target={target}
+        totals={totals}
+        water={water}
+        onStartWorkout={onStartWorkout}
+        onNavigate={onNavigate}
+        onQuickWaterAdd={onQuickWaterAdd}
       />
 
       {/* 3.5 EV EGZERSİZLERİ (LEAP FITNESS) EKİPMANSIZ KAS GRUBU KATALOĞU */}

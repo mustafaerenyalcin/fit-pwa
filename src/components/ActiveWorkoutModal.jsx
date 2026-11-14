@@ -60,7 +60,16 @@ export default function ActiveWorkoutModal({
       }
     } catch {}
 
-    const initialExercises = plan.moves.map((move) => {
+    const fallbackMobilityMoves = [
+      ['Doorway Chest Stretch (Göğüs Açma)', '2x30 sn', 'Chest', 'Omuzları geriye açarak postürü rahatlat.'],
+      ['Glute Bridge (Kalça Köprüsü)', '2x15', 'Glutes', 'Tepe noktada kalçayı 1 sn sıkarak beli koru.'],
+      ['Forearm Plank', '2x30 sn', 'Core', 'Kalçayı düşürmeden karın duvarını aktif tut.']
+    ];
+    const sourceMoves = Array.isArray(plan?.moves) && plan.moves.length > 0
+      ? plan.moves
+      : fallbackMobilityMoves;
+
+    const initialExercises = sourceMoves.map((move) => {
       const name = move.name || move[0];
       const reps = move.sets || move[1];
       const muscle = move.muscle || move[2] || 'Kas';
@@ -94,8 +103,8 @@ export default function ActiveWorkoutModal({
     });
 
     return {
-      planName: plan.name,
-      planFocus: plan.focus,
+      planName: plan?.name || 'Aktif Dinlenme & Mobilite',
+      planFocus: plan?.focus || 'Toparlanma & Esneklik',
       startTime: Date.now(),
       elapsedSeconds: 0,
       exercises: initialExercises,

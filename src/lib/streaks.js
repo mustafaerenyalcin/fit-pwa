@@ -5,6 +5,7 @@
 
 import { today } from './calculations.js';
 import { calculateWorkoutVolume } from './exerciseStats.js';
+import { getStoredQuestExtraXp } from './dailyQuests.js';
 
 const shiftIso = (iso, delta) => {
   const d = new Date(iso + 'T12:00:00');
@@ -111,13 +112,14 @@ export function calculateGamification(entries = {}, target = {}) {
   }
   const proteinHitDays = Object.values(proteinByDay).filter((p) => p >= (target.protein || 120) * 0.9).length;
 
-  // XP hesabı
+  // XP hesabı (antrenman, check-in, protein, hacim + günlük görev/kombo bonusu)
   const xp =
     workouts.length * 120 +
     checkins.length * 40 +
     proteinHitDays * 60 +
     streak.totalActiveDays * 25 +
-    Math.floor(totalVolume / 500) * 15;
+    Math.floor(totalVolume / 500) * 15 +
+    getStoredQuestExtraXp();
 
   const level = Math.floor(xp / 500) + 1;
   const currentLevelXp = xp % 500;

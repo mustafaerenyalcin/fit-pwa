@@ -502,3 +502,109 @@ describe('App Store & Google Play Store Release Readiness', () => {
     expect(localStorage.getItem('fit-ai-membership-v1')).toBeNull();
   });
 });
+
+describe('Daily Quests & Full-Sweep Combo Engine', () => {
+  it('builds 5 core quests, unlocks +100 XP combo only when all 5 finish, and raises gamification XP without double-counting', async () => {
+    localStorage.clear();
+    const {
+      buildDailyQuests,
+      toggleQuestCompletion,
+      syncDayQuestExtraXp,
+      getStoredQuestExtraXp,
+      FULL_SWEEP_COMBO_XP
+    } = await import('../dailyQuests.js');
+    const { calculateGamification } = await import('../streaks.js');
+
+    const dayIso = '2026-11-14';
+    const baseSummary = buildDailyQuests({
+      day: dayIso,
+      entries: { workout: [], checkin: [], meal: [] },
+      target: { protein: 140, water: 2500 },
+      totals: { protein: 0, calories: 0 },
+      water: 0
+    });
+
+    expect(baseSummary.coreTotal).toBe(5);
+    expect(baseSummary.coreCompleted).toBe(0);
+    expect(baseSummary.comboUnlocked).toBe(false);
+    expect(baseSummary.earnedXp).toBe(0);
+    expect(baseSummary.possibleXp).toBe(120 + 80 + 60 + 40 + 45 + FULL_SWEEP_COMBO_XP);
+
+    // 4/5 core done -> combo must stay locked
+    toggleQuestCompletion(dayIso, 'recovery');
+    const partialSummary = buildDailyQuests({
+      day: dayIso,
+      entries: {
+        workout: [{ id: 'w1', day: dayIso }],
+        checkin: [{ id: 'c1', day: dayIso }],
+        meal: [{ id: 'm1', day: dayIso }]
+      },
+      target: { protein: 140, water: 2500 },
+      totals: { protein: 130, calories: 1900 },
+      water: 1500
+    });
+    expect(partialSummary.coreCompleted).toBe(4);
+    expect(partialSummary.comboUnlocked).toBe(false);
+
+    // 5/5 core done -> combo unlocks (+100 XP)
+    const fullSummary = buildDailyQuests({
+      day: dayIso,
+      entries: {
+        workout: [{ id: 'w1', day: dayIso }],
+        checkin: [{ id: 'c1', day: dayIso }],
+        meal: [{ id: 'm1', day: dayIso }]
+      },
+      target: { protein: 140, water: 2500 },
+      totals: { protein: 130, calories: 1900 },
+      water: 2500
+    });
+    expect(fullSummary.coreCompleted).toBe(5);
+    expect(fullSummary.comboUnlocked).toBe(true);
+    expect(fullSummary.earnedXp).toBe(120 + 80 + 60 + 40 + 45 + 100);
+    expect(fullSummary.expectedExtraXp).toBe(35 + 45 + 100);
+
+    syncDayQuestExtraXp(dayIso, fullSummary);
+    expect(getStoredQuestExtraXp()).toBe(180);
+
+    const gami = calculateGamification(
+      {
+        workout: [{ id: 'w1', day: dayIso }],
+        checkin: [{ id: 'c1', day: dayIso }],
+        meal: [{ id: 'm1', day: dayIso, payload: { protein: 130 } }]
+      },
+      { protein: 140 }
+    );
+    // Workout(120) + Checkin(40) + Protein(60) + ActiveDay(25) + QuestExtra(180) = 425 XP
+    expect(gami.xp).toBe(120 + 40 + 60 + 25 + 180);
+  });
+
+  it('supports adding, toggling, removing custom daily quests and enforces max-6 limit', async () => {
+    localStorage.clear();
+    const {
+      addCustomDailyQuest,
+      toggleQuestCompletion,
+      removeCustomDailyQuest,
+      getDayQuestState,
+      getStoredQuestExtraXp
+    } = await import('../dailyQuests.js');
+
+    const dayIso = '2026-11-14';
+    expect(() => addCustomDailyQuest(dayIso, '   ')).toThrow();
+
+    for (let i = 1; i <= 6; i += 1) {
+      addCustomDailyQuest(dayIso, `Özel Görev ${i}`);
+    }
+    expect(() => addCustomDailyQuest(dayIso, 'Yedinci Görev')).toThrow();
+
+    const stateAfterAdd = getDayQuestState(dayIso);
+    expect(stateAfterAdd.customTasks).toHaveLength(6);
+
+    const firstId = stateAfterAdd.customTasks[0].id;
+    toggleQuestCompletion(dayIso, firstId);
+    expect(getStoredQuestExtraXp()).toBe(30);
+
+    removeCustomDailyQuest(dayIso, firstId);
+    expect(getDayQuestState(dayIso).customTasks).toHaveLength(5);
+    expect(getStoredQuestExtraXp()).toBe(0);
+  });
+});

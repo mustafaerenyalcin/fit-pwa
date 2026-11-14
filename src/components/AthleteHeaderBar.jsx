@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { Flame, Trophy, Shield, Zap, Sparkles, Award, ShieldCheck, Search } from 'lucide-react';
 import { calculateGamification } from '../lib/streaks.js';
 import UserAvatar from './UserAvatar.jsx';
@@ -21,7 +21,15 @@ export default function AthleteHeaderBar({
   const [showBadges, setShowBadges] = useState(false);
   const [showStreakVault, setShowStreakVault] = useState(false);
   const [showPassport, setShowPassport] = useState(false);
-  const g = useMemo(() => calculateGamification(entries, target), [entries, target]);
+  const [questTick, setQuestTick] = useState(0);
+
+  useEffect(() => {
+    const refresh = () => setQuestTick((c) => c + 1);
+    window.addEventListener('fit-quests-changed', refresh);
+    return () => window.removeEventListener('fit-quests-changed', refresh);
+  }, []);
+
+  const g = useMemo(() => calculateGamification(entries, target), [entries, target, questTick]);
   const { streak, level, title, currentLevelXp, nextLevelXp, badges, xp } = g;
 
   const xpPercent = Math.min(100, Math.round((currentLevelXp / nextLevelXp) * 100));

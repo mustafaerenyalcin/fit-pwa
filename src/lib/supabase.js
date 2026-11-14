@@ -543,6 +543,8 @@ export async function deleteAccount() {
     const keysToRemove = [
       `fit-pwa-local-v1:${uid}`,
       `fit-ai-membership-v1:${uid}`,
+      `fit-daily-quests-v1:${uid}`,
+      'fit-daily-quests-v1',
       'fit-ai-membership-v1',
       'fit-active-user-id',
       'fit-pending-family-code',
