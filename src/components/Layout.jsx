@@ -17,7 +17,6 @@ import {
 import { today } from '../lib/calculations.js';
 import { getTheme, setTheme } from '../lib/notifications.js';
 import { useI18n } from '../lib/i18n.js';
-import LanguageDropdown from './LanguageDropdown.jsx';
 import UserAvatar from './UserAvatar.jsx';
 import { sounds } from '../lib/audio.js';
 

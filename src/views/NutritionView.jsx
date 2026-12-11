@@ -19,7 +19,6 @@ import {
 } from 'lucide-react';
 import Metric from '../components/Metric.jsx';
 import Panel from '../components/Panel.jsx';
-import ProgressBar from '../components/ProgressBar.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import BarcodeScannerModal from '../components/BarcodeScannerModal.jsx';
 import NutritionPlanStudio from '../components/NutritionPlanStudio.jsx';

@@ -72,12 +72,6 @@
   color: #0f172a !important;
 }
 
-[data-theme="light"] .fx-atelierStamp {
-  background: #f1f5f9 !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
-  color: #475569 !important;
-}
-
 [data-theme="light"] .fx-atelierNav {
   background: #eef2f7 !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
@@ -100,85 +94,17 @@
   border: 1px solid rgba(15, 23, 42, 0.07) !important;
 }
 
-[data-theme="light"] .fx-atelierNavBtn .fx-navIndex {
-  color: #94a3b8 !important;
-}
-
-[data-theme="light"] .fx-atelierNavBtn.active .fx-navIndex {
-  color: #ff3b30 !important;
-  opacity: 1 !important;
-}
-
 [data-theme="dark"] .fx-atelierNavBtn.active {
   background: #f8fafc !important;
   color: #0f172a !important;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
 }
 
-[data-theme="dark"] .fx-atelierNavBtn.active .fx-navIndex {
-  color: #ff4d3b !important;
-  opacity: 1 !important;
-}
-
 /* Athlete Header Pill Calibration + Quiet ⌘K Trigger */
-.fx-zenHeaderActions {
-  gap: 6px !important;
-  align-items: center !important;
-}
-
-.fx-zenStreakPill,
-.fx-zenBadgeBtn,
-.fx-zenPassportBtn,
-.fx-aiEnergyPill {
-  height: 30px !important;
-  padding: 0 10px !important;
-  font-size: 11.5px !important;
-  font-weight: 700 !important;
-  border-radius: 999px !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-  line-height: 1 !important;
-}
-
-.fx-zenCmdBtn {
-  background: transparent !important;
-  border-style: dashed !important;
-  opacity: 0.78;
-}
-
-.fx-zenCmdBtn kbd {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 10px;
-  font-weight: 700;
-  background: transparent;
-  color: inherit;
-}
 
 /* ==========================================================================
    2. HOME TAB FIXES (STREAK RISK BANNER + HERO CARD + MOVE CHIPS)
    ========================================================================== */
-[data-theme="light"] .fx-streakAuraBar,
-[data-theme="light"] .fx-streakAuraBar.risk {
-  background: linear-gradient(135deg, #fff5f5 0%, #fff1f2 100%) !important;
-  border: 1px solid rgba(255, 59, 48, 0.28) !important;
-  color: #0f172a !important;
-  box-shadow: 0 6px 20px rgba(255, 59, 48, 0.08) !important;
-}
-
-[data-theme="light"] .fx-streakAuraTitle {
-  color: #be123c !important;
-}
-
-[data-theme="light"] .fx-streakAuraSub {
-  color: #475569 !important;
-}
-
-[data-theme="light"] .fx-streakAuraActionBtn {
-  background: #ff3b30 !important;
-  color: #ffffff !important;
-  border: none !important;
-}
 
 [data-theme="light"] .fx-zenReadinessPill {
   background: #f8fafc !important;
@@ -209,26 +135,6 @@
   color: #475569 !important;
 }
 
-[data-theme="light"] .fx-zenMoveChip {
-  background: #f1f5f9 !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
-  color: #334155 !important;
-}
-
-[data-theme="light"] .fx-zenMoveChip b {
-  color: #0f172a !important;
-}
-
-[data-theme="light"] .fx-zenMoveChip small {
-  color: #64748b !important;
-}
-
-[data-theme="light"] .fx-zenMoveChip--more {
-  background: rgba(255, 59, 48, 0.1) !important;
-  border-color: rgba(255, 59, 48, 0.25) !important;
-  color: #ff3b30 !important;
-}
-
 [data-theme="light"] .fx-zenAllMovesDrawer {
   background: #f8fafc !important;
   border: 1px solid rgba(15, 23, 42, 0.1) !important;
@@ -247,52 +153,34 @@
    ========================================================================== */
 [data-theme="light"] .fx-spatialStage .panel,
 [data-theme="light"] .fx-spatialStage .miniChartCard,
-[data-theme="light"] .fx-spatialStage .prShowcaseCard,
-[data-theme="light"] .fx-spatialStage .restTimerCard,
 [data-theme="light"] .fx-spatialStage .recipeWizardCard,
 [data-theme="light"] .fx-spatialStage .chatContainer,
 [data-theme="light"] .fx-spatialStage .copyYesterdayBanner,
 [data-theme="light"] .fx-spatialStage .selectedFoodAdjuster,
 [data-theme="light"] .fx-spatialStage .searchResultsDropdown,
-[data-theme="light"] .fx-spatialStage .calendarGrid .dayTile,
-[data-theme="light"] .fx-spatialStage .installGrid > div {
+[data-theme="light"] .fx-spatialStage .calendarGrid .dayTile {
   background: #ffffff !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
   color: #0f172a !important;
   box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05) !important;
 }
 
-[data-theme="light"] .fx-spatialStage .panelHead h3,
 [data-theme="light"] .fx-spatialStage .panel h3,
 [data-theme="light"] .fx-spatialStage .metric strong,
-[data-theme="light"] .fx-spatialStage .nutritionNumbers b,
 [data-theme="light"] .fx-spatialStage .favItemMeta b,
 [data-theme="light"] .fx-spatialStage .historyRow b,
-[data-theme="light"] .fx-spatialStage .prExName,
-[data-theme="light"] .fx-spatialStage .prWeightBig strong,
 [data-theme="light"] .fx-spatialStage .exTitleRow b,
-[data-theme="light"] .fx-spatialStage .subTabBar,
 [data-theme="light"] .fx-spatialStage label {
   color: #0f172a !important;
 }
 
-[data-theme="light"] .fx-spatialStage .panelHead span,
 [data-theme="light"] .fx-spatialStage .smallHelp,
 [data-theme="light"] .fx-spatialStage .mutedText,
-[data-theme="light"] .fx-spatialStage .nutritionNumbers small,
-[data-theme="light"] .fx-spatialStage .favItemMeta small,
-[data-theme="light"] .fx-spatialStage .prSubMeta {
+[data-theme="light"] .fx-spatialStage .favItemMeta small {
   color: #64748b !important;
 }
 
 /* Unified Missions Count, Weekly Goal Ring & Filter Chips */
-[data-theme="light"] .fx-zenMissionsCountPill b {
-  color: #059669 !important;
-}
-
-[data-theme="dark"] .fx-zenMissionsCountPill b {
-  color: #34d399 !important;
-}
 
 .fx-leapWeeklyCountRow {
   display: flex;
@@ -351,16 +239,13 @@
 }
 
 /* Sub-tabs & Plan Switchers (Cohesive Obsidian / Ivory instead of clashing blue) */
-[data-theme="light"] .subTabBar,
 [data-theme="light"] .planSwitcher,
 [data-theme="light"] .mealCategoryTabs {
   background: #eef2f7 !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
 }
 
-[data-theme="light"] .subTabBtn,
 [data-theme="light"] .planSwitchBtn,
-[data-theme="light"] .mealCatBtn,
 [data-theme="light"] .categoryPill,
 [data-theme="light"] .fx-categoryPill {
   background: #ffffff !important;
@@ -368,9 +253,7 @@
   border: 1px solid rgba(15, 23, 42, 0.09) !important;
 }
 
-[data-theme="light"] .subTabBtn.active,
 [data-theme="light"] .planSwitchBtn.active,
-[data-theme="light"] .mealCatBtn.active,
 [data-theme="light"] .categoryPill.active,
 [data-theme="light"] .fx-categoryPill.active {
   background: #0f172a !important;
@@ -379,9 +262,7 @@
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
 }
 
-[data-theme="dark"] .subTabBtn.active,
 [data-theme="dark"] .planSwitchBtn.active,
-[data-theme="dark"] .mealCatBtn.active,
 [data-theme="dark"] .categoryPill.active,
 [data-theme="dark"] .fx-categoryPill.active {
   background: #f8fafc !important;
@@ -497,8 +378,7 @@
 /* Inputs, Selects, Nested Cards */
 [data-theme="light"] .fx-spatialStage input:not([type="checkbox"]):not([type="radio"]),
 [data-theme="light"] .fx-spatialStage select,
-[data-theme="light"] .fx-spatialStage textarea,
-[data-theme="light"] .restTimerSelect {
+[data-theme="light"] .fx-spatialStage textarea {
   background: #f8fafc !important;
   border: 1px solid rgba(15, 23, 42, 0.14) !important;
   color: #0f172a !important;
@@ -534,15 +414,11 @@
 }
 
 [data-theme="light"] .fx-spatialStage .metric,
-[data-theme="light"] .fx-spatialStage .nutritionNumbers > div,
 [data-theme="light"] .fx-spatialStage .favItemRow,
 [data-theme="light"] .fx-spatialStage .historyRow,
 [data-theme="light"] .fx-spatialStage .exercise,
 [data-theme="light"] .fx-spatialStage .guideBox,
-[data-theme="light"] .fx-spatialStage .supplementScientificNotice,
-[data-theme="light"] .fx-spatialStage .chatInputBar,
-[data-theme="light"] .fx-spatialStage .oneRmCalcBox,
-[data-theme="light"] .fx-spatialStage .coachTipCard {
+[data-theme="light"] .fx-spatialStage .chatInputBar {
   background: #f8fafc !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
   color: #0f172a !important;
@@ -589,83 +465,6 @@ label.fx-btn,
 }
 
 /* Compact Studio Rest Timer Strip + Training View Visual Cards */
-.restTimerCard.fx-restStudioBar {
-  padding: 12px 16px !important;
-  border-radius: 16px !important;
-  margin-bottom: 18px !important;
-}
-
-[data-theme="light"] .restTimerCard.fx-restStudioBar {
-  background: #ffffff !important;
-  border: 1px solid rgba(15, 23, 42, 0.08) !important;
-  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05) !important;
-}
-
-[data-theme="dark"] .restTimerCard.fx-restStudioBar {
-  background: #111827 !important;
-  border: 1px solid rgba(255, 255, 255, 0.09) !important;
-}
-
-.restTimerCard.fx-restStudioBar.active {
-  border-color: rgba(255, 59, 48, 0.42) !important;
-  box-shadow: 0 6px 22px rgba(255, 59, 48, 0.12) !important;
-}
-
-.fx-restStudioBar .restTimerHeader {
-  margin-bottom: 8px !important;
-}
-
-.fx-restStudioMainRow {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.fx-restStudioBar .restTimerDisplay {
-  margin: 0 !important;
-}
-
-.fx-restStudioBar .restTimerDigits {
-  font-size: 28px !important;
-  line-height: 1 !important;
-  letter-spacing: -0.03em;
-}
-
-.fx-restStudioBar .restTimerProgressBar {
-  flex: 1;
-  min-width: 110px;
-  margin: 0 !important;
-  height: 6px !important;
-}
-
-.fx-restStudioBar .restTimerActions {
-  margin: 0 !important;
-  gap: 8px !important;
-}
-
-.fx-restStudioBar .timerBtn {
-  padding: 7px 14px !important;
-  font-size: 12px !important;
-}
-
-[data-theme="light"] .restTimerTitle {
-  color: #0f172a !important;
-}
-
-[data-theme="light"] .restTimerDigits,
-[data-theme="dark"] .restTimerDigits {
-  color: #ff3b30 !important;
-}
-
-[data-theme="light"] .restTimerProgressBar {
-  background: #e2e8f0 !important;
-}
-
-[data-theme="light"] .restTimerProgressFill,
-[data-theme="dark"] .restTimerProgressFill {
-  background: linear-gradient(90deg, #ff3b30, #ff6b35) !important;
-}
 
 /* TrainingView Exercise Rows: Vector Thumbnail + Compact Guide Pill + 3-col Telemetry */
 .fx-studioExCard .exerciseMainRow {
@@ -754,34 +553,8 @@ label.fx-btn,
   gap: 12px !important;
 }
 
-.fx-studioExCard .fitInputs {
-  display: grid !important;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-  gap: 8px !important;
-  margin: 10px 0 4px !important;
-}
-
-.fx-studioExCard .fitInputs label {
-  min-width: 0 !important;
-  font-size: 10.5px !important;
-  font-weight: 700 !important;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  gap: 4px !important;
-}
-
-.fx-studioExCard .fitInputs input {
-  padding: 7px 10px !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  font-variant-numeric: tabular-nums;
-}
-
-[data-theme="light"] .soundToggleBtn,
-[data-theme="light"] .timerBtn.secondary,
 [data-theme="light"] .secondary,
-[data-theme="light"] .guideToggleBtn,
-[data-theme="light"] .setQuickBtn {
+[data-theme="light"] .guideToggleBtn {
   background: #ffffff !important;
   border: 1px solid rgba(15, 23, 42, 0.12) !important;
   color: #0f172a !important;
@@ -789,7 +562,6 @@ label.fx-btn,
 
 /* Primary Buttons Uniform Coral Brand + Clean Disabled State */
 [data-theme="light"] .fx-spatialStage .primary,
-[data-theme="light"] .fx-spatialStage .timerBtn.primary,
 [data-theme="light"] .fx-spatialStage .primaryPill,
 [data-theme="light"] .chatInputBar .sendBtn,
 [data-theme="light"] .fx-spatialStage .gramBtn.active {
@@ -856,19 +628,12 @@ label.fx-btn,
   color: #475569 !important;
 }
 
-[data-theme="light"] .fx-toolMicroBadge {
-  background: #f1f5f9 !important;
-  border-color: rgba(15, 23, 42, 0.09) !important;
-  color: #334155 !important;
-}
-
 [data-theme="light"] .fx-openToolLink {
   color: #ff3b30 !important;
   opacity: 1 !important;
 }
 
 [data-theme="light"] .fx-toolsNavBar,
-[data-theme="light"] .fx-toolsMiniBarBtn,
 [data-theme="light"] .fx-toolsBackBtn {
   background: #ffffff !important;
   border-color: rgba(15, 23, 42, 0.1) !important;
@@ -926,9 +691,7 @@ label.fx-btn,
 /* ==========================================================================
    6. ACTIVE WORKOUT MODAL & GLOBAL MODALS (UNIFIED TOOLBAR + STICKY FOOTER)
    ========================================================================== */
-[data-theme="light"] .activeWorkoutModal,
-[data-theme="light"] .fx-modalCard,
-[data-theme="light"] .fx-spotlightBox {
+[data-theme="light"] .activeWorkoutModal {
   background: #ffffff !important;
   border: 1px solid rgba(15, 23, 42, 0.12) !important;
   color: #0f172a !important;
@@ -936,7 +699,6 @@ label.fx-btn,
 }
 
 [data-theme="light"] .activeModalHeader,
-[data-theme="light"] .modalRestBar,
 [data-theme="light"] .activeRestBar,
 [data-theme="light"] .exerciseStepper {
   background: #f8fafc !important;
@@ -1061,9 +823,7 @@ label.fx-btn,
 [data-theme="light"] .setCheckBtn,
 [data-theme="light"] .trashSetBtn,
 [data-theme="light"] .fx-tempoToggleBtn,
-[data-theme="light"] .fx-neuralPrimeBtn,
-[data-theme="light"] .fx-tempoBtn,
-[data-theme="light"] .fx-neuralBtn {
+[data-theme="light"] .fx-neuralPrimeBtn {
   background: #ffffff !important;
   border: 1px solid rgba(15, 23, 42, 0.14) !important;
   color: #0f172a !important;
@@ -2022,26 +1782,9 @@ label.fx-btn,
   color: #94a3b8 !important;
 }
 
-[data-theme="dark"] .fx-restStudioBar > .fx-restStudioMainRow,
-[data-theme="dark"] .fx-restStudioBar svg,
-[data-theme="dark"] .fx-restStudioTitle {
-  color: #f8fafc !important;
-}
-
-[data-theme="dark"] .fx-restStudioBar .restTimerClock {
-  color: #ff6b35 !important;
-}
-
-[data-theme="dark"] .oneRmMain strong {
-  color: #ff6b35 !important;
-}
-
 /* Prevent horizontal viewport drift on mobile & replace any legacy lime dock glow */
 html,
-body,
-.fx-shell,
-.fx-main,
-.fx-viewWrap {
+body {
   max-width: 100%;
   overflow-x: clip;
 }

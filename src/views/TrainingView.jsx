@@ -15,7 +15,6 @@ import {
 } from 'lucide-react';
 import Panel from '../components/Panel.jsx';
 import ExerciseVisual from '../components/ExerciseVisual.jsx';
-import RestTimer from '../components/RestTimer.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import { homePlans, gymPlans, getCustomTrainingDays } from '../lib/workoutPlans.js';
 import {

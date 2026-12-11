@@ -111,46 +111,18 @@ a {
 
 /* Neon vurgu renkleri beyaz zeminde okunmaz: açık temada koyu tonlar */
 [data-theme='light'] .fx-zenModuleEyebrow,
-[data-theme='light'] .fx-zenGoalsCard [class*='Eyebrow'],
-[data-theme='light'] .fx-zenGoalsCard .fx-monoBig,
 [data-theme='light'] .fx-energyPillPrefix,
 [data-theme='light'] .fx-nutBioBanner b,
 [data-theme='light'] .recipeWizardCard b {
   color: #0369a1 !important;
 }
-[data-theme='light'] .fx-zenRankTag,
-[data-theme='light'] .fx-zenXpReward {
-  color: #a16207 !important;
-}
-[data-theme='light'] .fx-muscleActiveTag,
-[data-theme='light'] .fx-muscleTile b,
-[data-theme='light'] .fx-muscleTile strong,
-[data-theme='light'] .fx-muscleTile small {
-  color: #047857 !important;
-}
-[data-theme='light'] .fx-muscleTile,
-[data-theme='light'] .fx-muscleTile span {
-  color: #0f172a;
-}
-[data-theme='light'] .fx-zenMissionsCountPill {
-  color: #475569 !important;
-}
 [data-theme='light'] .fx-membershipBadge.free {
   color: #475569 !important;
 }
 [data-theme='light'] .fx-questsXpMax,
-[data-theme='light'] .fx-zenAthleteHeader small,
 [data-theme='light'] .metric small,
 [data-theme='light'] .fx-atelierShell p {
   color: #55657d !important;
-}
-[data-theme='light'] .fx-muscleTile * {
-  color: #0f172a !important;
-}
-[data-theme='light'] .fx-muscleTile .fx-muscleTileScore,
-[data-theme='light'] .fx-muscleTile [class*='Pct'],
-[data-theme='light'] .fx-muscleTile [class*='Score'] {
-  color: #047857 !important;
 }
 [data-theme='light'] .fx-biometricTabBtn.active {
   background: #0f172a !important;
@@ -164,14 +136,6 @@ a {
 }
 [data-theme='light'] .metric > span {
   color: #55657d !important;
-}
-[data-theme='light'] .fx-zenGoalsBadge,
-[data-theme='light'] .fx-zenGoalsBadge span {
-  color: #0369a1 !important;
-}
-[data-theme='light'] .fx-zenGoalsBadge svg {
-  color: #0369a1 !important;
-  stroke: #0369a1 !important;
 }
 
 /* ==========================================================================
@@ -222,7 +186,6 @@ a {
 
 /* ---------- Üst bar: dar ekranda taşmayı engelle ---------- */
 @media (max-width: 600px) {
-  .fx-atelierStamp,
   .fx-spatialUserName {
     display: none !important;
   }
@@ -452,215 +415,10 @@ body:has(.fx-modalBackdrop) {
 }
 
 /* 2. Sporcu başlığı görsel XP ilerleme çubuğu */
-.fx-zenXpBarTrack {
-  width: 100%;
-  max-width: 170px;
-  height: 5px;
-  margin-top: 5px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-
-[data-theme='light'] .fx-zenXpBarTrack {
-  background: rgba(15, 23, 42, 0.12);
-}
-
-.fx-zenXpBarFill {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #ff4d1c, #f5c451, #10b981);
-  transition: width 0.35s ease;
-}
 
 /* 3. Ana Sayfa 4'lü Hızlı Spor Kısayol Izgarası */
-.fx-sportQuickGrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px;
-  margin: 2px 0 4px;
-}
-
-@media (max-width: 680px) {
-  .fx-sportQuickGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-}
-
-.fx-sportQuickBtn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 13px;
-  border-radius: 16px;
-  border: 1.5px solid var(--fx-border, rgba(255, 255, 255, 0.1));
-  background: var(--fx-surface, #111827);
-  color: var(--fx-text, #f1f5f9);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
-}
-
-.fx-sportQuickBtn:hover {
-  transform: translateY(-2px);
-}
-
-.fx-sportQuickBtn--workout {
-  border-color: rgba(255, 77, 28, 0.35);
-  background: linear-gradient(135deg, rgba(255, 77, 28, 0.16), rgba(255, 77, 28, 0.03));
-}
-
-.fx-sportQuickBtn--nutrition {
-  border-color: rgba(16, 185, 129, 0.35);
-  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.03));
-}
-
-.fx-sportQuickBtn--water {
-  border-color: rgba(0, 180, 216, 0.35);
-  background: linear-gradient(135deg, rgba(0, 180, 216, 0.16), rgba(0, 180, 216, 0.03));
-}
-
-.fx-sportQuickBtn--buddy {
-  border-color: rgba(245, 196, 81, 0.38);
-  background: linear-gradient(135deg, rgba(245, 196, 81, 0.16), rgba(245, 196, 81, 0.03));
-}
-
-.fx-sportQuickEmoji {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  display: grid;
-  place-items: center;
-  font-size: 20px;
-  flex-shrink: 0;
-}
-
-[data-theme='light'] .fx-sportQuickEmoji {
-  background: rgba(15, 23, 42, 0.06);
-}
-
-.fx-sportQuickBtn strong {
-  display: block;
-  font-size: 13.5px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.fx-sportQuickBtn small {
-  display: block;
-  font-size: 11px;
-  color: var(--fx-muted, #94a3b8);
-  margin-top: 2px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
 /* 4. Ana Sayfa Haftalık Spor Ritmi & Günler Şeridi (Pzt - Paz) */
-.fx-weeklyMomentumCard {
-  padding: 14px 16px;
-  border-radius: 18px;
-  background: var(--fx-surface, #111827);
-  border: 1.5px solid var(--fx-border, rgba(255, 255, 255, 0.1));
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.fx-weeklyMomentumHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.fx-weeklyMomentumTitle {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-}
-
-.fx-weeklyMomentumTitle span {
-  font-weight: 800;
-  color: var(--fx-text, #f1f5f9);
-}
-
-.fx-weeklyMomentumTitle b {
-  font-size: 11.5px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgba(255, 77, 28, 0.14);
-  color: #ff6b35;
-}
-
-.fx-weeklyStreakTag {
-  font-size: 11.5px;
-  font-weight: 800;
-  color: #10b981;
-}
-
-.fx-weeklyDaysRow {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-}
-
-.fx-weeklyDayCell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 4px;
-  border-radius: 13px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.08));
-}
-
-[data-theme='light'] .fx-weeklyDayCell {
-  background: rgba(15, 23, 42, 0.03);
-}
-
-.fx-weeklyDayCell small {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--fx-muted, #94a3b8);
-}
-
-.fx-weeklyDayCircle {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  font-size: 12px;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--fx-text, #f1f5f9);
-}
-
-.fx-weeklyDayCell.is-today {
-  border-color: #ff4d1c;
-  background: rgba(255, 77, 28, 0.12);
-}
-
-.fx-weeklyDayCell.is-today small {
-  color: #ff6b35;
-}
-
-.fx-weeklyDayCell.has-workout {
-  border-color: rgba(16, 185, 129, 0.45);
-  background: rgba(16, 185, 129, 0.1);
-}
-
-.fx-weeklyDayCell.has-meal:not(.has-workout) {
-  border-color: rgba(0, 180, 216, 0.4);
-  background: rgba(0, 180, 216, 0.08);
-}
 
 /* 5. Hero Antrenman Ödül Rozetleri ve Aksiyon Düzeni */
 .fx-heroRewardPills {
@@ -771,30 +529,6 @@ body:has(.fx-modalBackdrop) {
 }
 
 /* 1. Birleşik Üst Hoş Geldin & Haftalık Seri Kartı (Tek Kartta Birleştirildi) */
-.fx-topWelcomeCard {
-  background: linear-gradient(155deg, rgba(255, 77, 28, 0.14) 0%, var(--fx-surface, #141c2e) 58%);
-  border: 1.5px solid rgba(255, 77, 28, 0.28);
-  border-radius: 22px;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
-}
-
-[data-theme='light'] .fx-topWelcomeCard {
-  background: linear-gradient(155deg, #fff5f0 0%, #ffffff 65%);
-  border-color: rgba(255, 77, 28, 0.25);
-  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
-}
-
-.fx-topWelcomeCard .fx-zenAthleteHeader {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin: 0 !important;
-}
 
 /* 2. Kartların Köşe Yuvarlaklığı, Nefes Alan Boşlukları ve Yumuşak Gölgeleri */
 .fx-cleanDashboard {
@@ -804,7 +538,6 @@ body:has(.fx-modalBackdrop) {
 }
 
 .fx-zenHeroCard,
-.fx-zenGoalsCard,
 .fx-questsCard,
 .panel,
 .fx-card {
