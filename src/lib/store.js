@@ -283,7 +283,7 @@ export function remove(id) {
 /**
  * Exports data as a downloadable JSON backup file
  */
-export function exportBackup() {
+export async function exportBackup() {
   const store = getStore();
   const timestamp = now();
   const payload = {
@@ -292,17 +292,12 @@ export function exportBackup() {
     exported_at: timestamp,
     data: store
   };
-
-  const jsonString = JSON.stringify(payload, null, 2);
-  const blob = new Blob([jsonString], { type: 'application/json' });
-  const uri = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = uri;
-  a.download = `fit-yedek-${timestamp.slice(0, 10)}.json`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(uri), 30000);
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const { shareOrDownloadBlob } = await import('./share.js');
+  return shareOrDownloadBlob(blob, `fit-yedek-${timestamp.slice(0, 10)}.json`, {
+    title: 'Fit. veri yedeği',
+    text: 'Fit. uygulamasındaki tüm verilerin (JSON)'
+  });
 }
 
 /**

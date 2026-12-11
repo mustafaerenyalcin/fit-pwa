@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { sounds } from '../lib/audio.js';
 import { celebration } from '../lib/celebration.js';
+import { shareOrDownloadBlob } from '../lib/share.js';
 
 export default function WagerContractModal({ profile, buddy, stake, onClose }) {
   const [signed, setSigned] = useState(false);
@@ -177,21 +178,10 @@ export default function WagerContractModal({ profile, buddy, stake, onClose }) {
       ctx.fillText('FIT. ATELIER // GYM BUDDY SQUAD', 100, 1780);
 
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-      if (blob && navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], 'squad-wager.png', { type: 'image/png' })] })) {
-        const file = new File([blob], 'squad-wager.png', { type: 'image/png' });
-        await navigator.share({
-          files: [file],
-          title: 'FIT. Squad İddia Sözleşmesi',
-          text: `${myName} vs ${buddyName} — Düello Başladı! İddia: ${stakeTitle}`
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `squad-wager-${Date.now()}.png`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
+      await shareOrDownloadBlob(blob, `squad-duello-${Date.now()}.png`, {
+        title: 'Fit. Squad Düellosu',
+        text: `${myName} vs ${buddyName} — Düello Başladı! ${stakeTitle}`
+      });
     } catch (e) {
       console.warn('Wager export error:', e);
     } finally {

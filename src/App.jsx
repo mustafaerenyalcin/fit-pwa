@@ -18,6 +18,7 @@ const CustomWorkoutBuilder = lazy(() => import('./components/CustomWorkoutBuilde
 const StrengthOverloadCard = lazy(() => import('./components/StrengthOverloadCard.jsx'));
 const FastingTimer = lazy(() => import('./components/FastingTimer.jsx'));
 const SmartReminders = lazy(() => import('./components/SmartReminders.jsx'));
+const LeapWorkoutCatalog = lazy(() => import('./components/LeapWorkoutCatalog.jsx'));
 const ToolsView = lazy(() => import('./views/ToolsView.jsx'));
 
 const CalendarView = lazy(() => import('./views/CalendarView.jsx'));
@@ -42,7 +43,12 @@ import {
   joinFamilyByCode,
   getFamilyStatus
 } from './lib/familyPlan.js';
+import {
+  capturePendingBuddyNutritionFromUrl,
+  getPendingBuddyNutrition
+} from './lib/nutritionPlan.js';
 import { useI18n } from './lib/i18n.js';
+import { sounds } from './lib/audio.js';
 
 const CATEGORIES = ['workout', 'meal', 'habit', 'weight', 'supplement', 'checkin', 'report'];
 const VALID_TABS = ['today', 'training', 'nutrition', 'coach', 'tools', 'settings'];
@@ -64,6 +70,7 @@ export default function App() {
   useEffect(() => {
     initTheme();
     capturePendingFamilyInviteFromUrl();
+    capturePendingBuddyNutritionFromUrl();
     const h = () => {
       const next = getAuthState();
       setAuth(next);
@@ -213,6 +220,31 @@ function MainApp() {
     window.addEventListener('keydown', handleKeyDown);
     document.addEventListener('backbutton', handleBackButton);
 
+    // Android donanım geri tuşu: önce açık pencereyi kapat, sonra Ana Sayfa'ya dön, en son uygulamayı arka plana al
+    let nativeBackHandle = null;
+    import('@capacitor/app')
+      .then(({ App: CapApp }) =>
+        CapApp.addListener('backButton', () => {
+          const topClose = document.querySelector(
+            '.fx-modalBackdrop .fx-modalClose, .fx-modalBackdrop .fx-closeBtn, [aria-modal="true"] [aria-label="Kapat"], [aria-modal="true"] .fx-modalClose'
+          );
+          if (topClose) {
+            topClose.click();
+            return;
+          }
+          const current = readTabFromHash();
+          if (current !== 'today') {
+            window.location.hash = 'today';
+            return;
+          }
+          CapApp.minimizeApp().catch(() => {});
+        })
+      )
+      .then((h) => {
+        nativeBackHandle = h;
+      })
+      .catch(() => {});
+
     // Yeni cihazda ilk senkronizasyon gecikirse onboarding'e takılmamak için üst sınır
     const timer = setTimeout(() => setWaitedForSync(true), 8000);
 
@@ -225,6 +257,7 @@ function MainApp() {
       document.removeEventListener('visibilitychange', onVisible);
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('backbutton', handleBackButton);
+      if (nativeBackHandle) nativeBackHandle.remove();
       clearTimeout(timer);
     };
   }, []);
@@ -259,10 +292,19 @@ function MainApp() {
       }
     };
     processFamily();
+    const pendingBuddyNut = capturePendingBuddyNutritionFromUrl() || getPendingBuddyNutrition();
+    if (pendingBuddyNut && !cancelled) {
+      setTab('tools', 'buddy');
+      if (typeof window !== 'undefined' && window.location.search.includes('squad_nut=')) {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('squad_nut');
+        window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+      }
+    }
     return () => {
       cancelled = true;
     };
-  }, [showToast, storedProfile?.name]);
+  }, [showToast, storedProfile?.name, setTab]);
 
   const target = useMemo(() => targets(profile), [profile]);
   const streak = useMemo(() => calculateStreak(entries), [entries]);
@@ -324,7 +366,7 @@ function MainApp() {
     if (todayHabit) remove(todayHabit.id);
     add('habit', day, { ...(todayHabit?.payload || { sleep: 0, steps: 0 }), water: newWater });
     scheduleSync();
-    if (navigator.vibrate) navigator.vibrate(10);
+    sounds.haptic(10);
     showToast(`+${amount} ml su · toplam ${newWater} ml`);
   };
 
@@ -342,13 +384,17 @@ function MainApp() {
   const handleFinishActiveWorkout = (workoutResult) => {
     handleAddEntry('workout', workoutResult, null, true);
     setActiveWorkoutPlan(null);
-    if (navigator.vibrate) navigator.vibrate([20, 40, 20]);
+    sounds.haptic([20, 40, 20]);
     showToast(`💪 ${workoutResult.name} tamamlandı!`, 4000);
+    import('./lib/appReview.js')
+      .then(({ maybeRequestReview }) => maybeRequestReview((entries.workout?.length || 0) + 1))
+      .catch(() => {});
   };
 
   /* ---------------- Onboarding kapısı ---------------- */
 
-  const firstSyncSettled = !!syncState.lastSyncAt || !!syncState.error || !online || waitedForSync;
+  const isLocalUser = Boolean(getAuthState()?.user?.isLocal);
+  const firstSyncSettled = isLocalUser || !!syncState.lastSyncAt || !!syncState.error || !online || waitedForSync;
   // Eski sürümden gelen profil (boy+kilo dolu) onboarding'i atlar.
   const legacyComplete = !!(storedProfile && storedProfile.height && storedProfile.weight);
   const needsOnboarding = !storedProfile?.onboarded && !legacyComplete;
@@ -391,6 +437,7 @@ function MainApp() {
             onChange={setTrainingSection}
             options={[
               ['session', t('sub.session')],
+              ['programs', t('sub.programs')],
               ['builder', t('sub.builder')],
               ['week', t('sub.week')]
             ]}
@@ -404,6 +451,13 @@ function MainApp() {
               onStartActiveWorkout={(plan) => setActiveWorkoutPlan(plan)}
               onAddWorkout={(payload) => handleAddEntry('workout', payload)}
               onRemoveWorkout={(id) => handleRemoveEntry(id)}
+            />
+          )}
+          {trainingSection === 'programs' && (
+            <LeapWorkoutCatalog
+              entries={entries}
+              streak={streak}
+              onStartWorkout={(plan) => setActiveWorkoutPlan(plan)}
             />
           )}
           {trainingSection === 'builder' && (
@@ -484,6 +538,7 @@ function MainApp() {
           initialToolId={activeToolId}
           onClearInitialTool={() => setActiveToolId(null)}
           onStartWorkout={(plan) => setActiveWorkoutPlan(plan)}
+          onNavigate={setTab}
         />
       )}
 
@@ -625,7 +680,7 @@ function MainApp() {
         onOpenBarcode={() => setTab('nutrition', 'ai')}
         onOpenSubscription={() => {
           setTab('settings');
-          showToast('👑 Atelier Black');
+          showToast('✓ Açık Beta erişimi aktif');
         }}
       />
     </Layout>

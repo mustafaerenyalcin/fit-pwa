@@ -21,7 +21,12 @@ import {
   Coffee,
   Gift,
   AlertCircle,
-  FileText
+  FileText,
+  Utensils,
+  ChevronDown,
+  ChevronUp,
+  Lock,
+  Link2
 } from 'lucide-react';
 import { sounds } from '../lib/audio.js';
 import { getMaxGymBuddies, getAiMembership } from '../lib/aiQuota.js';
@@ -32,10 +37,23 @@ import {
   activateFamilyPlan,
   joinFamilyByCode,
   leaveOrRemoveFamilyMember,
-  buildFamilyInviteUrl
+  buildFamilyInviteUrl,
+  publishFamilyNutritionSnapshot
 } from '../lib/familyPlan.js';
+import {
+  getNutritionProgram,
+  saveNutritionProgram,
+  buildNutritionBuddySnapshot,
+  encodeNutritionShareCode,
+  decodeNutritionShareCode,
+  buildNutritionShareUrl,
+  getPendingBuddyNutrition,
+  clearPendingBuddyNutrition
+} from '../lib/nutritionPlan.js';
+import { subscribe } from '../lib/store.js';
 import SubscriptionModal from './SubscriptionModal.jsx';
 import WagerContractModal from './WagerContractModal.jsx';
+import { shareNative } from '../lib/share.js';
 
 const SQUAD_STORAGE_KEY = 'fit-gym-squad-v2';
 const OLD_STORAGE_KEY = 'fit-gym-buddy-v1';
@@ -84,7 +102,7 @@ const NUDGE_MESSAGES = [
   '1 saat sonra antrenmandayım, hazır ol! ⏱️'
 ];
 
-export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWorkout }) {
+export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}, onStartWorkout, onNavigate }) {
   const [buddies, setBuddies] = useState(() => {
     try {
       const raw = localStorage.getItem(SQUAD_STORAGE_KEY);
@@ -119,6 +137,18 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
   const [formGoal, setFormGoal] = useState('Hipertrofi & Kas Kütlesi');
   const [formFrequency, setFormFrequency] = useState(4);
   const [formStatus, setFormStatus] = useState('waiting');
+  const [formNutritionPlan, setFormNutritionPlan] = useState('Yüksek Proteinli Türk Sporcu');
+  const [formNutritionKcal, setFormNutritionKcal] = useState('2350');
+  const [formNutritionProtein, setFormNutritionProtein] = useState('155');
+  const [formNutritionMealsTotal, setFormNutritionMealsTotal] = useState(4);
+
+  // Captain Nutrition Program & Shared Snapshot
+  const [nutritionProgram, setNutritionProgram] = useState(getNutritionProgram);
+  const [showMyMealsPreview, setShowMyMealsPreview] = useState(false);
+  const [expandedMemberMealIds, setExpandedMemberMealIds] = useState({});
+  const [expandedBuddyNutIds, setExpandedBuddyNutIds] = useState({});
+  const [buddyNutInput, setBuddyNutInput] = useState('');
+  const [nutMigrationNeeded, setNutMigrationNeeded] = useState(false);
 
   // Squad Wagers & Stakes State
   const [wagerStakeKey, setWagerStakeKey] = useState(() => {
@@ -154,8 +184,91 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
     refreshFamily();
     const onFam = () => refreshFamily();
     window.addEventListener('fit-family-changed', onFam);
-    return () => window.removeEventListener('fit-family-changed', onFam);
+    const unsubStore = subscribe(() => setNutritionProgram(getNutritionProgram()));
+    return () => {
+      window.removeEventListener('fit-family-changed', onFam);
+      unsubStore();
+    };
   }, [authUser?.id]);
+
+  const myNutritionSnapshot = React.useMemo(
+    () => buildNutritionBuddySnapshot(nutritionProgram, entries, profile, target),
+    [nutritionProgram, entries, profile, target]
+  );
+
+  // Kaptanın beslenme programı ve takibini bağlı Squad / Aile hesabıyla eşitle
+  useEffect(() => {
+    if (!authUser?.id) return;
+    const payload = myNutritionSnapshot.shareWithBuddy
+      ? myNutritionSnapshot
+      : {
+          hasProgram: false,
+          shareWithBuddy: false,
+          userName: profile?.name || 'Sporcu',
+          updatedAt: new Date().toISOString()
+        };
+    publishFamilyNutritionSnapshot(authUser, payload)
+      .then((res) => {
+        if (res?.migrationNeeded) setNutMigrationNeeded(true);
+      })
+      .catch(() => {});
+  }, [authUser?.id, myNutritionSnapshot, profile?.name]);
+
+  const applyImportedBuddySnapshot = React.useCallback((snap) => {
+    if (!snap || !snap.userName) return;
+    setBuddies((prev) => {
+      const idx = prev.findIndex(
+        (b) => b.name.trim().toLocaleLowerCase('tr-TR') === snap.userName.trim().toLocaleLowerCase('tr-TR')
+      );
+      const nutPatch = {
+        nutritionPlanName: snap.programName,
+        nutritionTargetKcal: snap.targets?.calories || 2200,
+        nutritionTargetProtein: snap.targets?.protein || 140,
+        nutritionMealsTotal: snap.today?.totalSlots || snap.meals?.length || 4,
+        nutritionMealsDoneToday: snap.today?.coveredSlots || 0,
+        nutritionAdherencePct: snap.today?.adherencePct || 0,
+        nutritionTodayCalories: snap.today?.calories || 0,
+        nutritionTodayProtein: snap.today?.protein || 0,
+        nutritionMeals: snap.meals || [],
+        nutritionUpdatedAt: snap.updatedAt
+      };
+      if (idx >= 0) {
+        return prev.map((b, i) => (i === idx ? { ...b, ...nutPatch } : b));
+      }
+      if (prev.length >= 3) {
+        // İlk sıradaki demoyu veya en eski partneri güncellemek yerine kullanıcıya bilgi ver
+        return prev;
+      }
+      return [
+        ...prev,
+        {
+          id: `buddy_nut_${Date.now()}`,
+          name: snap.userName,
+          goal: snap.goalLabel || 'Hipertrofi & Beslenme',
+          frequency: 4,
+          completedThisWeek: 1,
+          streak: 1,
+          status: 'waiting',
+          lastWorkoutName: 'Beslenme senkronlu',
+          lastWorkoutTime: 'Az önce bağlandı',
+          xp: 250,
+          joinedAt: new Date().toLocaleDateString('tr-TR'),
+          ...nutPatch
+        }
+      ];
+    });
+  }, []);
+
+  // URL (?squad_nut=...) üzerinden gelen arkadaş beslenme paylaşımını otomatik içe aktar
+  useEffect(() => {
+    const pending = getPendingBuddyNutrition();
+    if (pending) {
+      applyImportedBuddySnapshot(pending);
+      clearPendingBuddyNutrition();
+      setNudgeSent(`🥗 ${pending.userName} arkadaşının beslenme programı ve takibi Gym Buddy’ye eklendi!`);
+      setTimeout(() => setNudgeSent(''), 4500);
+    }
+  }, [applyImportedBuddySnapshot]);
 
   const familyGroup = familyState.group;
   const isFamilyOwner = familyGroup?.ownerId === authUser?.id;
@@ -234,6 +347,7 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
     const stake = WAGER_STAKES[wagerStakeKey] || WAGER_STAKES.coffee;
     const text = `Kanka Gym Squad'daki "${stake.title}" iddiamızda durumun kritik! ${stake.penaltyNote} ☕🔥 Güncel skora bak: ${inviteUrl}`;
 
+    if (await shareNative({ title: 'Fit. Squad Düellosu', text, url: inviteUrl })) return;
     if (navigator.share) {
       try {
         await navigator.share({
@@ -274,6 +388,7 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
     sounds.tap();
     const text = `Kanka FIT. uygulamasını aç, bizim Gym Buddy Squad'a katıl, ortak antrenman serisi yapalım! Katılım kodum: ${myInviteCode} 👉 ${inviteUrl}`;
 
+    if (await shareNative({ title: 'Fit. Gym Squad Daveti', text, url: inviteUrl })) return;
     if (navigator.share) {
       try {
         await navigator.share({
@@ -324,6 +439,11 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
         status: 'waiting',
         lastWorkoutName: 'Üst Vücut (Demo)',
         lastWorkoutTime: 'Cihaz içi örnek veri',
+        nutritionPlanName: 'Lean Bulk · Türk Sporcu Mutfağı',
+        nutritionTargetKcal: 2650,
+        nutritionTargetProtein: 165,
+        nutritionMealsTotal: 4,
+        nutritionMealsDoneToday: 3,
         xp: 450,
         joinedAt: new Date().toLocaleDateString('tr-TR')
       }
@@ -348,6 +468,172 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
     );
   };
 
+  const logBuddyMeal = (buddyId) => {
+    sounds.xpGain();
+    setBuddies((prev) =>
+      prev.map((b) => {
+        if (b.id !== buddyId) return b;
+        const total = Number(b.nutritionMealsTotal) || 4;
+        const nextDone = Math.min(total, (Number(b.nutritionMealsDoneToday) || 0) + 1);
+        return {
+          ...b,
+          nutritionMealsTotal: total,
+          nutritionMealsDoneToday: nextDone,
+          xp: (b.xp || 0) + 35
+        };
+      })
+    );
+  };
+
+  const handleToggleNutritionShare = () => {
+    if (!nutritionProgram) return;
+    sounds.tap();
+    const updated = {
+      ...nutritionProgram,
+      shareWithBuddy: nutritionProgram.shareWithBuddy === false
+    };
+    saveNutritionProgram(updated);
+    setNutritionProgram(updated);
+  };
+
+  const handleShareNutritionStatus = async () => {
+    sounds.tap();
+    const mealLines = (myNutritionSnapshot.meals || [])
+      .map((m) => `${m.status !== 'pending' ? '✅' : '⏳'} ${m.category}: ${m.title} (${m.calories} kcal / ${m.protein}g P)`)
+      .join('\n');
+    const shareUrl =
+      myNutritionSnapshot.hasProgram && myNutritionSnapshot.shareWithBuddy !== false
+        ? buildNutritionShareUrl(myNutritionSnapshot)
+        : '';
+    const summaryText = [
+      `🥗 ${myNutritionSnapshot.userName} · Beslenme Programı & Takibi`,
+      `📋 Program: ${myNutritionSnapshot.programName}`,
+      `🎯 Hedef: ${myNutritionSnapshot.targets.calories} kcal · ${myNutritionSnapshot.targets.protein}g Protein`,
+      `📊 Bugün: ${myNutritionSnapshot.today.calories} kcal · ${myNutritionSnapshot.today.protein}g Protein (%${myNutritionSnapshot.today.adherencePct} uyum)`,
+      mealLines ? `\nÖğünler:\n${mealLines}` : '',
+      shareUrl ? `\n🔗 Gym Buddy İçe Aktarma Linki:\n${shareUrl}` : ''
+    ]
+      .filter(Boolean)
+      .join('\n');
+
+    if (await shareNative({ title: 'Fit. Squad Beslenme Takibi', text: summaryText })) return;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'FIT. Squad Beslenme Takibi',
+          text: summaryText
+        });
+        return;
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+      }
+    }
+
+    if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(summaryText);
+        setNudgeSent('📋 Beslenme programın, takip özetin ve aktarım linkin kopyalandı!');
+        setTimeout(() => setNudgeSent(''), 3800);
+      } catch {}
+    }
+  };
+
+  const handleCopyNutritionShareLink = async () => {
+    sounds.tap();
+    if (!myNutritionSnapshot.hasProgram) {
+      setNudgeSent('Önce Beslenme sekmesinden kişisel beslenme programı oluşturmalısın.');
+      setTimeout(() => setNudgeSent(''), 3800);
+      return;
+    }
+    const shareUrl = buildNutritionShareUrl(myNutritionSnapshot);
+    const shareCode = encodeNutritionShareCode(myNutritionSnapshot);
+    if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(shareUrl || shareCode);
+        sounds.success();
+        setNudgeSent('🔗 Gym Buddy beslenme paylaşım linki kopyalandı! Arkadaşına gönderebilirsin.');
+        setTimeout(() => setNudgeSent(''), 4000);
+        return;
+      } catch {}
+    }
+    setBuddyNutInput(shareCode);
+    setNudgeSent('Kod kutuya yerleştirildi; kopyalayıp Gym Buddy’ne gönderebilirsin.');
+    setTimeout(() => setNudgeSent(''), 3800);
+  };
+
+  const handleImportBuddyNutrition = (e) => {
+    e.preventDefault();
+    const raw = buddyNutInput.trim();
+    if (!raw) return;
+    const decoded = decodeNutritionShareCode(raw);
+    if (!decoded) {
+      setNudgeSent('⚠️ Geçersiz beslenme kodu veya linki. FIT-NUT:... kodunu veya ?squad_nut=... linkini yapıştır.');
+      setTimeout(() => setNudgeSent(''), 4200);
+      return;
+    }
+    const normalizedName = decoded.userName.trim().toLocaleLowerCase('tr-TR');
+    const alreadyExists = buddies.some(
+      (b) => b.name.trim().toLocaleLowerCase('tr-TR') === normalizedName
+    );
+    if (!alreadyExists && buddies.length >= 3) {
+      setNudgeSent('⚠️ Squad kadron dolu (en fazla 3 arkadaş). Önce bir partneri çıkarıp tekrar dene.');
+      setTimeout(() => setNudgeSent(''), 4200);
+      return;
+    }
+    applyImportedBuddySnapshot(decoded);
+    setBuddyNutInput('');
+    sounds.success();
+    setNudgeSent(`✅ ${decoded.userName} arkadaşının beslenme programı (${decoded.programName}) Gym Buddy’ye eklendi!`);
+    setTimeout(() => setNudgeSent(''), 4200);
+  };
+
+  const handleCopyMigrationSql = async () => {
+    sounds.tap();
+    const sql = [
+      'alter table public.family_members add column if not exists nutrition_snapshot jsonb;',
+      '',
+      'create or replace function public._build_family_payload(p_group_id uuid)',
+      'returns jsonb language plpgsql security definer set search_path = public as $$',
+      'declare v_group public.family_groups%rowtype; v_members jsonb;',
+      'begin',
+      '  select * into v_group from public.family_groups where id = p_group_id;',
+      '  if not found then return null; end if;',
+      '  select coalesce(jsonb_agg(jsonb_build_object(',
+      "    'userId', fm.user_id, 'name', fm.member_name, 'email', fm.member_email,",
+      "    'role', fm.role, 'nutritionSnapshot', fm.nutrition_snapshot, 'joinedAt', fm.joined_at",
+      "  ) order by (fm.role = 'owner') desc, fm.joined_at asc), '[]'::jsonb)",
+      '  into v_members from public.family_members fm where fm.group_id = p_group_id;',
+      "  return jsonb_build_object('id', v_group.id, 'ownerId', v_group.owner_id, 'ownerName', v_group.owner_name, 'inviteCode', v_group.invite_code, 'maxSeats', v_group.max_seats, 'members', v_members);",
+      'end; $$;',
+      '',
+      'create or replace function public.update_my_family_nutrition(p_snapshot jsonb)',
+      'returns jsonb language plpgsql security definer set search_path = public as $$',
+      'declare v_uid uuid := auth.uid(); v_group_id uuid;',
+      'begin',
+      "  if v_uid is null then raise exception 'Giriş yapılmamış'; end if;",
+      '  update public.family_members set nutrition_snapshot = p_snapshot where user_id = v_uid returning group_id into v_group_id;',
+      '  if v_group_id is null then return null; end if;',
+      '  return public._build_family_payload(v_group_id);',
+      'end; $$;',
+      '',
+      'revoke all on function public._build_family_payload(uuid) from public, anon, authenticated;',
+      'revoke all on function public.update_my_family_nutrition(jsonb) from public, anon;',
+      'grant execute on function public.update_my_family_nutrition(jsonb) to authenticated;'
+    ].join('\n');
+
+    if (navigator.clipboard) {
+      try {
+        await navigator.clipboard.writeText(sql);
+        sounds.success();
+        setNudgeSent('📋 Supabase SQL güncellemesi kopyalandı! Dashboard > SQL Editor içine yapıştırıp Run diyebilirsin.');
+        setTimeout(() => setNudgeSent(''), 4500);
+        return;
+      } catch {}
+    }
+    setNudgeSent('supabase/family_migration.sql dosyasını Supabase SQL Editor içinde çalıştırabilirsin.');
+    setTimeout(() => setNudgeSent(''), 4200);
+  };
+
   const handleCreateBuddy = (e) => {
     e.preventDefault();
     if (!formName.trim()) return;
@@ -363,6 +649,11 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
       status: formStatus,
       lastWorkoutName: 'Giriş Seansı',
       lastWorkoutTime: 'Bugün katıldı',
+      nutritionPlanName: formNutritionPlan.trim() || 'Yüksek Proteinli Program',
+      nutritionTargetKcal: Number(formNutritionKcal) || 2300,
+      nutritionTargetProtein: Number(formNutritionProtein) || 150,
+      nutritionMealsTotal: Number(formNutritionMealsTotal) || 4,
+      nutritionMealsDoneToday: 1,
       xp: 250,
       joinedAt: new Date().toLocaleDateString('tr-TR')
     };
@@ -610,6 +901,271 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
         </div>
       )}
 
+      {/* 1.5 SQUAD BESLENME PROGRAMI & TAKİBİ (GYM BUDDY GÖRÜNÜRLÜĞÜ) */}
+      <div className="fx-card fx-squadNutritionCard">
+        <div className="fx-squadNutHead">
+          <div>
+            <span className="fx-zenModuleEyebrow">
+              <Utensils size={12} color="#10b981" /> SQUAD BESLENME RADARI
+            </span>
+            <h3 style={{ margin: '3px 0 2px', fontSize: 17 }}>
+              Gym Buddy Beslenme Programı &amp; Takibi
+            </h3>
+            <p className="fx-muted fx-small" style={{ margin: 0 }}>
+              Kişisel beslenme programın, günlük aldığın makrolar ve öğün uyumun takım arkadaşlarına canlı yansır.
+            </p>
+          </div>
+          {nutritionProgram && (
+            <button
+              type="button"
+              className="fx-btn fx-btn--ghost fx-btn--sm"
+              onClick={handleToggleNutritionShare}
+              style={{
+                borderColor: myNutritionSnapshot.shareWithBuddy ? 'rgba(16, 185, 129, 0.45)' : undefined,
+                color: myNutritionSnapshot.shareWithBuddy ? '#10b981' : undefined
+              }}
+            >
+              {myNutritionSnapshot.shareWithBuddy ? <Users size={13} /> : <Lock size={13} />}
+              <span>{myNutritionSnapshot.shareWithBuddy ? 'Buddy Görüyor' : 'Gizli'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* Kaptanın Paylaşılan Beslenme Kartı */}
+        <div className="fx-squadMyNutritionBox">
+          <div className="fx-squadMyNutTop">
+            <div>
+              <b>{profile?.name || 'Sen'} · {myNutritionSnapshot.programName}</b>
+              <small className="fx-muted" style={{ display: 'block' }}>
+                Hedef: {myNutritionSnapshot.targets.calories} kcal · {myNutritionSnapshot.targets.protein}g P ·{' '}
+                {myNutritionSnapshot.targets.carbs}g K · {myNutritionSnapshot.targets.fat}g Y
+                {myNutritionSnapshot.userRequest ? ` · İstek: "${myNutritionSnapshot.userRequest}"` : ''}
+              </small>
+            </div>
+            <div className="fx-squadNutScorePill">
+              <b>%{myNutritionSnapshot.today.adherencePct}</b>
+              <small>Bugün Uyum</small>
+            </div>
+          </div>
+
+          <div className="fx-squadNutMetersRow">
+            <span>
+              Bugün Alınan: <b>{myNutritionSnapshot.today.calories}</b> / {myNutritionSnapshot.targets.calories} kcal
+            </span>
+            <span>
+              Protein: <b>{myNutritionSnapshot.today.protein}g</b> / {myNutritionSnapshot.targets.protein}g
+            </span>
+            {myNutritionSnapshot.hasProgram && (
+              <span>
+                Öğün Takibi: <b>{myNutritionSnapshot.today.coveredSlots}/{myNutritionSnapshot.today.totalSlots}</b>
+              </span>
+            )}
+            <span>
+              7g Ort. Uyum: <b>%{myNutritionSnapshot.weeklyAvgAdherence}</b>
+            </span>
+          </div>
+
+          <div className="fx-buddyTrack" style={{ marginTop: 8 }}>
+            <span
+              style={{
+                width: `${myNutritionSnapshot.today.adherencePct}%`,
+                background:
+                  myNutritionSnapshot.today.adherencePct >= 75
+                    ? '#10b981'
+                    : myNutritionSnapshot.today.adherencePct >= 40
+                      ? '#f59e0b'
+                      : '#ff4d1c'
+              }}
+            />
+          </div>
+
+          {myNutritionSnapshot.hasProgram && myNutritionSnapshot.meals.length > 0 && (
+            <div style={{ marginTop: 10 }}>
+              <button
+                type="button"
+                className="fx-btn fx-btn--text fx-btn--sm"
+                onClick={() => setShowMyMealsPreview((v) => !v)}
+                style={{ paddingLeft: 0 }}
+              >
+                {showMyMealsPreview ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+                <span>
+                  {showMyMealsPreview
+                    ? 'Öneri Öğün Programını Gizle'
+                    : `Bugünkü Öneri Öğün Programını Gör (${myNutritionSnapshot.meals.length} Öğün)`}
+                </span>
+              </button>
+
+              {showMyMealsPreview && (
+                <div className="fx-squadMealPreviewList animate-fade-in">
+                  {myNutritionSnapshot.meals.map((m) => (
+                    <div key={m.slotId} className={`fx-squadMealPreviewRow ${m.status !== 'pending' ? 'done' : ''}`}>
+                      <div>
+                        <span className="mealCatBadge">{m.category}</span>
+                        <b>{m.title}</b>
+                        <small>
+                          {m.time} · {m.calories} kcal · {m.protein}g Protein
+                        </small>
+                      </div>
+                      <span className={`fx-squadMealStatus ${m.status !== 'pending' ? 'done' : ''}`}>
+                        {m.status !== 'pending' ? '✓ Uygulandı' : '⏳ Bekliyor'}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          <div className="fx-btnRow" style={{ marginTop: 10 }}>
+            <button
+              type="button"
+              className="fx-btn fx-btn--ghost fx-btn--sm"
+              onClick={handleShareNutritionStatus}
+            >
+              <Share2 size={13} /> Beslenme Takibini Paylaş
+            </button>
+            {myNutritionSnapshot.hasProgram && myNutritionSnapshot.shareWithBuddy && (
+              <button
+                type="button"
+                className="fx-btn fx-btn--ghost fx-btn--sm"
+                onClick={handleCopyNutritionShareLink}
+              >
+                <Link2 size={13} /> Buddy Linki Kopyala
+              </button>
+            )}
+            {onNavigate && (
+              <button
+                type="button"
+                className="fx-btn fx-solarBtn fx-btn--sm"
+                onClick={() => {
+                  sounds.tap();
+                  onNavigate('nutrition', 'log');
+                }}
+              >
+                <Utensils size={13} />{' '}
+                {myNutritionSnapshot.hasProgram ? 'Beslenme Programını Yönet' : 'Beslenme Programı Oluştur →'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* VERİTABANSIZ ANLIK BUDDY BESLENME AKTARIMI (P2P LINK / KOD) */}
+        <form className="fx-squadNutImportForm" onSubmit={handleImportBuddyNutrition}>
+          <div className="fx-squadInviteLabel">
+            ARKADAŞININ BESLENME PROGRAMINI EKLE (FIT-NUT KODU VEYA LİNK)
+          </div>
+          <div className="fx-squadNutImportRow">
+            <input
+              type="text"
+              className="fx-input fx-input--sm"
+              placeholder="Arkadaşının gönderdiği linki veya FIT-NUT:... kodunu yapıştır"
+              value={buddyNutInput}
+              onChange={(e) => setBuddyNutInput(e.target.value)}
+            />
+            <button
+              type="submit"
+              className="fx-btn fx-btn--primary fx-btn--sm"
+              disabled={!buddyNutInput.trim()}
+            >
+              <Link2 size={13} /> Programa Ekle
+            </button>
+          </div>
+        </form>
+
+        {nutMigrationNeeded && (
+          <div className="fx-squadSqlHint">
+            <span>
+              ☁️ <b>Bulut Senkron İpucu:</b> Yukarıdaki linkle anında paylaşabilirsin; Supabase bulut eşitlemesi için{' '}
+              <code>family_migration.sql</code> güncellemesini çalıştır.
+            </span>
+            <button
+              type="button"
+              className="fx-btn fx-btn--ghost fx-btn--sm"
+              onClick={handleCopyMigrationSql}
+            >
+              <Copy size={13} /> SQL Güncellemesini Kopyala
+            </button>
+          </div>
+        )}
+
+        {/* Bağlı Çoklu Hesap Üyelerinin Beslenme Programı & Takibi */}
+        {otherFamilyMembers.length > 0 && (
+          <div className="fx-squadMemberNutGrid">
+            {otherFamilyMembers.map((member) => {
+              const snap = member.nutritionSnapshot;
+              const isOpen = !!expandedMemberMealIds[member.userId];
+              return (
+                <div key={member.userId} className="fx-squadMemberNutCard">
+                  <div className="fx-squadMyNutTop">
+                    <div>
+                      <b>🤝 {member.name}</b>
+                      <small className="fx-muted" style={{ display: 'block' }}>
+                        {snap && snap.shareWithBuddy !== false
+                          ? `${snap.programName} · Hedef: ${snap.targets?.calories || '—'} kcal / ${snap.targets?.protein || '—'}g P`
+                          : 'Henüz paylaşılan beslenme programı yok'}
+                      </small>
+                    </div>
+                    {snap && snap.shareWithBuddy !== false && (
+                      <span className="fx-squadTierTag pro">
+                        %{snap.today?.adherencePct || 0} Uyum
+                      </span>
+                    )}
+                  </div>
+
+                  {snap && snap.shareWithBuddy !== false && (
+                    <>
+                      <div className="fx-squadNutMetersRow" style={{ marginTop: 6 }}>
+                        <span>
+                          Bugün: <b>{snap.today?.calories || 0}</b> kcal · <b>{snap.today?.protein || 0}g</b> P
+                        </span>
+                        <span>
+                          Öğün: <b>{snap.today?.coveredSlots || 0}/{snap.today?.totalSlots || 0}</b>
+                        </span>
+                      </div>
+
+                      {Array.isArray(snap.meals) && snap.meals.length > 0 && (
+                        <div style={{ marginTop: 6 }}>
+                          <button
+                            type="button"
+                            className="fx-btn fx-btn--text fx-btn--sm"
+                            style={{ paddingLeft: 0 }}
+                            onClick={() =>
+                              setExpandedMemberMealIds((prev) => ({
+                                ...prev,
+                                [member.userId]: !prev[member.userId]
+                              }))
+                            }
+                          >
+                            {isOpen ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                            <span>{isOpen ? 'Öğünlerini Gizle' : `Program Öğünlerini Gör (${snap.meals.length})`}</span>
+                          </button>
+                          {isOpen && (
+                            <div className="fx-squadMealPreviewList">
+                              {snap.meals.map((m) => (
+                                <div key={m.slotId} className={`fx-squadMealPreviewRow ${m.status !== 'pending' ? 'done' : ''}`}>
+                                  <div>
+                                    <span className="mealCatBadge">{m.category}</span>
+                                    <b>{m.title}</b>
+                                    <small>{m.calories} kcal · {m.protein}g P</small>
+                                  </div>
+                                  <span className={`fx-squadMealStatus ${m.status !== 'pending' ? 'done' : ''}`}>
+                                    {m.status !== 'pending' ? '✓ Yedi' : '⏳'}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
       {/* 2. SQUAD ÜYELERİ KARTLARI */}
       <div className="fx-squadRosterSection">
         <div className="fx-squadRosterHead">
@@ -698,6 +1254,78 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
                   </div>
                 </div>
 
+                {/* PARTNERİN BESLENME PROGRAMI & TAKİBİ */}
+                <div className="fx-buddyNutritionBox">
+                  <div className="fx-progressLabels">
+                    <span>
+                      <Utensils size={12} color="#10b981" style={{ verticalAlign: 'middle', marginRight: 4 }} />
+                      {b.nutritionPlanName || 'Yüksek Proteinli Beslenme'} ({b.nutritionTargetKcal || 2350} kcal / {b.nutritionTargetProtein || 150}g P)
+                    </span>
+                    <b style={{ color: '#10b981' }}>
+                      {b.nutritionMealsDoneToday ?? 2}/{b.nutritionMealsTotal || 4} Öğün
+                      {typeof b.nutritionAdherencePct === 'number' ? ` · %${b.nutritionAdherencePct}` : ''}
+                    </b>
+                  </div>
+                  {(b.nutritionTodayCalories > 0 || b.nutritionTodayProtein > 0) && (
+                    <div className="fx-squadNutMetersRow" style={{ marginTop: 4, fontSize: 11 }}>
+                      <span>
+                        Bugün: <b>{b.nutritionTodayCalories || 0}</b> kcal · <b>{b.nutritionTodayProtein || 0}g</b> P
+                      </span>
+                    </div>
+                  )}
+                  <div className="fx-buddyTrack" style={{ marginTop: 4 }}>
+                    <span
+                      style={{
+                        width: `${Math.min(100, Math.round(((b.nutritionMealsDoneToday ?? 2) / (b.nutritionMealsTotal || 4)) * 100))}%`,
+                        background: '#10b981'
+                      }}
+                    />
+                  </div>
+
+                  {Array.isArray(b.nutritionMeals) && b.nutritionMeals.length > 0 && (
+                    <div style={{ marginTop: 6 }}>
+                      <button
+                        type="button"
+                        className="fx-btn fx-btn--text fx-btn--sm"
+                        style={{ paddingLeft: 0 }}
+                        onClick={() => {
+                          sounds.tap();
+                          setExpandedBuddyNutIds((prev) => ({
+                            ...prev,
+                            [b.id]: !prev[b.id]
+                          }));
+                        }}
+                      >
+                        {expandedBuddyNutIds[b.id] ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+                        <span>
+                          {expandedBuddyNutIds[b.id]
+                            ? 'Öğün Programını Gizle'
+                            : `Öğün Programını Gör (${b.nutritionMeals.length})`}
+                        </span>
+                      </button>
+                      {expandedBuddyNutIds[b.id] && (
+                        <div className="fx-squadMealPreviewList">
+                          {b.nutritionMeals.map((m) => (
+                            <div
+                              key={m.slotId || `${b.id}_${m.category}`}
+                              className={`fx-squadMealPreviewRow ${m.status !== 'pending' ? 'done' : ''}`}
+                            >
+                              <div>
+                                <span className="mealCatBadge">{m.category}</span>
+                                <b>{m.title}</b>
+                                <small>{m.calories} kcal · {m.protein}g P</small>
+                              </div>
+                              <span className={`fx-squadMealStatus ${m.status !== 'pending' ? 'done' : ''}`}>
+                                {m.status !== 'pending' ? '✓ Yedi' : '⏳'}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+
                 {/* HIZLI DÜRT / GAZ VER BUTONLARI */}
                 <div className="fx-nudgeActionPod">
                   <span className="fx-nudgePodTitle">
@@ -721,9 +1349,9 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
                     <button
                       type="button"
                       className="fx-nudgeChip"
-                      onClick={() => sendNudge(b.id, b.name, 'Bugün PR bekliyorum senden! 🚀')}
+                      onClick={() => sendNudge(b.id, b.name, 'Bugün beslenme programına ve protein hedefine uyuyor muyuz? 🥗💪')}
                     >
-                      🚀 Bugün PR günü!
+                      🥗 Makrolar tamam mı?
                     </button>
                   </div>
                 </div>
@@ -734,7 +1362,14 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
                     className="fx-btn fx-btn--ghost fx-btn--sm"
                     onClick={() => logBuddySession(b.id)}
                   >
-                    <Check size={14} /> +1 Seans Kaydet
+                    <Check size={14} /> +1 Seans
+                  </button>
+                  <button
+                    type="button"
+                    className="fx-btn fx-btn--ghost fx-btn--sm"
+                    onClick={() => logBuddyMeal(b.id)}
+                  >
+                    <Utensils size={13} /> +1 Öğün
                   </button>
                   {onStartWorkout && (
                     <button
@@ -888,21 +1523,31 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
               <span className="fx-rankNum">1</span>
               <div className="fx-leaderMeta">
                 <b>{profile?.name || 'Sen (Kaptan)'}</b>
-                <small>{myWeeklySessions} Seans Bu Hafta</small>
+                <small>
+                  {myWeeklySessions} Seans Bu Hafta · 🥗 %{myNutritionSnapshot.today.adherencePct} Beslenme
+                </small>
               </div>
               <strong className="fx-leaderXp">{myXp.toLocaleString('tr-TR')} XP</strong>
             </div>
 
-            {buddies.map((b, idx) => (
-              <div key={b.id} className={`fx-leaderRow rank-${idx + 2}`}>
-                <span className="fx-rankNum">{idx + 2}</span>
-                <div className="fx-leaderMeta">
-                  <b>{b.name}</b>
-                  <small>{b.completedThisWeek || 0} Seans Bu Hafta</small>
+            {buddies.map((b, idx) => {
+              const buddyNutPct = Math.min(
+                100,
+                Math.round(((b.nutritionMealsDoneToday ?? 2) / (b.nutritionMealsTotal || 4)) * 100)
+              );
+              return (
+                <div key={b.id} className={`fx-leaderRow rank-${idx + 2}`}>
+                  <span className="fx-rankNum">{idx + 2}</span>
+                  <div className="fx-leaderMeta">
+                    <b>{b.name}</b>
+                    <small>
+                      {b.completedThisWeek || 0} Seans Bu Hafta · 🥗 %{buddyNutPct} Beslenme
+                    </small>
+                  </div>
+                  <strong className="fx-leaderXp">{(b.xp || 0).toLocaleString('tr-TR')} XP</strong>
                 </div>
-                <strong className="fx-leaderXp">{(b.xp || 0).toLocaleString('tr-TR')} XP</strong>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
@@ -972,6 +1617,51 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, onStartWork
                   <option value="completed">✅ Bugün tamamladı</option>
                   <option value="waiting">⏰ Beklemede / Dinlenmede</option>
                 </select>
+              </div>
+
+              <div className="fx-field">
+                <label>Beslenme Programı Adı</label>
+                <input
+                  type="text"
+                  placeholder="Örn: Yüksek Proteinli Türk Sporcu"
+                  value={formNutritionPlan}
+                  onChange={(e) => setFormNutritionPlan(e.target.value)}
+                />
+              </div>
+
+              <div className="fx-grid3" style={{ gap: 8 }}>
+                <div className="fx-field" style={{ margin: 0 }}>
+                  <label>Hedef (kcal)</label>
+                  <input
+                    type="number"
+                    min="1200"
+                    max="6000"
+                    value={formNutritionKcal}
+                    onChange={(e) => setFormNutritionKcal(e.target.value)}
+                  />
+                </div>
+                <div className="fx-field" style={{ margin: 0 }}>
+                  <label>Protein (g)</label>
+                  <input
+                    type="number"
+                    min="50"
+                    max="400"
+                    value={formNutritionProtein}
+                    onChange={(e) => setFormNutritionProtein(e.target.value)}
+                  />
+                </div>
+                <div className="fx-field" style={{ margin: 0 }}>
+                  <label>Öğün Sayısı</label>
+                  <select
+                    value={formNutritionMealsTotal}
+                    onChange={(e) => setFormNutritionMealsTotal(Number(e.target.value))}
+                  >
+                    <option value={2}>2 Öğün</option>
+                    <option value={3}>3 Öğün</option>
+                    <option value={4}>4 Öğün</option>
+                    <option value={5}>5 Öğün</option>
+                  </select>
+                </div>
               </div>
 
               <button

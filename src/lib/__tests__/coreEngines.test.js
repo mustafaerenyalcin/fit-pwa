@@ -18,7 +18,8 @@ import {
   leaveOrRemoveFamilyMember,
   getFamilyStatus,
   buildFamilyInviteUrl,
-  normalizeInviteCode
+  normalizeInviteCode,
+  publishFamilyNutritionSnapshot
 } from '../familyPlan.js';
 import { deleteAccount, continueAsLocalUser, getAuthState } from '../supabase.js';
 import { calculateReadiness } from '../readinessEngine.js';
@@ -665,5 +666,371 @@ describe('Daily Quests & Full-Sweep Combo Engine', () => {
     expect(merged['2026-11-14'].customTasks.find((t) => t.id === 'cq_a').done).toBe(true);
     expect(merged['2026-11-14'].extraXp).toBe(45);
     expect(merged['2026-11-13'].extraXp).toBe(180);
+  });
+});
+
+describe('Personal Nutrition Plan, Daily/Weekly Tracking & Gym Buddy Sharing', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    setQuotaUserScope(null);
+  });
+
+  it('computes biometric nutrition targets from onboarding profile height, weight & goal', async () => {
+    const { resolveNutritionBiometrics } = await import('../nutritionPlan.js');
+
+    const cutBio = resolveNutritionBiometrics({
+      height: 180,
+      weight: 85,
+      age: 28,
+      sex: 'male',
+      activity: 'medium',
+      goal: 'cut'
+    });
+    const bulkBio = resolveNutritionBiometrics({
+      height: 180,
+      weight: 85,
+      age: 28,
+      sex: 'male',
+      activity: 'medium',
+      goal: 'gain'
+    });
+
+    expect(cutBio.height).toBe(180);
+    expect(cutBio.weight).toBe(85);
+    expect(cutBio.calories).toBeLessThan(bulkBio.calories);
+    expect(cutBio.protein).toBeGreaterThanOrEqual(160);
+    expect(cutBio.carbs).toBeGreaterThanOrEqual(50);
+  });
+
+  it('builds a custom nutrition program honoring user requests, exclusions & meal counts', async () => {
+    const { buildLocalNutritionPlan } = await import('../nutritionPlan.js');
+
+    const plan = buildLocalNutritionPlan({
+      profile: { height: 182, weight: 80, age: 25, sex: 'male', goal: 'recomp' },
+      preferenceText: 'Sabah yumurta yemem, tavuksuz ve pratik olsun',
+      style: 'quick',
+      mealCount: 4,
+      exclusions: ['Yumurta yok', 'Tavuk yok']
+    });
+
+    expect(plan.meals).toHaveLength(4);
+    expect(plan.shareWithBuddy).toBe(true);
+    expect(plan.targets.calories).toBeGreaterThan(1500);
+    expect(plan.targets.protein).toBeGreaterThan(100);
+
+    const joinedTitles = plan.meals.map((m) => `${m.title} ${m.items.join(' ')}`.toLowerCase()).join(' ');
+    expect(joinedTitles).not.toContain('tavuk');
+    expect(joinedTitles).not.toContain('yumurta');
+
+    const fastingPlan = buildLocalNutritionPlan({
+      profile: { height: 175, weight: 72, goal: 'cut' },
+      preferenceText: '16:8 oruç yapıyorum',
+      style: 'turkish',
+      mealCount: 2,
+      exclusions: []
+    });
+    expect(fastingPlan.meals).toHaveLength(2);
+  });
+
+  it('tracks daily meal plan adherence, swaps alternatives and summarizes last 7 days', async () => {
+    const {
+      buildLocalNutritionPlan,
+      computeDayNutritionTracking,
+      computeWeeklyNutritionTracking,
+      swapProgramMealSlot
+    } = await import('../nutritionPlan.js');
+
+    const plan = buildLocalNutritionPlan({
+      profile: { height: 180, weight: 78, goal: 'recomp' },
+      style: 'turkish',
+      mealCount: 3
+    });
+
+    const firstSlot = plan.meals[0];
+    const originalTitle = firstSlot.title;
+    if (firstSlot.alternatives?.length) {
+      const swapped = swapProgramMealSlot(plan, firstSlot.slotId, 0);
+      expect(swapped.meals[0].title).not.toBe(originalTitle);
+    }
+
+    const dayIso = today();
+    const mealsLogged = plan.meals.map((m) => ({
+      id: `m_${m.slotId}`,
+      day: dayIso,
+      payload: {
+        category: m.category,
+        name: m.title,
+        calories: m.calories,
+        protein: m.protein,
+        carbs: m.carbs,
+        fat: m.fat,
+        planSlotId: m.slotId
+      }
+    }));
+
+    const dayTrack = computeDayNutritionTracking(plan, mealsLogged, dayIso);
+    expect(dayTrack.doneSlots).toBe(3);
+    expect(dayTrack.adherencePct).toBeGreaterThanOrEqual(90);
+
+    const weekTrack = computeWeeklyNutritionTracking(plan, mealsLogged, dayIso);
+    expect(weekTrack.days).toHaveLength(7);
+    expect(weekTrack.trackedDaysCount).toBe(1);
+    expect(weekTrack.hitDaysCount).toBe(1);
+  });
+
+  it('publishes nutrition program & tracking snapshot so Gym Buddy accounts can view it', async () => {
+    const { buildLocalNutritionPlan, buildNutritionBuddySnapshot } = await import('../nutritionPlan.js');
+
+    const captain = { id: 'local_cap_nut', email: 'cap@fit.local', isLocal: true };
+    const buddy = { id: 'local_bud_nut', email: 'bud@fit.local', isLocal: true };
+
+    setQuotaUserScope(captain.id);
+    const created = await activateFamilyPlan(captain, 'Eren');
+    const code = created.group.inviteCode;
+
+    const plan = buildLocalNutritionPlan({
+      profile: { name: 'Eren', height: 180, weight: 78, goal: 'recomp' },
+      preferenceText: 'Tavuk ve bulgur ağırlıklı',
+      mealCount: 4
+    });
+
+    const dayIso = today();
+    const entries = {
+      meal: [
+        {
+          id: 'meal_1',
+          day: dayIso,
+          payload: {
+            category: plan.meals[0].category,
+            name: plan.meals[0].title,
+            calories: plan.meals[0].calories,
+            protein: plan.meals[0].protein,
+            planSlotId: plan.meals[0].slotId
+          }
+        }
+      ],
+      habit: [{ day: dayIso, payload: { water: 1500 } }]
+    };
+
+    const snapshot = buildNutritionBuddySnapshot(plan, entries, { name: 'Eren', height: 180, weight: 78 }, {}, dayIso);
+    expect(snapshot.hasProgram).toBe(true);
+    expect(snapshot.meals).toHaveLength(4);
+    expect(snapshot.today.doneSlots).toBe(1);
+
+    await publishFamilyNutritionSnapshot(captain, snapshot);
+
+    setQuotaUserScope(buddy.id);
+    const joined = await joinFamilyByCode(buddy, code, 'Burak');
+    const captainRow = joined.group.members.find((m) => m.userId === captain.id);
+
+    expect(captainRow).toBeTruthy();
+    expect(captainRow.nutritionSnapshot).toBeTruthy();
+    expect(captainRow.nutritionSnapshot.programName).toBe(plan.name);
+    expect(captainRow.nutritionSnapshot.today.calories).toBe(plan.meals[0].calories);
+    expect(captainRow.nutritionSnapshot.meals[0].status).toBe('done');
+  });
+
+  it('encodes/decodes FIT-NUT codes & URLs for zero-SQL Gym Buddy sharing and respects bread/supplement exclusions', async () => {
+    const {
+      buildLocalNutritionPlan,
+      buildNutritionBuddySnapshot,
+      encodeNutritionShareCode,
+      decodeNutritionShareCode,
+      buildNutritionShareUrl
+    } = await import('../nutritionPlan.js');
+
+    const plan = buildLocalNutritionPlan({
+      profile: { name: 'Çağrı', height: 179, weight: 82, age: 27, sex: 'male', goal: 'cut' },
+      preferenceText: 'Ekmek yok, protein tozu yok, menemen severim',
+      exclusions: ['Ekmek yok', 'Protein tozu yok'],
+      mealCount: 4
+    });
+
+    const combinedText = plan.meals
+      .map((m) => `${m.title} ${(m.items || []).join(' ')}`)
+      .join(' ')
+      .toLocaleLowerCase('tr-TR');
+    expect(combinedText).not.toContain('ekmek');
+    expect(combinedText).not.toContain('protein tozu');
+    expect(combinedText).not.toContain('whey');
+
+    const dayIso = today();
+    const entries = {
+      meal: [
+        {
+          id: 'meal_share_1',
+          day: dayIso,
+          payload: {
+            category: plan.meals[0].category,
+            name: plan.meals[0].title,
+            calories: plan.meals[0].calories,
+            protein: plan.meals[0].protein,
+            planSlotId: plan.meals[0].slotId
+          }
+        }
+      ],
+      habit: []
+    };
+
+    const snapshot = buildNutritionBuddySnapshot(plan, entries, { name: 'Çağrı' }, {}, dayIso);
+    const code = encodeNutritionShareCode(snapshot);
+    expect(code.startsWith('FIT-NUT:')).toBe(true);
+
+    const decodedFromCode = decodeNutritionShareCode(code);
+    expect(decodedFromCode).toBeTruthy();
+    expect(decodedFromCode.userName).toBe('Çağrı');
+    expect(decodedFromCode.programName).toBe(plan.name);
+    expect(decodedFromCode.meals).toHaveLength(4);
+    expect(decodedFromCode.meals[0].status).toBe('done');
+
+    const shareUrl = buildNutritionShareUrl(snapshot, 'https://fit.example');
+    expect(shareUrl).toContain('?squad_nut=');
+    const decodedFromUrl = decodeNutritionShareCode(shareUrl);
+    expect(decodedFromUrl?.userName).toBe('Çağrı');
+    expect(decodedFromUrl?.today.calories).toBe(plan.meals[0].calories);
+  });
+
+  it('clears local session completely on deleteAccount() (App Store 5.1.1v)', async () => {
+    const { continueAsLocalUser, deleteAccount, getAuthState } = await import('../supabase.js');
+    const u = continueAsLocalUser('Silinecek Sporcu');
+    expect(u?.isLocal).toBe(true);
+    expect(localStorage.getItem('fit-local-session-user')).toBeTruthy();
+
+    await deleteAccount();
+    expect(getAuthState().user).toBeNull();
+    expect(localStorage.getItem('fit-local-session-user')).toBeNull();
+  });
+
+  it('uses remote PRODUCTION_ORIGIN for AI API URL when running inside native Capacitor', async () => {
+    const { Capacitor } = await import('@capacitor/core');
+    const { getApiUrl, PRODUCTION_ORIGIN } = await import('../api.js');
+    const origIsNative = Capacitor.isNativePlatform;
+    try {
+      Capacitor.isNativePlatform = () => true;
+      expect(getApiUrl()).toBe(`${PRODUCTION_ORIGIN}/.netlify/functions/fit-coach`);
+    } finally {
+      Capacitor.isNativePlatform = origIsNative;
+    }
+  });
+
+  it('renders core UI views & studio components without runtime errors', async () => {
+    const React = await import('react');
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { default: AuthScreen } = await import('../../components/AuthScreen.jsx');
+    const { default: HeroWorkoutCard } = await import('../../components/HeroWorkoutCard.jsx');
+    const { default: DailyTelemetryCard } = await import('../../components/DailyTelemetryCard.jsx');
+    const { default: NutritionPlanStudio } = await import('../../components/NutritionPlanStudio.jsx');
+    const { default: GymBuddyStudio } = await import('../../components/GymBuddyStudio.jsx');
+    const { default: SubscriptionModal } = await import('../../components/SubscriptionModal.jsx');
+    const { default: LegalModal } = await import('../../components/LegalModal.jsx');
+    const { default: SettingsView } = await import('../../views/SettingsView.jsx');
+    const { buildLocalNutritionPlan, saveNutritionProgram } = await import('../nutritionPlan.js');
+
+    const profile = { name: 'Eren', height: 180, weight: 78, age: 26, sex: 'male', goal: 'recomp', training: 'home' };
+    const plan = buildLocalNutritionPlan({ profile, preferenceText: 'Tavuk ve yoğurt', mealCount: 4 });
+    saveNutritionProgram(plan);
+
+    const dayIso = today();
+    const entries = { workout: [], meal: [], habit: [], weight: [], checkin: [] };
+    const target = { calories: 2350, protein: 155, carbs: 240, fat: 70, water: 2730 };
+    const totals = { calories: 520, protein: 40, carbs: 45, fat: 16 };
+
+    expect(renderToStaticMarkup(React.createElement(AuthScreen))).toContain('FIT');
+    expect(
+      renderToStaticMarkup(
+        React.createElement(HeroWorkoutCard, {
+          day: dayIso,
+          entries,
+          profile,
+          target,
+          totals,
+          water: 1000,
+          plan: null,
+          isRest: false,
+          workoutDone: false,
+          doneToday: [],
+          onStartWorkout: () => {},
+          onNavigate: () => {}
+        })
+      )
+    ).not.toContain('sub.todaySession');
+
+    const telemetryHtml = renderToStaticMarkup(
+      React.createElement(DailyTelemetryCard, {
+        day: dayIso,
+        entries,
+        profile,
+        target,
+        totals,
+        targetCalories: 2350,
+        targetProtein: 155,
+        water: 1000,
+        targetWater: 2730,
+        onNavigate: () => {}
+      })
+    );
+    expect(telemetryHtml).toContain('Yedim');
+
+    const nutHtml = renderToStaticMarkup(
+      React.createElement(NutritionPlanStudio, {
+        day: dayIso,
+        profile,
+        entries,
+        target,
+        totals,
+        onAddMeal: () => {}
+      })
+    );
+    expect(nutHtml).toContain(plan.name);
+
+    const buddyHtml = renderToStaticMarkup(
+      React.createElement(GymBuddyStudio, {
+        profile,
+        entries,
+        target,
+        onNavigate: () => {}
+      })
+    );
+    expect(buddyHtml).toContain('FIT-NUT');
+
+    expect(renderToStaticMarkup(React.createElement(SubscriptionModal, { onClose: () => {} }))).toContain('Aile');
+    expect(renderToStaticMarkup(React.createElement(LegalModal, { type: 'privacy', onClose: () => {} }))).toContain('KVKK');
+    expect(
+      renderToStaticMarkup(
+        React.createElement(SettingsView, {
+          profile,
+          onSaveProfile: () => {},
+          installed: false,
+          setMessage: () => {}
+        })
+      )
+    ).toContain('Tüm Profil Bilgilerini Kaydet');
+  });
+
+  it('has pre-configured native Android and iOS Capacitor projects, permissions, deep-links & icons', async () => {
+    const fs = await import('fs');
+    const path = await import('path');
+    const root = process.cwd();
+
+    const androidManifest = fs.readFileSync(
+      path.join(root, 'android/app/src/main/AndroidManifest.xml'),
+      'utf8'
+    );
+    expect(androidManifest).toContain('android.permission.CAMERA');
+    expect(androidManifest).toContain('android.permission.POST_NOTIFICATIONS');
+    expect(androidManifest).toContain('android:scheme="com.fitatelier.app"');
+
+    const iosPlist = fs.readFileSync(path.join(root, 'ios/App/App/Info.plist'), 'utf8');
+    expect(iosPlist).toContain('NSCameraUsageDescription');
+    expect(iosPlist).toContain('NSPhotoLibraryUsageDescription');
+    expect(iosPlist).toContain('ITSAppUsesNonExemptEncryption');
+    expect(iosPlist).toContain('com.fitatelier.app');
+
+    const iosIcon = fs.readFileSync(
+      path.join(root, 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png')
+    );
+    expect(iosIcon.readUInt32BE(16)).toBe(1024);
+    expect(iosIcon.readUInt32BE(20)).toBe(1024);
+    expect(iosIcon[25]).toBe(2); // RGB without alpha channel
   });
 });

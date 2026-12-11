@@ -78,14 +78,17 @@ export default function AthleteHeaderBar({
           <div className="fx-zenUserMeta">
             <div className="fx-zenNameRow">
               <span className="fx-zenGreeting">{capGreeting},</span>
-              <strong className="fx-zenName">{profile?.name || 'Sporcu'}</strong>
+              <strong className="fx-zenName">{profile?.name || 'Sporcu'} 💪</strong>
             </div>
             <div className="fx-zenRankPill">
-              <span className="fx-zenRankTag">{title}</span>
+              <span className="fx-zenRankTag">🏆 {title}</span>
               <span className="fx-zenDotSep">·</span>
               <span className="fx-zenXpDigits">
-                <b>{currentLevelXp}</b>/{nextLevelXp} XP (%{xpPercent})
+                <b>{currentLevelXp}</b>/{nextLevelXp} XP
               </span>
+            </div>
+            <div className="fx-zenXpBarTrack" title={`Seviye ${level} · %${xpPercent}`}>
+              <span className="fx-zenXpBarFill" style={{ width: `${xpPercent}%` }} />
             </div>
           </div>
         </div>
@@ -107,9 +110,6 @@ export default function AthleteHeaderBar({
             )}
           </button>
 
-          {/* AI HAKKI / ENERJİ DÜĞMESİ */}
-          <AiEnergyPill onOpenSubscription={onOpenSubscription} />
-
           {/* BAŞARIM ROZETLERİ DÜĞMESİ */}
           <button
             type="button"
@@ -117,21 +117,12 @@ export default function AthleteHeaderBar({
             onClick={handleOpenBadges}
             title={`${unlockedBadges}/${badges.length}`}
           >
-            <Trophy size={13} color="#d97706" />
+            <Trophy size={14} color="#f59e0b" />
             <span>{unlockedBadges}</span>
           </button>
 
-          {/* HIZLI SPOTLIGHT ARAMA (Ctrl+K) */}
-          <button
-            type="button"
-            className="fx-zenBadgeBtn fx-zenCmdBtn"
-            onClick={() => window.dispatchEvent(new CustomEvent('fit-open-spotlight'))}
-            title="Spotlight (Ctrl+K)"
-            aria-label="Spotlight Search"
-          >
-            <Search size={13} />
-            <kbd>⌘K</kbd>
-          </button>
+          {/* AI HAKKI / ENERJİ DÜĞMESİ */}
+          <AiEnergyPill onOpenSubscription={onOpenSubscription} />
 
           {/* DİJİTAL SPORCU PASAPORTU DÜĞMESİ */}
           <button

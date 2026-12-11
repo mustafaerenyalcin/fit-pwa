@@ -22,11 +22,11 @@ import UserAvatar from './UserAvatar.jsx';
 import { sounds } from '../lib/audio.js';
 
 const TABS = [
-  ['today', 'nav.today', Home, '01'],
-  ['training', 'nav.training', Dumbbell, '02'],
-  ['nutrition', 'nav.nutrition', Utensils, '03'],
-  ['coach', 'nav.coach', Bot, '04'],
-  ['tools', 'nav.tools', Layers, '05']
+  ['today', 'nav.today', Home, '🏠'],
+  ['training', 'nav.training', Dumbbell, '🏋️'],
+  ['nutrition', 'nav.nutrition', Utensils, '🥗'],
+  ['coach', 'nav.coach', Bot, '🤖'],
+  ['tools', 'nav.tools', Layers, '⚡']
 ];
 
 const shiftDay = (iso, delta) => {
@@ -66,14 +66,8 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
   const currentLangMeta = languages.find((l) => l.code === lang) || languages[0];
 
   return (
-    <div className="fx-spatialShell fx-atelierShell">
-      {/* Sıfır Izgara / Sıfır Klişe: Sadece Organik Analog Film Dokusu ve Sıcak Işık Hüzmesi */}
-      <div className="fx-atelierBackdrop" aria-hidden="true">
-        <div className="fx-atelierBeam" />
-        <span className="fx-atelierWatermark">ATHLETE</span>
-      </div>
-
-      {/* Mimari Üst Komuta Barı (Editorial Titanium Header) */}
+    <div className="fx-spatialShell fx-atelierShell fx-modernAppShell">
+      {/* Sade ve Temiz Üst Uygulama Barı */}
       <header className="fx-spatialHeaderWrap">
         <div className="fx-spatialHeader fx-atelierHeader">
           <div className="fx-spatialBrandGroup">
@@ -81,13 +75,12 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
               <span className="fx-logo fx-atelierLogo">
                 FIT<span>.</span>
               </span>
-              <span className="fx-atelierStamp">ATELIER // 26</span>
             </button>
           </div>
 
-          {/* Masaüstü Numaralı Editoryal Sekmeler */}
+          {/* Masaüstü Sekmeler */}
           <nav className="fx-spatialTopNav fx-atelierNav" aria-label="Primary">
-            {TABS.map(([id, key, , num]) => {
+            {TABS.map(([id, key, , emoji]) => {
               const active = tab === id;
               return (
                 <button
@@ -99,7 +92,7 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
                     setTab(id);
                   }}
                 >
-                  <small className="fx-navIndex">{num}</small>
+                  <small className="fx-navIndex">{emoji}</small>
                   <span>{t(key)}</span>
                 </button>
               );
@@ -133,8 +126,6 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
               </div>
             )}
 
-            <LanguageDropdown />
-
             <button
               type="button"
               className="fx-iconBtn fx-spatialOrbBtn"
@@ -159,15 +150,15 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
         </div>
       </header>
 
-      {/* Geniş Editoryal İçerik Sahnesi */}
+      {/* Ana İçerik Sahnesi */}
       <main className="fx-spatialStage" key={tab}>
         {children}
       </main>
 
-      {/* Mobil / Tablet Yüzen Titanyum Dock */}
+      {/* Mobil Alt Menü Barı */}
       <div className="fx-floatingDockWrap">
         <nav className="fx-floatingDock" aria-label="Mobile Dock">
-          {TABS.map(([id, key, Icon, num]) => {
+          {TABS.map(([id, key, Icon]) => {
             const active = tab === id;
             return (
               <button
@@ -181,10 +172,9 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
                 aria-current={active ? 'page' : undefined}
               >
                 <div className="fx-dockIconBox">
-                  <Icon size={20} strokeWidth={active ? 2.5 : 1.8} />
-                  {active && <span className="fx-dockActiveGlowDot" />}
+                  <Icon size={21} strokeWidth={active ? 2.5 : 1.9} />
                 </div>
-                <span>{id === 'coach' ? t('nav.coachShort') : t(key)}</span>
+                <span>{id === 'coach' ? 'AI Koç' : t(key)}</span>
               </button>
             );
           })}

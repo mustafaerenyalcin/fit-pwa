@@ -29,7 +29,7 @@ export default function AiEnergyPill({ onOpenSubscription, onOpenModal, showLabe
         type="button"
         className={`fx-energyPill fx-energyPill--pro ${className}`}
         onClick={handleClick}
-        title="Atelier Black: Unlimited AI & Vision Access"
+        title="Open Beta: AI & Vision access"
       >
         <Crown size={13} color="#f5c451" />
         <span className="fx-energyPillText">ATELIER BLACK</span>

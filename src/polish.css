@@ -1,0 +1,1327 @@
+/* ==========================================================================
+   FIT. — POLISH LAYER (en son yüklenir)
+   Mobil-öncelikli düzeltmeler, erişilebilirlik ve tema tutarlılığı.
+   ========================================================================== */
+
+/* ---------- Giriş ekranı: mobilde form ilk ekranda ---------- */
+@media (max-width: 900px) {
+  .fx-atelierAuth .fx-kineticTicker,
+  .fx-atelierAuth .fx-corpSslBadge,
+  .fx-atelierAuth .fx-atelierIssueTag,
+  .fx-atelierAuth .fx-atelierStatTotem,
+  .fx-atelierAuth .fx-corpPillars,
+  .fx-atelierAuth .fx-corpMetricsFooter {
+    display: none !important;
+  }
+  .fx-atelierAuth .fx-corpInfoCol {
+    padding-bottom: 0 !important;
+  }
+  .fx-atelierAuth .fx-corpHeadline {
+    font-size: clamp(26px, 7.4vw, 34px) !important;
+    line-height: 1.08 !important;
+    margin-bottom: 8px !important;
+  }
+  .fx-atelierAuth .fx-corpLead {
+    font-size: 14.5px !important;
+    line-height: 1.5 !important;
+    margin-bottom: 4px !important;
+  }
+  .fx-atelierAuth .fx-corpTopbar {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 12px) !important;
+  }
+}
+
+/* ---------- Dokunma hedefleri & odak görünürlüğü ---------- */
+button,
+[role='button'],
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+:focus-visible {
+  outline: 2px solid var(--fx-accent, #ff4d3b) !important;
+  outline-offset: 2px !important;
+}
+
+/* ---------- Hareket hassasiyeti ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ---------- Şifre alanı: göz ikonu kutunun içinde kalsın ---------- */
+.fx-corpInputBox input {
+  width: auto !important;
+  flex: 1 1 auto !important;
+  min-width: 0 !important;
+}
+.fx-corpInputBox .fx-pwToggle {
+  position: static !important;
+  transform: none !important;
+  flex-shrink: 0;
+  margin-right: -6px;
+}
+
+/* ---------- iOS: 16px altı input odakta sayfayı yakınlaştırır ---------- */
+@media (max-width: 900px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+
+/* ==========================================================================
+   AÇIK TEMA KONTRAST DÜZELTMELERİ
+   ========================================================================== */
+
+/* Onboarding koyu tasarlandı: açık temada da koyu değişken setiyle çalışır */
+[data-theme='light'] .fx-quizOverlay {
+  --fx-bg: #090d16;
+  --fx-bg-2: #0f141d;
+  --fx-surface: #111827;
+  --fx-surface-2: #1a2234;
+  --fx-surface-3: #243047;
+  --fx-card: #111827;
+  --fx-card2: #1a2234;
+  --fx-ink: #f8fafc;
+  --fx-text: #f1f5f9;
+  --fx-muted: #94a3b8;
+  --fx-faint: #64748b;
+  --fx-border: rgba(255, 255, 255, 0.09);
+  --fx-border-strong: rgba(255, 255, 255, 0.16);
+  color-scheme: dark;
+  color: #f1f5f9;
+}
+[data-theme='light'] .fx-quizOverlay input,
+[data-theme='light'] .fx-quizOverlay select,
+[data-theme='light'] .fx-quizOverlay textarea,
+[data-theme='light'] .fx-quizOverlay .fx-logo,
+[data-theme='light'] .fx-quizOverlay .fx-stripPod strong,
+[data-theme='light'] .fx-quizOverlay h4,
+[data-theme='light'] .fx-quizOverlay b,
+[data-theme='light'] .fx-quizOverlay strong {
+  color: #f1f5f9 !important;
+}
+
+/* Neon vurgu renkleri beyaz zeminde okunmaz: açık temada koyu tonlar */
+[data-theme='light'] .fx-zenModuleEyebrow,
+[data-theme='light'] .fx-zenGoalsCard [class*='Eyebrow'],
+[data-theme='light'] .fx-zenGoalsCard .fx-monoBig,
+[data-theme='light'] .fx-energyPillPrefix,
+[data-theme='light'] .fx-nutBioBanner b,
+[data-theme='light'] .recipeWizardCard b {
+  color: #0369a1 !important;
+}
+[data-theme='light'] .fx-zenRankTag,
+[data-theme='light'] .fx-zenXpReward {
+  color: #a16207 !important;
+}
+[data-theme='light'] .fx-muscleActiveTag,
+[data-theme='light'] .fx-muscleTile b,
+[data-theme='light'] .fx-muscleTile strong,
+[data-theme='light'] .fx-muscleTile small {
+  color: #047857 !important;
+}
+[data-theme='light'] .fx-muscleTile,
+[data-theme='light'] .fx-muscleTile span {
+  color: #0f172a;
+}
+[data-theme='light'] .fx-zenMissionsCountPill {
+  color: #475569 !important;
+}
+[data-theme='light'] .fx-membershipBadge.free {
+  color: #475569 !important;
+}
+[data-theme='light'] .fx-questsXpMax,
+[data-theme='light'] .fx-zenAthleteHeader small,
+[data-theme='light'] .metric small,
+[data-theme='light'] .fx-atelierShell p {
+  color: #55657d !important;
+}
+[data-theme='light'] .fx-muscleTile * {
+  color: #0f172a !important;
+}
+[data-theme='light'] .fx-muscleTile .fx-muscleTileScore,
+[data-theme='light'] .fx-muscleTile [class*='Pct'],
+[data-theme='light'] .fx-muscleTile [class*='Score'] {
+  color: #047857 !important;
+}
+[data-theme='light'] .fx-biometricTabBtn.active {
+  background: #0f172a !important;
+  color: #ffffff !important;
+}
+[data-theme='light'] .fx-biometricTabBtn.active * {
+  color: #ffffff !important;
+}
+[data-theme='light'] .fx-quizOverlay :is(h1, h2, h3, .fx-stepHeadline) {
+  color: #f8fafc !important;
+}
+[data-theme='light'] .metric > span {
+  color: #55657d !important;
+}
+[data-theme='light'] .fx-zenGoalsBadge,
+[data-theme='light'] .fx-zenGoalsBadge span {
+  color: #0369a1 !important;
+}
+[data-theme='light'] .fx-zenGoalsBadge svg {
+  color: #0369a1 !important;
+  stroke: #0369a1 !important;
+}
+
+/* ==========================================================================
+   BESLENME: mobilde günlük kayıt ilk ekranda (kompakt özet)
+   ========================================================================== */
+@media (max-width: 750px) {
+  .nutritionView .intro p {
+    display: none;
+  }
+  .nutritionView .intro h2 {
+    font-size: 21px !important;
+    margin-bottom: 4px !important;
+  }
+  .nutritionView .metrics.four {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+  .nutritionView .metrics.four .metric {
+    min-height: 0 !important;
+    padding: 10px 8px !important;
+    border-radius: 12px !important;
+  }
+  .nutritionView .metrics.four .metricIcon {
+    display: none !important;
+  }
+  .nutritionView .metrics.four .metricLabel {
+    font-size: 8.5px !important;
+    letter-spacing: 0.4px !important;
+    line-height: 1.2 !important;
+    min-height: 2.4em;
+  }
+  .nutritionView .metrics.four .metric strong {
+    font-size: 16px !important;
+    margin: 4px 0 2px !important;
+    white-space: nowrap;
+  }
+  .nutritionView .metrics.four .metric > span {
+    font-size: 9.5px !important;
+    line-height: 1.2;
+    display: block;
+  }
+  .nutritionView .searchResultsDropdown {
+    max-height: 52vh;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* ---------- Üst bar: dar ekranda taşmayı engelle ---------- */
+@media (max-width: 600px) {
+  .fx-atelierStamp,
+  .fx-spatialUserName {
+    display: none !important;
+  }
+  .fx-spatialHeader {
+    gap: 8px !important;
+    padding-left: 12px !important;
+    padding-right: 12px !important;
+  }
+  .fx-spatialControls {
+    gap: 6px !important;
+    min-width: 0;
+  }
+  .fx-dateNav--spatial {
+    min-width: 0;
+  }
+}
+
+/* Hazırlık rozeti renkleri açık tema için koyu tonlarda üretiliyor: koyu temada parlat */
+[data-theme='dark'] .fx-zenReadinessPill b,
+[data-theme='dark'] .fx-zenReadinessPill svg {
+  filter: brightness(1.75) saturate(1.1);
+}
+[data-theme='dark'] .fx-zenReadinessTier {
+  color: #cbd5e1 !important;
+}
+
+/* ==========================================================================
+   ARAÇLAR (1RM, Hidrasyon, Adonis, TDEE, Genetik, Form): mobilde tek sütun
+   ========================================================================== */
+@media (max-width: 640px) {
+  .fx-stack > .fx-grid2,
+  .fx-stack > .fx-grid2.animate-fade-in,
+  .fx-grid2:has(> .fx-card),
+  .fx-grid2:has(> .fx-glassModule) {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .fx-grid3,
+  .fx-grid4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+  .fx-glassModule .fx-btn,
+  .fx-glassModule button.fx-btn--block {
+    white-space: normal !important;
+    max-width: 100%;
+    line-height: 1.25;
+  }
+  .fx-glassModule .fx-miniPillPair {
+    flex-wrap: wrap;
+  }
+}
+
+/* ---------- Alt alan sadeleştirme: tek gezinme çubuğu + ikon FAB ---------- */
+@media (max-width: 900px) {
+  .fx-toolsBottomDock {
+    display: none !important;
+  }
+  .fx-fabLabel {
+    display: none !important;
+  }
+}
+
+/* Onboarding son adım butonları: taşma yerine satır kır */
+.fx-quizOverlay .fx-btn--lg {
+  white-space: normal !important;
+  text-align: center;
+  line-height: 1.25;
+  max-width: 100%;
+}
+
+/* ==========================================================================
+   MODALLAR — .fx-modalBackdrop / .fx-modal için temel katman
+   (önceden hiç stil yoktu: pencereler sayfanın en altına normal blok olarak düşüyordu)
+   ========================================================================== */
+.fx-modalBackdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 400;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px calc(env(safe-area-inset-bottom, 0px) + 16px);
+  background: rgba(3, 6, 12, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  animation: fxModalFade 0.18s ease-out;
+}
+.fx-modalBackdrop > .fx-modal {
+  position: relative;
+  width: min(560px, 100%);
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 32px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin: auto;
+  padding: 22px 18px 20px;
+  border-radius: 22px;
+  background: var(--fx-surface, #111827);
+  color: var(--fx-text, #f1f5f9);
+  border: 1px solid var(--fx-border-strong, rgba(255, 255, 255, 0.16));
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+.fx-modal .fx-modalClose,
+.fx-modal .iconBtnClose {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.09));
+  background: var(--fx-surface-2, #1a2234);
+  color: var(--fx-text, #f1f5f9);
+  cursor: pointer;
+}
+@media (max-width: 600px) {
+  .fx-modalBackdrop {
+    align-items: flex-end;
+    padding-left: 0;
+    padding-right: 0;
+    padding-bottom: 0;
+  }
+  .fx-modalBackdrop > .fx-modal {
+    width: 100%;
+    border-radius: 22px 22px 0 0;
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 24px);
+    padding-bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+    margin-bottom: 0;
+  }
+}
+@keyframes fxModalFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* ==========================================================================
+   ÇENTİK / DYNAMIC ISLAND (iOS contentInset: never + viewport-fit=cover)
+   ========================================================================== */
+.fx-spatialHeaderWrap {
+  top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  margin-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+}
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--fx-bg, #090d16);
+  z-index: 89;
+  pointer-events: none;
+}
+.fx-quizTopBar {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+}
+.fx-quizFooterBar {
+  padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 14px) !important;
+}
+.activeWorkoutOverlay {
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+/* Modal açıkken alt gezinme ve FAB pencerenin üstünde kalmasın */
+body:has(.fx-modalBackdrop) .fx-floatingDockWrap,
+body:has(.fx-modalBackdrop) .fx-quickActionContainer,
+body:has(.activeWorkoutOverlay) .fx-floatingDockWrap,
+body:has(.activeWorkoutOverlay) .fx-quickActionContainer {
+  display: none !important;
+}
+body:has(.fx-modalBackdrop) {
+  overflow: hidden;
+}
+
+/* ==========================================================================
+   SPORCU DOSTU, EĞLENCELİ VE PRATİK YENİ ARAYÜZ KATMANI
+   ========================================================================== */
+
+/* 1. Giriş ekranı tek dokunuşla hızlı başlangıç hero butonu */
+.fx-instantStartHeroBtn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 15px 18px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  border: 1.5px solid rgba(255, 77, 28, 0.55);
+  background: linear-gradient(135deg, #ff4d1c 0%, #ff7a2f 100%);
+  color: #ffffff;
+  cursor: pointer;
+  text-align: left;
+  box-shadow: 0 12px 28px rgba(255, 77, 28, 0.32);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.fx-instantStartHeroBtn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(255, 77, 28, 0.42);
+}
+
+.fx-instantStartHeroText {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.fx-instantStartTag {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.fx-instantStartHeroText strong {
+  font-size: 15px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+/* 2. Sporcu başlığı görsel XP ilerleme çubuğu */
+.fx-zenXpBarTrack {
+  width: 100%;
+  max-width: 170px;
+  height: 5px;
+  margin-top: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+
+[data-theme='light'] .fx-zenXpBarTrack {
+  background: rgba(15, 23, 42, 0.12);
+}
+
+.fx-zenXpBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff4d1c, #f5c451, #10b981);
+  transition: width 0.35s ease;
+}
+
+/* 3. Ana Sayfa 4'lü Hızlı Spor Kısayol Izgarası */
+.fx-sportQuickGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 2px 0 4px;
+}
+
+@media (max-width: 680px) {
+  .fx-sportQuickGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+
+.fx-sportQuickBtn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 16px;
+  border: 1.5px solid var(--fx-border, rgba(255, 255, 255, 0.1));
+  background: var(--fx-surface, #111827);
+  color: var(--fx-text, #f1f5f9);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.fx-sportQuickBtn:hover {
+  transform: translateY(-2px);
+}
+
+.fx-sportQuickBtn--workout {
+  border-color: rgba(255, 77, 28, 0.35);
+  background: linear-gradient(135deg, rgba(255, 77, 28, 0.16), rgba(255, 77, 28, 0.03));
+}
+
+.fx-sportQuickBtn--nutrition {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.03));
+}
+
+.fx-sportQuickBtn--water {
+  border-color: rgba(0, 180, 216, 0.35);
+  background: linear-gradient(135deg, rgba(0, 180, 216, 0.16), rgba(0, 180, 216, 0.03));
+}
+
+.fx-sportQuickBtn--buddy {
+  border-color: rgba(245, 196, 81, 0.38);
+  background: linear-gradient(135deg, rgba(245, 196, 81, 0.16), rgba(245, 196, 81, 0.03));
+}
+
+.fx-sportQuickEmoji {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .fx-sportQuickEmoji {
+  background: rgba(15, 23, 42, 0.06);
+}
+
+.fx-sportQuickBtn strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.fx-sportQuickBtn small {
+  display: block;
+  font-size: 11px;
+  color: var(--fx-muted, #94a3b8);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 4. Ana Sayfa Haftalık Spor Ritmi & Günler Şeridi (Pzt - Paz) */
+.fx-weeklyMomentumCard {
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: var(--fx-surface, #111827);
+  border: 1.5px solid var(--fx-border, rgba(255, 255, 255, 0.1));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fx-weeklyMomentumHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fx-weeklyMomentumTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.fx-weeklyMomentumTitle span {
+  font-weight: 800;
+  color: var(--fx-text, #f1f5f9);
+}
+
+.fx-weeklyMomentumTitle b {
+  font-size: 11.5px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(255, 77, 28, 0.14);
+  color: #ff6b35;
+}
+
+.fx-weeklyStreakTag {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #10b981;
+}
+
+.fx-weeklyDaysRow {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fx-weeklyDayCell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 4px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.08));
+}
+
+[data-theme='light'] .fx-weeklyDayCell {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+.fx-weeklyDayCell small {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--fx-muted, #94a3b8);
+}
+
+.fx-weeklyDayCircle {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--fx-text, #f1f5f9);
+}
+
+.fx-weeklyDayCell.is-today {
+  border-color: #ff4d1c;
+  background: rgba(255, 77, 28, 0.12);
+}
+
+.fx-weeklyDayCell.is-today small {
+  color: #ff6b35;
+}
+
+.fx-weeklyDayCell.has-workout {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.fx-weeklyDayCell.has-meal:not(.has-workout) {
+  border-color: rgba(0, 180, 216, 0.4);
+  background: rgba(0, 180, 216, 0.08);
+}
+
+/* 5. Hero Antrenman Ödül Rozetleri ve Aksiyon Düzeni */
+.fx-heroRewardPills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.fx-heroRewardPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.12));
+  color: var(--fx-text, #f1f5f9);
+}
+
+[data-theme='light'] .fx-heroRewardPill {
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.fx-heroRewardPill--xp {
+  background: rgba(245, 196, 81, 0.16) !important;
+  border-color: rgba(245, 196, 81, 0.45) !important;
+  color: #f5c451 !important;
+}
+
+[data-theme='light'] .fx-heroRewardPill--xp {
+  color: #b45309 !important;
+}
+
+.fx-heroPrimaryActionCol {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.fx-heroSubActionRow {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fx-heroSubActionRow > button {
+  flex: 1;
+  justify-content: center;
+}
+
+/* 6. Antrenman Ekranı Görev & İlerleme Barı + Beslenme Hızlı Takviye */
+.fx-workoutMissionStrip {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 14px;
+  background: rgba(255, 77, 28, 0.07);
+  border: 1px solid rgba(255, 77, 28, 0.24);
+}
+
+.fx-workoutMissionBadges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fx-workoutMissionBar {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.fx-workoutMissionBar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff4d1c, #10b981);
+  transition: width 0.25s ease;
+}
+
+.fx-quickSuppRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   APPLE FITNESS / YAZIO / HEVY TARZI TEMİZ MODERN MOBİL TASARIM SİSTEMİ
+   ========================================================================== */
+
+:root[data-theme='dark'] {
+  --fx-bg: #0b101b !important;
+  --fx-surface: #141c2e !important;
+  --fx-surface-2: #1c2740 !important;
+  --fx-surface-3: #263554 !important;
+  --fx-card: #141c2e !important;
+  --fx-card2: #1c2740 !important;
+  --fx-border: rgba(255, 255, 255, 0.09) !important;
+  --fx-border-strong: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* 1. Birleşik Üst Hoş Geldin & Haftalık Seri Kartı (Tek Kartta Birleştirildi) */
+.fx-topWelcomeCard {
+  background: linear-gradient(155deg, rgba(255, 77, 28, 0.14) 0%, var(--fx-surface, #141c2e) 58%);
+  border: 1.5px solid rgba(255, 77, 28, 0.28);
+  border-radius: 22px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+}
+
+[data-theme='light'] .fx-topWelcomeCard {
+  background: linear-gradient(155deg, #fff5f0 0%, #ffffff 65%);
+  border-color: rgba(255, 77, 28, 0.25);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06);
+}
+
+.fx-topWelcomeCard .fx-zenAthleteHeader {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+}
+
+/* 2. Kartların Köşe Yuvarlaklığı, Nefes Alan Boşlukları ve Yumuşak Gölgeleri */
+.fx-cleanDashboard {
+  display: flex;
+  flex-direction: column;
+  gap: 14px !important;
+}
+
+.fx-zenHeroCard,
+.fx-zenGoalsCard,
+.fx-questsCard,
+.panel,
+.fx-card {
+  border-radius: 22px !important;
+}
+
+/* 3. Mobil Alt Navigasyon Barı: Apple Fitness / Hevy Tarzı Net Sekmeler */
+.fx-floatingDock {
+  border-radius: 24px !important;
+  padding: 6px 8px !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
+}
+
+.fx-dockItem {
+  border-radius: 16px !important;
+  padding: 7px 6px !important;
+  font-weight: 700 !important;
+}
+
+.fx-dockItem.active {
+  background: rgba(255, 77, 28, 0.16) !important;
+  color: #ff5722 !important;
+}
+
+/* 4. Antrenman Kartı (Hevy Tarzı Güçlü Görünüm) */
+.fx-zenHeroCard {
+  background: linear-gradient(145deg, rgba(16, 185, 129, 0.11) 0%, var(--fx-surface, #141c2e) 65%) !important;
+  border: 1.5px solid rgba(16, 185, 129, 0.3) !important;
+}
+
+[data-theme='light'] .fx-zenHeroCard {
+  background: linear-gradient(145deg, #f0fdf4 0%, #ffffff 70%) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+}
+
+/* ==========================================================================
+   YAZIO & HEVY TARZI KALORİ HALKASI, 4 ÖĞÜN KARTI, BARDAK SU & EGZERSİZ LİSTESİ
+   ========================================================================== */
+
+.fx-yazioCard {
+  background: var(--fx-surface, #141c2e);
+  border: 1.5px solid var(--fx-border-strong, rgba(255, 255, 255, 0.12));
+  border-radius: 22px;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+}
+
+[data-theme='light'] .fx-yazioCard {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.05);
+}
+
+.fx-yazioHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.fx-yazioTitleGroup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.fx-yazioIconBadge {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(255, 87, 34, 0.15);
+  display: grid;
+  place-items: center;
+  font-size: 19px;
+}
+
+.fx-yazioTitleGroup h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--fx-text, #f1f5f9);
+}
+
+.fx-yazioTitleGroup small {
+  font-size: 12px;
+  color: var(--fx-muted, #94a3b8);
+}
+
+.fx-yazioLinkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fx-text, #f1f5f9);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+[data-theme='light'] .fx-yazioLinkBtn {
+  background: #f1f5f9;
+  color: #0f172a;
+}
+
+.fx-yazioMainGrid {
+  display: grid;
+  grid-template-columns: 136px 1fr;
+  gap: 16px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.07));
+}
+
+[data-theme='light'] .fx-yazioMainGrid {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.06);
+}
+
+@media (max-width: 480px) {
+  .fx-yazioMainGrid {
+    grid-template-columns: 118px 1fr;
+    gap: 12px;
+  }
+}
+
+.fx-yazioRingCol {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.fx-yazioRingBox {
+  position: relative;
+  width: 114px;
+  height: 114px;
+  display: grid;
+  place-items: center;
+}
+
+.fx-yazioRingCenter {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.fx-yazioRingCenter strong {
+  font-size: 20px;
+  font-weight: 900;
+  line-height: 1.05;
+  color: var(--fx-text, #f1f5f9);
+}
+
+.fx-yazioRingCenter small {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--fx-muted, #94a3b8);
+}
+
+.fx-yazioRingFoot {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--fx-muted, #94a3b8);
+}
+
+.fx-yazioMacroBarsCol {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fx-yazioMacroRow {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.fx-yazioMacroLabel {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--fx-text, #f1f5f9);
+}
+
+.fx-yazioBarTrack {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+[data-theme='light'] .fx-yazioBarTrack {
+  background: #e2e8f0;
+}
+
+.fx-yazioBarFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.fx-yazioBarFill.pro {
+  background: linear-gradient(90deg, #06b6d4, #10b981);
+}
+
+.fx-yazioBarFill.carb {
+  background: linear-gradient(90deg, #f59e0b, #fbbf24);
+}
+
+.fx-yazioBarFill.fat {
+  background: linear-gradient(90deg, #a855f7, #ec4899);
+}
+
+/* 4 Öğün Kutusu */
+.fx-yazioMealsSection {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fx-yazioSubHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--fx-text, #f1f5f9);
+}
+
+.fx-yazioAdherenceTag {
+  font-size: 11.5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.fx-yazioMiniCreateBtn {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 87, 34, 0.4);
+  background: rgba(255, 87, 34, 0.14);
+  color: #ff5722;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.fx-yazioMealSlotsGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+@media (max-width: 600px) {
+  .fx-yazioMealSlotsGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fx-yazioMealSlot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.08));
+}
+
+[data-theme='light'] .fx-yazioMealSlot {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.08);
+}
+
+.fx-yazioMealSlot.done {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.fx-yazioMealSlotLeft {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fx-yazioMealEmoji {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+[data-theme='light'] .fx-yazioMealEmoji {
+  background: #ffffff;
+}
+
+.fx-yazioMealText {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fx-yazioMealText small {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--fx-muted, #94a3b8);
+}
+
+.fx-yazioMealText strong {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--fx-text, #f1f5f9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fx-yazioMealText span {
+  font-size: 11px;
+  color: #10b981;
+  font-weight: 700;
+}
+
+.fx-yazioMealLogBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border-radius: 10px;
+  border: none;
+  background: #10b981;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.fx-yazioMealDonePill {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #10b981;
+  flex-shrink: 0;
+}
+
+/* İnteraktif 8 Bardak Su Kutusu */
+.fx-yazioWaterBox {
+  padding: 13px 14px;
+  border-radius: 18px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12), rgba(56, 189, 248, 0.03));
+  border: 1px solid rgba(56, 189, 248, 0.28);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fx-yazioWaterHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fx-yazioWaterHead strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--fx-text, #f1f5f9);
+}
+
+.fx-yazioWaterHead small {
+  font-size: 11px;
+  color: var(--fx-muted, #94a3b8);
+}
+
+.fx-yazioWaterPct {
+  font-size: 14px;
+  font-weight: 900;
+  color: #38bdf8;
+}
+
+.fx-yazioGlassesRow {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.fx-waterGlassBtn {
+  height: 38px;
+  border-radius: 11px;
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  background: rgba(255, 255, 255, 0.05);
+  display: grid;
+  place-items: center;
+  font-size: 18px;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.fx-waterGlassBtn.filled {
+  background: rgba(56, 189, 248, 0.24);
+  border-color: #38bdf8;
+  transform: scale(1.03);
+}
+
+.fx-yazioQuickBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fx-yazioQuickPill {
+  flex: 1 1 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.12));
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--fx-text, #f1f5f9);
+}
+
+[data-theme='light'] .fx-yazioQuickPill {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+/* Hevy Tarzı Egzersiz Kartları */
+.fx-hevyMovesScroller {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+@media (max-width: 540px) {
+  .fx-hevyMovesScroller {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fx-hevyMovePill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 13px;
+  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.1));
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--fx-text, #f1f5f9);
+  text-align: left;
+  cursor: pointer;
+}
+
+[data-theme='light'] .fx-hevyMovePill {
+  background: #ffffff;
+  border-color: rgba(15, 23, 42, 0.1);
+}
+
+.fx-hevyMoveIndex {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  background: rgba(16, 185, 129, 0.18);
+  color: #10b981;
+  font-size: 12px;
+  font-weight: 900;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.fx-hevyMoveInfo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fx-hevyMoveInfo b {
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fx-hevyMoveInfo small {
+  font-size: 11px;
+  color: var(--fx-muted, #94a3b8);
+}

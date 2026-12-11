@@ -7,6 +7,7 @@ import LegalModal from '../components/LegalModal.jsx';
 import { Segmented, Card } from '../components/ui.jsx';
 import { getAuthState, getSyncState, sync, signout, deleteAccount } from '../lib/supabase.js';
 import { exportBackup, importBackup } from '../lib/store.js';
+import { revokeAiConsent } from '../lib/api.js';
 import { getTheme, setTheme, getReminderConfig, toggleMorningReminder } from '../lib/notifications.js';
 import { getAiMembership, getAiQuota } from '../lib/aiQuota.js';
 import { useI18n } from '../lib/i18n.js';
@@ -61,8 +62,9 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
 
   const confirmDeleteAccount = async (e) => {
     e.preventDefault();
-    if (deleteConfirmText.trim().toLocaleUpperCase('tr-TR') !== 'SİL') {
-      setDeleteError('Onaylamak için kutuya SİL yazmalısın.');
+    const norm = deleteConfirmText.trim().toLocaleUpperCase('tr-TR');
+    if (norm !== 'SİL' && norm !== 'SIL' && norm !== 'DELETE') {
+      setDeleteError('Onaylamak için kutuya SİL veya DELETE yazmalısın.');
       return;
     }
     setDeleteBusy(true);
@@ -270,12 +272,16 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
               <button
                 type="button"
                 className="fx-btn fx-btn--ghost"
-                onClick={() => {
-                  exportBackup();
-                  setMessage('Yedek dosyası indirildi.');
+                onClick={async () => {
+                  try {
+                    const res = await exportBackup();
+                    setMessage(res === 'cancelled' ? 'Dışa aktarma iptal edildi.' : 'Yedek dosyası hazır.');
+                  } catch (err) {
+                    setMessage('Yedek dışa aktarılamadı: ' + (err?.message || err));
+                  }
                 }}
               >
-                <Download size={16} /> Yedeği indir
+                <Download size={16} /> Yedeği dışa aktar
               </button>
               <label className="fx-btn fx-btn--ghost">
                 <Upload size={16} /> Yedeği geri yükle
@@ -298,6 +304,16 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
                   }}
                 />
               </label>
+              <button
+                type="button"
+                className="fx-btn fx-btn--ghost"
+                onClick={() => {
+                  revokeAiConsent();
+                  setMessage('AI veri paylaşım onayın geri alındı. Bir sonraki AI kullanımında tekrar sorulacak.');
+                }}
+              >
+                <Shield size={16} /> AI veri onayını geri al
+              </button>
             </div>
           </Card>
 
@@ -397,7 +413,7 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
             )}
             <form onSubmit={confirmDeleteAccount} className="fx-stack" style={{ gap: 10 }}>
               <label className="fx-field" style={{ margin: 0 }}>
-                <span>Onaylamak için aşağıya SİL yaz:</span>
+                <span>Onaylamak için aşağıya SİL veya DELETE yaz:</span>
                 <input
                   type="text"
                   placeholder="SİL"

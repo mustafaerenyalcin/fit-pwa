@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import UserAvatar from './UserAvatar.jsx';
 import { sounds } from '../lib/audio.js';
+import { shareOrDownloadBlob } from '../lib/share.js';
 
 export default function AthletePassportModal({ profile, streak, readiness, entries, onClose }) {
   const cardRef = useRef(null);
@@ -157,21 +158,10 @@ export default function AthletePassportModal({ profile, streak, readiness, entri
       ctx.fillText('FIT. ATELIER // ATHLETE RECORD', 100, 1760);
 
       const blob = await new Promise((res) => canvas.toBlob(res, 'image/png'));
-      if (blob && navigator.share && navigator.canShare && navigator.canShare({ files: [new File([blob], 'fit-passport.png', { type: 'image/png' })] })) {
-        const file = new File([blob], 'fit-passport.png', { type: 'image/png' });
-        await navigator.share({
-          files: [file],
-          title: 'FIT. Dijital Sporcu Pasaportu',
-          text: `İşte benim FIT. ATELIER Sporcu Pasaportum! Seri: ${streakDays} Gün · Toplam: ${totalVolume.toLocaleString()} KG`
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `fit-athlete-passport-${Date.now()}.png`;
-        a.click();
-        URL.revokeObjectURL(url);
-      }
+      await shareOrDownloadBlob(blob, `fit-pasaport-${Date.now()}.png`, {
+        title: 'Fit. Dijital Sporcu Pasaportu',
+        text: `İşte benim Fit. Sporcu Pasaportum! Seri: ${streakDays} Gün · Toplam: ${totalVolume.toLocaleString()} KG`
+      });
     } catch (e) {
       console.warn('Passport export error:', e);
     } finally {

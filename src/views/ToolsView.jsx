@@ -32,37 +32,15 @@ import { useI18n } from '../lib/i18n.js';
 
 const TOOLS_CONFIG = [
   {
-    id: 'fasting',
-    title: 'Aralıklı Oruç & Otofaji',
-    subtitle: '16:8, 18:6 protokolleri ve anlık metabolik yağ yakım evreleri',
-    symbol: '⏳',
-    category: 'nutrition',
-    badge: '16:8 Fazı',
-    color: '#00f0ff',
-    image: '/images/tools/fasting-v2.jpg',
-    bg: 'linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(0, 240, 255, 0.02))'
-  },
-  {
     id: 'buddy',
-    title: 'Gym Buddy Partner',
-    subtitle: 'Ortak seri, canlı durum, dürtme ve motivasyon telemetrisi',
-    symbol: '👥',
+    title: 'Gym Buddy & Squad',
+    subtitle: 'Arkadaşınla ortak antrenman serisi, beslenme takibi ve haftalık iddia',
+    symbol: '🤝',
     category: 'training',
-    badge: 'Ortak Seri',
+    badge: 'Squad & Beslenme',
     color: '#ff4d1c',
     image: '/images/tools/buddy-squad.svg',
     bg: 'linear-gradient(135deg, rgba(255, 77, 28, 0.18), rgba(255, 77, 28, 0.02))'
-  },
-  {
-    id: '1rm',
-    title: '1RM & Barbell Plaka',
-    subtitle: 'Tahmini tek tekrar maksimumu ve bara takılacak renkli plakalar',
-    symbol: '⚡',
-    category: 'training',
-    badge: 'Olimpik Bar',
-    color: '#f5c451',
-    image: '/images/tools/1rm-plates.svg',
-    bg: 'linear-gradient(135deg, rgba(245, 196, 81, 0.16), rgba(245, 196, 81, 0.02))'
   },
   {
     id: 'tabata',
@@ -74,6 +52,28 @@ const TOOLS_CONFIG = [
     color: '#10b981',
     image: '/images/tools/tabata-hiit.svg',
     bg: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.02))'
+  },
+  {
+    id: '1rm',
+    title: '1RM & Barbell Plaka',
+    subtitle: 'Tahmini tek tekrar maksimumu ve bara takılacak renkli plakalar',
+    symbol: '🏋️',
+    category: 'training',
+    badge: 'Olimpik Bar',
+    color: '#f5c451',
+    image: '/images/tools/1rm-plates.svg',
+    bg: 'linear-gradient(135deg, rgba(245, 196, 81, 0.16), rgba(245, 196, 81, 0.02))'
+  },
+  {
+    id: 'fasting',
+    title: 'Aralıklı Oruç (16:8)',
+    subtitle: '16:8, 18:6 protokolleri ve anlık yağ yakım sayacı',
+    symbol: '⏳',
+    category: 'nutrition',
+    badge: '16:8 Fazı',
+    color: '#00f0ff',
+    image: '/images/tools/fasting-v2.jpg',
+    bg: 'linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(0, 240, 255, 0.02))'
   },
   {
     id: 'hydration',
@@ -160,7 +160,8 @@ export default function ToolsView({
   target,
   initialToolId = null,
   onClearInitialTool,
-  onStartWorkout
+  onStartWorkout,
+  onNavigate
 }) {
   const { t } = useI18n();
   const [selectedToolId, setSelectedToolId] = useState(initialToolId);
@@ -210,7 +211,7 @@ export default function ToolsView({
           <section className="fx-cockpitHeroBar fx-atelierHeroBar">
             <div className="fx-cockpitGreetCol">
               <div className="fx-atelierEyebrow">
-                <span>[LABORATORY // 05]</span> · {t('tools.eyebrow')}
+                <span>⚡ SPORCU STÜDYOSU</span> · {t('tools.eyebrow')}
               </div>
               <h2 className="fx-cockpitGreeting fx-atelierDisplay">
                 {t('tools.title1')} <span>{t('tools.title2')}</span>
@@ -272,6 +273,7 @@ export default function ToolsView({
                 key={tool.id}
                 type="button"
                 className="fx-squareToolCard"
+                data-tool-id={tool.id}
                 onClick={() => openTool(tool.id)}
                 style={{
                   '--card-accent': tool.color,
@@ -339,7 +341,13 @@ export default function ToolsView({
           <div className="fx-toolInnerContainer animate-fade-in" key={selectedToolId}>
             {selectedToolId === 'fasting' && <FastingTimer />}
             {selectedToolId === 'buddy' && (
-              <GymBuddyStudio profile={profile} entries={entries} onStartWorkout={onStartWorkout} />
+              <GymBuddyStudio
+                profile={profile}
+                entries={entries}
+                target={target}
+                onStartWorkout={onStartWorkout}
+                onNavigate={onNavigate}
+              />
             )}
             {selectedToolId === '1rm' && <OneRepMaxCalc />}
             {selectedToolId === 'tabata' && <TabataIntervalTimer />}

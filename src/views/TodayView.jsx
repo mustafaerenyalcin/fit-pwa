@@ -3,7 +3,6 @@ import { Activity, Sparkles, Flame, Shield, ShieldCheck } from 'lucide-react';
 import AthleteHeaderBar from '../components/AthleteHeaderBar.jsx';
 import HeroWorkoutCard from '../components/HeroWorkoutCard.jsx';
 import DailyQuestsCard from '../components/DailyQuestsCard.jsx';
-import LeapWorkoutCatalog from '../components/LeapWorkoutCatalog.jsx';
 import DailyTelemetryCard from '../components/DailyTelemetryCard.jsx';
 import AthleteToolsLaunchpad from '../components/AthleteToolsLaunchpad.jsx';
 import DailyCheckin from '../components/DailyCheckin.jsx';
@@ -75,6 +74,38 @@ export default function TodayView({
   const streak = g.streak || { current: 0 };
   const hasStreakAtRisk = !streak.loggedToday && !streak.shieldUsed && streak.current > 0;
 
+  // Bu haftanın 7 günü (Pzt -> Paz) antrenman & beslenme aktivite şeridi
+  const weekDaysStrip = React.useMemo(() => {
+    const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+    const base = new Date(day + 'T12:00:00');
+    const currentMonOffset = (base.getDay() + 6) % 7;
+    const monday = new Date(base);
+    monday.setDate(base.getDate() - currentMonOffset);
+
+    const workoutDays = new Set((entries.workout || []).map((e) => e.day));
+    const mealDays = new Set((entries.meal || []).map((e) => e.day));
+
+    return labels.map((lbl, idx) => {
+      const d = new Date(monday);
+      d.setDate(monday.getDate() + idx);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      const hasWorkout = workoutDays.has(iso);
+      const hasMeal = mealDays.has(iso);
+      return {
+        iso,
+        label: lbl,
+        dayNum: d.getDate(),
+        isCurrent: iso === day,
+        hasWorkout,
+        hasMeal,
+        active: hasWorkout || hasMeal
+      };
+    });
+  }, [day, entries.workout, entries.meal]);
+
+  const weeklyWorkoutsDone = weekDaysStrip.filter((d) => d.hasWorkout).length;
+  const weeklyGoal = Number(profile?.trainingFrequency) || 4;
+
   // Günün Yerel Tarih Başlığı (Örn: "12 KASIM ÇARŞAMBA" / "THURSDAY, NOV 12")
   const dateFormatted = new Date(day + 'T12:00:00')
     .toLocaleDateString(locale || 'tr-TR', {
@@ -85,54 +116,50 @@ export default function TodayView({
     .toLocaleUpperCase(locale || 'tr-TR');
 
   return (
-    <div className="fx-zenTodayContainer animate-fade-in">
-      {/* 0. ANA SAYFA MİKRO KOKPİT ŞERİDİ */}
-      <div className="fx-homeEyebrowBar">
-        <span className="fx-homeDateBadge">{dateFormatted}</span>
-        <span className="fx-homeTag">{t('home.commandCenter')}</span>
+    <div className="fx-zenTodayContainer fx-cleanDashboard animate-fade-in">
+      {/* 1. ÜST KART: SPORCU SEVİYESİ + HAFTALIK 7 GÜN SERİ TAKVİMİ (DUOLINGO / APPLE FITNESS TARZI) */}
+      <div className="fx-topWelcomeCard">
+        <AthleteHeaderBar
+          entries={entries}
+          profile={profile}
+          target={target}
+          greeting={greeting}
+          onOpenSubscription={() => setShowSubModal(true)}
+        />
+
+        <div className="fx-weeklyDaysRow">
+          {weekDaysStrip.map((wd) => (
+            <div
+              key={wd.iso}
+              className={`fx-weeklyDayCell ${wd.isCurrent ? 'is-today' : ''} ${wd.hasWorkout ? 'has-workout' : wd.hasMeal ? 'has-meal' : ''}`}
+            >
+              <small>{wd.label}</small>
+              <div className="fx-weeklyDayCircle">
+                {wd.hasWorkout ? '💪' : wd.hasMeal ? '🥗' : wd.dayNum}
+              </div>
+            </div>
+          ))}
+        </div>
       </div>
 
-      {/* 1. SEVİYE, SERİ & AI ENERJİ SPORCU BAŞLIĞI */}
-      <AthleteHeaderBar
+      {/* 2. BESLENME, KALORİ, PROTEİN & SU KARTI (YAZIO / MYFITNESSPAL TARZI) */}
+      <DailyTelemetryCard
+        day={day}
         entries={entries}
         profile={profile}
         target={target}
-        greeting={greeting}
-        onOpenSubscription={() => setShowSubModal(true)}
+        totals={totals}
+        targetCalories={targetCalories}
+        targetProtein={target.protein || 140}
+        water={water}
+        targetWater={target.water || 2500}
+        onQuickWaterAdd={onQuickWaterAdd}
+        onQuickMealAdd={onQuickMealAdd}
+        onOpenBarcode={() => setShowBarcodeModal(true)}
+        onNavigate={onNavigate}
       />
 
-      {/* 2. DİNAMİK SERİ KORUMA HATIRLATICISI (YALNIZCA SERİ GERÇEKTEN TEHLİKEDE İSE GÖRÜNÜR) */}
-      {hasStreakAtRisk && (
-        <div
-          className="fx-streakAuraBar risk"
-          onClick={() => {
-            sounds.tap();
-            setShowStreakModal(true);
-          }}
-          role="button"
-          tabIndex={0}
-        >
-          <div className="fx-streakAuraLeft">
-            <div className="fx-streakMiniFlame">
-              <Flame size={16} className="flame-risk" />
-            </div>
-            <div>
-              <strong className="fx-streakAuraTitle">
-                {t('home.streakRiskTitle', { count: streak.current })}
-              </strong>
-              <small className="fx-streakAuraSub">
-                {t('home.streakRiskSub')}
-              </small>
-            </div>
-          </div>
-          <button type="button" className="fx-streakAuraActionBtn">
-            <Shield size={13} />
-            <span>{t('home.openShield')}</span>
-          </button>
-        </div>
-      )}
-
-      {/* 3. GÜNÜN ODAĞI: ANTRENMAN VE HAZIRLIK HERO KARTI */}
+      {/* 3. BUGÜNKÜ ANTRENMAN KARTI (HEVY / NIKE TRAINING TARZI) */}
       <HeroWorkoutCard
         day={day}
         plan={plan}
@@ -148,7 +175,70 @@ export default function TodayView({
         onOpenStoryCard={() => setShowStoryModal(true)}
       />
 
-      {/* 3.2 İNTERAKTİF GÜNLÜK GÖREVLER & TAM GÜN KOMBOSU */}
+      {/* 4. HIZLI ERİŞİM KARTLARI (2x2 TEMİZ BENTO) */}
+      <div className="fx-sportQuickGrid">
+        <button
+          type="button"
+          className="fx-sportQuickBtn fx-sportQuickBtn--buddy"
+          onClick={() => {
+            sounds.tap();
+            onNavigate('tools', 'buddy');
+          }}
+        >
+          <span className="fx-sportQuickEmoji">🤝</span>
+          <div>
+            <strong>Gym Buddy</strong>
+            <small>Arkadaş & Beslenme</small>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="fx-sportQuickBtn fx-sportQuickBtn--nutrition"
+          onClick={() => {
+            sounds.tap();
+            setShowBarcodeModal(true);
+          }}
+        >
+          <span className="fx-sportQuickEmoji">📷</span>
+          <div>
+            <strong>Barkod Okut</strong>
+            <small>Anında Makro Bul</small>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="fx-sportQuickBtn fx-sportQuickBtn--water"
+          onClick={() => {
+            sounds.tap();
+            onNavigate('tools', 'fasting');
+          }}
+        >
+          <span className="fx-sportQuickEmoji">⏳</span>
+          <div>
+            <strong>Oruç & Tabata</strong>
+            <small>16:8 & HIIT Sayaç</small>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          className="fx-sportQuickBtn fx-sportQuickBtn--workout"
+          onClick={() => {
+            sounds.tap();
+            onNavigate('coach');
+          }}
+        >
+          <span className="fx-sportQuickEmoji">🤖</span>
+          <div>
+            <strong>AI Spor Koçu</strong>
+            <small>Soru Sor & Tarif</small>
+          </div>
+        </button>
+      </div>
+
+      {/* 5. GÜNLÜK 5 GÖREV LİSTESİ */}
       <DailyQuestsCard
         day={day}
         plan={plan}
@@ -161,89 +251,48 @@ export default function TodayView({
         onQuickWaterAdd={onQuickWaterAdd}
       />
 
-      {/* 3.5 EV EGZERSİZLERİ (LEAP FITNESS) EKİPMANSIZ KAS GRUBU KATALOĞU */}
-      <LeapWorkoutCatalog
-        entries={entries}
-        streak={streak}
-        onStartWorkout={onStartWorkout}
-      />
-
-      {/* 4. GÜNLÜK HEDEFLER & HİDRASYON KOKPİTİ (3 HALKA + HIZLI YAKIT) */}
-      <DailyTelemetryCard
-        totals={totals}
-        targetCalories={targetCalories}
-        targetProtein={target.protein || 140}
-        water={water}
-        targetWater={target.water || 2500}
-        onQuickWaterAdd={onQuickWaterAdd}
-        onQuickMealAdd={onQuickMealAdd}
-        onOpenBarcode={() => setShowBarcodeModal(true)}
-        onNavigate={onNavigate}
-      />
-
-      {/* 5. HIZLI SPORCU LABORATUVARI (4 TEMİZ AKSİYON KAROSU) */}
-      <AthleteToolsLaunchpad
-        onOpenBarcode={() => setShowBarcodeModal(true)}
-        onNavigate={onNavigate}
-      />
-
-      {/* 6. TOPARLANMA & SABAH BİYOMETRİSİ (ZARİF GEÇİŞLİ ELİT KAPSÜL) */}
-      <div className="fx-zenRecoverySection">
-        <div className="fx-biometricTabHeader">
-          <div className="fx-biometricTabGroup">
-            <button
-              type="button"
-              className={`fx-biometricTabBtn ${biometricTab === 'recovery' ? 'active' : ''}`}
-              onClick={() => {
-                sounds.tap();
-                setBiometricTab('recovery');
-              }}
-            >
-              <Activity size={14} />
-              <span>{t('home.recoveryMapTab')}</span>
-            </button>
-            {isToday && (
+      {/* 6. İSTEĞE BAĞLI GÜNLÜK ENERJİ CHECK-IN (AÇILIR KUTU) */}
+      {isToday && (
+        <div className="fx-zenRecoverySection">
+          <div className="fx-biometricTabHeader">
+            <div className="fx-biometricTabGroup">
               <button
                 type="button"
                 className={`fx-biometricTabBtn ${biometricTab === 'checkin' ? 'active' : ''}`}
                 onClick={() => {
                   sounds.tap();
-                  setBiometricTab('checkin');
+                  setBiometricTab(biometricTab === 'checkin' ? 'recovery' : 'checkin');
                 }}
               >
                 <Sparkles size={14} />
-                <span>{t('home.checkinTab')}</span>
+                <span>
+                  {biometricTab === 'checkin'
+                    ? '▲ Günlük Enerji Check-in Kapat'
+                    : '⚡ Sabah Enerji & Uyku Check-in (AI Plan Uyarla)'}
+                </span>
               </button>
-            )}
-          </div>
-        </div>
-
-        <div className="fx-biometricTabContent">
-          {biometricTab === 'recovery' ? (
-            <div className="animate-fade-in">
-              <MuscleRecoveryMap entries={entries} day={day} />
             </div>
-          ) : (
-            isToday && (
-              <div className="animate-fade-in">
-                <DailyCheckin
-                  day={day}
-                  profile={profile}
-                  entries={entries}
-                  target={target}
-                  todayPlan={plan}
-                  onStartWorkout={onStartWorkout}
-                  onSave={(payload) => {
-                    onSaveCheckin(payload);
-                    setBiometricTab('recovery');
-                  }}
-                  onRemove={onRemoveCheckin}
-                />
-              </div>
-            )
+          </div>
+
+          {biometricTab === 'checkin' && (
+            <div className="fx-biometricTabContent animate-fade-in">
+              <DailyCheckin
+                day={day}
+                profile={profile}
+                entries={entries}
+                target={target}
+                todayPlan={plan}
+                onStartWorkout={onStartWorkout}
+                onSave={(payload) => {
+                  onSaveCheckin(payload);
+                  setBiometricTab('recovery');
+                }}
+                onRemove={onRemoveCheckin}
+              />
+            </div>
           )}
         </div>
-      </div>
+      )}
 
       {/* MODALLAR */}
       {showStreakModal && (

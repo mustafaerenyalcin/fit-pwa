@@ -139,37 +139,7 @@ export default function TrainingView({
         </div>
       </div>
 
-      {/* Standalone Rest Timer Bar */}
-      <RestTimer />
-
-      {/* Personal Records Showcase (PR Vitrini) */}
-      {prEntries.length > 0 && (
-        <Panel title={t('tr.prTitle')} sub={t('tr.prSub')}>
-          <div className="prShowcaseGrid">
-            {prEntries.map(([exerciseName, data]) => {
-              const estimated1RM = calculateOneRepMax(data.maxWeight, data.maxRepsAtMaxWeight);
-              return (
-                <div key={exerciseName} className="prShowcaseCard">
-                  <div className="prCardTop">
-                    <Award size={18} className="prMedal" />
-                    <span className="prExName">{exerciseName}</span>
-                  </div>
-                  <div className="prWeightBig">
-                    <strong>{data.maxWeight} kg</strong>
-                    <small>× {data.maxRepsAtMaxWeight} tekrar</small>
-                  </div>
-                  <div className="prSubMeta">
-                    <span>Est. 1RM: <b>{estimated1RM} kg</b></span>
-                    <small>{data.lastDate}</small>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Panel>
-      )}
-
-      {/* Day Selector Pills Strip */}
+      {/* Day Selector Pills Strip (EN ÜSTTE) */}
       {currentPlans.length > 1 && (
         <div className="fx-dayTabRow" role="tablist" aria-label="Program günleri">
           {currentPlans.map((p, idx) => {
@@ -207,7 +177,7 @@ export default function TrainingView({
             }}
           >
             <Layers size={12} />
-            <span>{showAllDays ? 'Tek Gün Göster' : `Tüm Hafta (${currentPlans.length})`}</span>
+            <span>{showAllDays ? 'Tek Gün' : `Tüm Hafta (${currentPlans.length})`}</span>
           </button>
         </div>
       )}
@@ -278,6 +248,24 @@ export default function TrainingView({
                 </div>
               }
             >
+              {/* Oyunlaştırılmış Antrenman Ödül ve İlerleme Şeridi */}
+              <div className="fx-workoutMissionStrip">
+                <div className="fx-workoutMissionBadges">
+                  <span className="fx-heroRewardPill fx-heroRewardPill--xp">⚡ +150 XP Ödül</span>
+                  <span className="fx-heroRewardPill">🔥 ~{Math.max(220, totalMoves * 55)} kcal</span>
+                  <span className="fx-heroRewardPill">
+                    ✅ {checkedCount} / {totalMoves} Hareket
+                  </span>
+                </div>
+                <div className="fx-workoutMissionBar">
+                  <span
+                    style={{
+                      width: `${totalMoves > 0 ? Math.round((checkedCount / totalMoves) * 100) : 0}%`
+                    }}
+                  />
+                </div>
+              </div>
+
               <div className="exerciseList">
                 {resolvedMoves.map((item, j) => {
                   const {
@@ -600,84 +588,8 @@ export default function TrainingView({
         })}
       </div>
 
-      {/* 1RM Calculator & Workout Notes Grid */}
-      <div className="twoCols">
-        <Panel title="1RM (Tek Tekrar Maksimumu) Hesaplayıcı" sub="Epley ve Brzycki bilimsel formülleriyle güç tahmini">
-          <div className="oneRmCalcBox">
-            <div className="formGrid">
-              <label>
-                Ağırlık (Tek dambıl kg)
-                <input
-                  type="number"
-                  min="1"
-                  max="150"
-                  step="0.5"
-                  value={calcWeight}
-                  onChange={(e) => setCalcWeight(Number(e.target.value) || 0)}
-                />
-              </label>
-
-              <label>
-                Yapılan Tekrar
-                <input
-                  type="number"
-                  min="1"
-                  max="30"
-                  value={calcReps}
-                  onChange={(e) => setCalcReps(Number(e.target.value) || 0)}
-                />
-              </label>
-            </div>
-
-            <button
-              type="button"
-              className="fx-btn fx-solarBtn fx-btn--block fx-btn--sm"
-              onClick={() => {
-                sounds.tap();
-                setCalculated1RM(calculateOneRepMax(calcWeight, calcReps));
-              }}
-              style={{ marginTop: 10 }}
-            >
-              <Calculator size={14} /> 1RM Hesapla
-            </button>
-
-            <div className="oneRmResults" style={{ marginTop: 14 }}>
-              <div className="oneRmMain">
-                <span>Tahmini 1RM:</span>
-                <strong>{calculated1RM !== null ? `${calculated1RM} kg` : '—'}</strong>
-              </div>
-
-              {calculated1RM !== null ? (
-                <div className="oneRmPercentages animate-fade-in">
-                  <div><span>%85 (5RM):</span> <b>{Math.round(calculated1RM * 0.85 * 10) / 10} kg</b></div>
-                  <div><span>%75 (10RM):</span> <b>{Math.round(calculated1RM * 0.75 * 10) / 10} kg</b></div>
-                  <div><span>%65 (15RM):</span> <b>{Math.round(calculated1RM * 0.65 * 10) / 10} kg</b></div>
-                </div>
-              ) : (
-                <p className="fx-muted fx-small" style={{ margin: '8px 0 0' }}>
-                  Ağırlık ve tekrar girip "1RM Hesapla" butonuna bas.
-                </p>
-              )}
-            </div>
-          </div>
-        </Panel>
-
-        <Panel title="Antrenman Notun & Gözlemler">
-          <textarea
-            placeholder="Örn: Omuz press hareketinde 10 kg rahat geldi; haftaya 12 kg denenebilir. Bel ağrısı yok."
-            value={workoutNote}
-            onChange={(e) => setWorkoutNote(e.target.value)}
-            rows="3"
-          />
-          <p className="smallHelp">
-            Büyük kas gruplarında yaklaşık 90–180 saniye, küçük kas gruplarında 60–120 saniye dinlenme
-            önerilir. Eklemlerde batıcı ağrı hissedersen hareketi derhal durdur.
-          </p>
-        </Panel>
-      </div>
-
       {/* Workout History */}
-      <Panel title="Antrenman Geçmişi">
+      <Panel title="📋 Son Tamamlanan Antrenmanlar">
         <div className="history">
           {entries.workout.length ? (
             entries.workout.slice(0, 25).map((e) => (

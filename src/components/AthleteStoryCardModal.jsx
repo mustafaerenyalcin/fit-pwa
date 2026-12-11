@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { X, Download, Share2, Sparkles, Flame, Trophy, Check, Dumbbell, Clock } from 'lucide-react';
 import UserAvatar from './UserAvatar.jsx';
 import { sounds } from '../lib/audio.js';
+import { shareOrDownloadBlob } from '../lib/share.js';
 
 export default function AthleteStoryCardModal({
   workoutResult = {},
@@ -170,28 +171,18 @@ export default function AthleteStoryCardModal({
 
       // Export blob
       canvas.toBlob(async (blob) => {
-        if (!blob) return;
-        const file = new File([blob], `fit-atelier-${Date.now()}.png`, { type: 'image/png' });
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          try {
-            await navigator.share({
-              files: [file],
-              title: 'FIT. ATELIER Seans Raporu',
-              text: `${userName} bugün ${volumeKg} kg hacim kaldırdı! 🔥`
-            });
-            setExporting(false);
-            return;
-          } catch {}
+        if (!blob) {
+          setExporting(false);
+          return;
         }
-
-        // Fallback: Trigger browser image download
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `fit-atelier-story-${Date.now()}.png`;
-        a.click();
-        URL.revokeObjectURL(url);
+        try {
+          await shareOrDownloadBlob(blob, `fit-story-${Date.now()}.png`, {
+            title: 'Fit. Seans Raporu',
+            text: `${userName} bugün ${volumeKg} kg hacim kaldırdı! 🔥`
+          });
+        } catch (err) {
+          console.warn('Story share error:', err);
+        }
         setExporting(false);
       }, 'image/png');
     } catch (e) {

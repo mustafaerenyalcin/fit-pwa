@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { TimerReset, Play, Pause, RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import { sounds } from '../lib/audio.js';
 
 export default function RestTimer() {
   const [duration, setDuration] = useState(60);
@@ -13,7 +14,7 @@ export default function RestTimer() {
   const notifyDone = () => {
     playBeep();
     try {
-      navigator.vibrate?.([200, 100, 200]);
+      sounds.haptic([200, 100, 200]);
       if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
         new Notification('FIT. ATELIER', { body: 'Dinlenme süresi tamamlandı — sıradaki sete hazır ol!' });
       }

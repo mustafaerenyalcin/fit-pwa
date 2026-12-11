@@ -80,8 +80,8 @@ export default function LegalModal({ type = 'privacy', onClose }) {
               <p>Verileriniz kesinlikle üçüncü taraf reklam ağlarına satılmaz veya izleme amaçlı paylaşılmaz:</p>
               <ul style={{ paddingLeft: 20, margin: '8px 0 16px', color: 'var(--fx-muted)' }}>
                 <li><strong>Supabase:</strong> Şifreli PostgreSQL bulut veritabanı (Row Level Security ile her kullanıcı yalnızca kendi verisine ve bağlı olduğu Aile grubuna erişebilir).</li>
-                <li><strong>AI Sağlayıcıları (DeepSeek / Gemini):</strong> Kişisel seans uyarlaması ve makro koçluğu yanıtları güvenli sunucu fonksiyonu üzerinden iletilir.</li>
-                <li><strong>OpenFoodFacts:</strong> Ürün barkod sorguları yalnızca okunan EAN barkod numarası ile yapılır.</li>
+                <li><strong>AI Sağlayıcıları (DeepSeek / Gemini):</strong> İlk kullanımda açık onayınızla; sorunuz, ilgili profil bilgileri, son antrenman/beslenme özeti ve seçtiğiniz fotoğraf yalnızca yanıt üretmek için güvenli sunucu fonksiyonu üzerinden iletilir.</li>
+                <li><strong>Open Food Facts:</strong> Barkod sorgusunda yalnızca barkod numarası, besin aramasında yalnızca arama kelimesi gönderilir.</li>
               </ul>
 
               <h4 style={{ color: 'var(--fx-text)', fontSize: 15, marginTop: 16, marginBottom: 8 }}>

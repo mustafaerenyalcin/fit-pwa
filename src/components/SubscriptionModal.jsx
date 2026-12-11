@@ -169,7 +169,7 @@ export default function SubscriptionModal({ initialPlan = 'beta', onClose, onSuc
             className={`fx-btn fx-btn--sm ${selectedMode === 'beta' ? 'fx-solarBtn' : 'fx-btn--ghost'}`}
             onClick={() => setSelectedMode('beta')}
           >
-            <Zap size={14} /> Bireysel Pro
+            <Zap size={14} /> Bireysel Beta
           </button>
           <button
             type="button"

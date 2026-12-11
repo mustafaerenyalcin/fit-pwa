@@ -164,6 +164,21 @@ class SoundEngine {
 
   // Haptic vibration if supported (mobile)
   haptic(duration = 40) {
+    // iOS WebView'de navigator.vibrate yok: yerel uygulamada Capacitor Haptics kullanılır
+    try {
+      if (typeof window !== 'undefined' && window.Capacitor?.isNativePlatform?.()) {
+        const total = Array.isArray(duration) ? duration.reduce((a, b) => a + b, 0) : Number(duration) || 0;
+        import('@capacitor/haptics')
+          .then(({ Haptics, ImpactStyle, NotificationType }) => {
+            if (Array.isArray(duration) && duration.length > 2) {
+              return Haptics.notification({ type: NotificationType.Success });
+            }
+            return Haptics.impact({ style: total >= 60 ? ImpactStyle.Heavy : total >= 30 ? ImpactStyle.Medium : ImpactStyle.Light });
+          })
+          .catch(() => {});
+        return;
+      }
+    } catch {}
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try {
         navigator.vibrate(duration);

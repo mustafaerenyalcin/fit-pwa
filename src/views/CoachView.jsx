@@ -34,6 +34,7 @@ export default function CoachView({
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
   const [showSubModal, setShowSubModal] = useState(false);
+  const [showPantry, setShowPantry] = useState(false);
   const recRef = useRef(null);
 
   // Recipe Wizard state
@@ -148,47 +149,8 @@ export default function CoachView({
         </div>
       )}
 
-      {/* Pantry Recipe Assistant Card */}
-      <div className="recipeWizardCard">
-        <div className="recipeWizardHeader">
-          <ChefHat size={18} className="chefIcon" />
-          <b>{t('coach.pantryTitle')}</b>
-        </div>
-        <p className="smallHelp" style={{ margin: '4px 0 10px' }}>
-          {t('coach.pantrySub')}
-        </p>
-
-        <div className="ingredientChips">
-          {commonPantry.map((ing) => {
-            const isSelected = selectedIngredients.includes(ing);
-            return (
-              <button
-                key={ing}
-                type="button"
-                className={`ingChip ${isSelected ? 'active' : ''}`}
-                onClick={() => toggleIngredient(ing)}
-              >
-                {isSelected ? '✓ ' : '+ '}
-                {ing}
-              </button>
-            );
-          })}
-        </div>
-
-        {selectedIngredients.length > 0 && (
-          <button
-            type="button"
-            className="primary recipeSubmitBtn"
-            disabled={busy}
-            onClick={askRecipeWithIngredients}
-          >
-            <Sparkles size={14} /> {t('coach.pantryBtn', { count: selectedIngredients.length })}
-          </button>
-        )}
-      </div>
-
-      {/* Quick Suggestion Pills */}
-      <div className="aiSuggestions" style={{ marginTop: 14 }}>
+      {/* Quick Suggestion Pills (EN ÜSTTE) */}
+      <div className="aiSuggestions">
         {quickQuestions.map((q) => (
           <button
             key={q}
@@ -200,7 +162,56 @@ export default function CoachView({
             <Lightbulb size={13} /> {q}
           </button>
         ))}
+        <button
+          type="button"
+          className="suggestionPill"
+          onClick={() => setShowPantry((v) => !v)}
+          style={{ borderColor: 'rgba(16, 185, 129, 0.45)', color: '#10b981' }}
+        >
+          <ChefHat size={13} /> {showPantry ? '▲ Malzeme Dolabını Gizle' : '🍳 Evdeki Malzemelerle Tarif Üret'}
+        </button>
       </div>
+
+      {/* Pantry Recipe Assistant Card (Açılır Kutu) */}
+      {showPantry && (
+        <div className="recipeWizardCard animate-fade-in">
+          <div className="recipeWizardHeader">
+            <ChefHat size={18} className="chefIcon" />
+            <b>{t('coach.pantryTitle')}</b>
+          </div>
+          <p className="smallHelp" style={{ margin: '4px 0 10px' }}>
+            {t('coach.pantrySub')}
+          </p>
+
+          <div className="ingredientChips">
+            {commonPantry.map((ing) => {
+              const isSelected = selectedIngredients.includes(ing);
+              return (
+                <button
+                  key={ing}
+                  type="button"
+                  className={`ingChip ${isSelected ? 'active' : ''}`}
+                  onClick={() => toggleIngredient(ing)}
+                >
+                  {isSelected ? '✓ ' : '+ '}
+                  {ing}
+                </button>
+              );
+            })}
+          </div>
+
+          {selectedIngredients.length > 0 && (
+            <button
+              type="button"
+              className="primary recipeSubmitBtn"
+              disabled={busy}
+              onClick={askRecipeWithIngredients}
+            >
+              <Sparkles size={14} /> {t('coach.pantryBtn', { count: selectedIngredients.length })}
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Chat Messages Log */}
       <div className="chatContainer">

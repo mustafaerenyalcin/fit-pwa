@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Trophy, Share2, Download, Check, Flame, Clock, Dumbbell, Sparkles } from 'lucide-react';
+import { shareOrDownloadBlob } from '../lib/share.js';
 
 /**
  * Antrenman tamamlandığında ekrana gelen Strava / Hevy tarzı Zafer Kartı.
@@ -147,25 +148,11 @@ export default function WorkoutSummaryCard({
     try {
       const blob = await generateCanvasBlob();
       if (!blob) return;
-      const file = new File([blob], `fit-antrenman-${Date.now()}.png`, { type: 'image/png' });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({
-          title: `${planName} Tamamlandı!`,
-          text: `${planName}: ${minutes} dk, ${totalVolume} kg toplam tonaj! 💪`,
-          files: [file]
-        });
-      } else {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `fit-zafer-karti-${new Date().toISOString().slice(0, 10)}.png`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 15000);
-        setDownloaded(true);
-      }
+      const result = await shareOrDownloadBlob(blob, `fit-antrenman-${Date.now()}.png`, {
+        title: `${planName} Tamamlandı!`,
+        text: `${planName}: ${minutes} dk, ${totalVolume} kg toplam tonaj! 💪`
+      });
+      if (result === 'downloaded') setDownloaded(true);
     } catch (err) {
       console.error('Paylaşım hatası:', err);
     } finally {

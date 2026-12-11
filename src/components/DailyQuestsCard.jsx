@@ -40,6 +40,7 @@ export default function DailyQuestsCard({
   const [dayState, setDayState] = useState(() => getDayQuestState(day));
   const [customTitle, setCustomTitle] = useState('');
   const [errMsg, setErrMsg] = useState('');
+  const [showCustomForm, setShowCustomForm] = useState(false);
 
   useEffect(() => {
     setDayState(getDayQuestState(day));
@@ -257,41 +258,58 @@ export default function DailyQuestsCard({
         })}
       </div>
 
-      {/* Özel Günlük Görev Ekleme */}
-      <form onSubmit={handleAddCustom} className="fx-questAddForm">
-        <input
-          type="text"
-          value={customTitle}
-          onChange={(e) => setCustomTitle(e.target.value)}
-          placeholder={t('quests.placeholder')}
-          maxLength={80}
-          aria-label={t('quests.placeholder')}
-        />
+      {/* Özel Günlük Görev Ekleme (Açılır/Kapanır) */}
+      <div style={{ marginTop: 10 }}>
         <button
-          type="submit"
-          className="fx-btn fx-btn--sm fx-solarBtn"
-          disabled={!customTitle.trim()}
+          type="button"
+          className="fx-btn fx-btn--ghost fx-btn--sm"
+          onClick={() => {
+            sounds.tap();
+            setShowCustomForm((v) => !v);
+          }}
         >
-          <Plus size={14} /> {t('quests.addBtn')}
+          <Plus size={14} /> {showCustomForm ? 'Özel Görev Panelini Gizle' : 'Kendi Görevini Ekle (+25 XP)'}
         </button>
-      </form>
 
-      {errMsg && <p className="fx-questErr">{errMsg}</p>}
+        {showCustomForm && (
+          <div className="animate-fade-in" style={{ marginTop: 10 }}>
+            <form onSubmit={handleAddCustom} className="fx-questAddForm">
+              <input
+                type="text"
+                value={customTitle}
+                onChange={(e) => setCustomTitle(e.target.value)}
+                placeholder={t('quests.placeholder')}
+                maxLength={80}
+                aria-label={t('quests.placeholder')}
+              />
+              <button
+                type="submit"
+                className="fx-btn fx-btn--sm fx-solarBtn"
+                disabled={!customTitle.trim()}
+              >
+                <Plus size={14} /> {t('quests.addBtn')}
+              </button>
+            </form>
 
-      {availablePresets.length > 0 && (
-        <div className="fx-questPresetRow">
-          {availablePresets.map((preset) => (
-            <button
-              key={preset}
-              type="button"
-              className="fx-questPresetChip"
-              onClick={() => handleAddCustom(null, preset)}
-            >
-              + {preset}
-            </button>
-          ))}
-        </div>
-      )}
+            {errMsg && <p className="fx-questErr">{errMsg}</p>}
+
+            {availablePresets.length > 0 && (
+              <div className="fx-questPresetRow">
+                {availablePresets.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className="fx-questPresetChip"
+                    onClick={() => handleAddCustom(null, preset)}
+                  >
+                    + {preset}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 }

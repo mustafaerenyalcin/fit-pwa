@@ -60,7 +60,7 @@ export default function HeroWorkoutCard({
 
   const workoutName = workoutDone
     ? doneToday.map((w) => w.payload?.name).join(', ')
-    : plan?.name || t('sub.todaySession');
+    : plan?.name || t('sub.session');
 
   const moveCount = plan?.moves?.length || 0;
 
@@ -144,6 +144,15 @@ export default function HeroWorkoutCard({
 
       {/* KART GÖVDESİ: ANTRENMAN İSMİ & METADATA */}
       <div className="fx-zenHeroBody">
+        <div className="fx-heroRewardPills">
+          <span className="fx-heroRewardPill fx-heroRewardPill--xp">⚡ +150 XP</span>
+          {!isRest && (
+            <>
+              <span className="fx-heroRewardPill">⏱️ ~{profile?.sessionDuration || 40} dk</span>
+              <span className="fx-heroRewardPill">🔥 ~{Math.max(220, moveCount * 55)} kcal</span>
+            </>
+          )}
+        </div>
         <h2 className="fx-zenHeroTitle">{workoutName}</h2>
         <p className="fx-zenHeroSub">
           {workoutDone ? (
@@ -157,38 +166,28 @@ export default function HeroWorkoutCard({
           )}
         </p>
 
-        {/* HAREKET ÖNİZLEME ETİKETLERİ & AÇILIR LİSTE */}
+        {/* RESİMLİ HAREKET KARTLARI ÖNİZLEMESİ (HEVY / NIKE TRAINING TARZI) */}
         {!workoutDone && !isRest && plan?.moves?.length > 0 && (
           <div className="fx-zenMovesWrap">
-            <div className="fx-zenMoveChips">
-              {plan.moves.slice(0, 4).map((m, idx) => (
+            <div className="fx-hevyMovesScroller">
+              {plan.moves.map((m, idx) => (
                 <button
                   key={m.name || idx}
                   type="button"
-                  className="fx-zenMoveChip fx-zenMoveChip--btn"
+                  className="fx-hevyMovePill"
                   onClick={(e) => {
                     e.stopPropagation();
                     sounds.tap();
                     setShowAllMoves((prev) => !prev);
                   }}
                 >
-                  <b>{m.name}</b>
-                  <small>{m.sets || '3x10'}</small>
+                  <span className="fx-hevyMoveIndex">{idx + 1}</span>
+                  <div className="fx-hevyMoveInfo">
+                    <b>{m.name}</b>
+                    <small>{m.sets || '3 × 10-12'}{m.muscle ? ` · ${m.muscle}` : ''}</small>
+                  </div>
                 </button>
               ))}
-              {plan.moves.length > 4 && (
-                <button
-                  type="button"
-                  className="fx-zenMoveChip fx-zenMoveChip--more fx-zenMoveChip--btn"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    sounds.tap();
-                    setShowAllMoves((prev) => !prev);
-                  }}
-                >
-                  {showAllMoves ? t('hero.close') : t('hero.moreMoves', { count: plan.moves.length - 4 })}
-                </button>
-              )}
             </div>
 
             {/* TÜM HAREKETLER LİSTESİ ÇEKMECESİ */}
@@ -230,13 +229,37 @@ export default function HeroWorkoutCard({
       {/* KART AKSİYONU (TEK, BELİRGİN VE OTORİTER BUTON) */}
       <div className="fx-zenHeroActions">
         {!workoutDone && !isRest ? (
-          <button
-            type="button"
-            className="fx-neonActionBtn fx-solarBtn fx-btn--block"
-            onClick={handleStart}
-          >
-            <Play size={18} fill="currentColor" /> {t('hero.startBtn')}
-          </button>
+          <div className="fx-heroPrimaryActionCol">
+            <button
+              type="button"
+              className="fx-neonActionBtn fx-solarBtn fx-btn--block"
+              onClick={handleStart}
+            >
+              <Play size={18} fill="currentColor" /> {t('hero.startBtn')}
+            </button>
+            <div className="fx-heroSubActionRow">
+              <button
+                type="button"
+                className="fx-btn fx-btn--ghost fx-btn--sm"
+                onClick={() => {
+                  sounds.tap();
+                  setShowAllMoves((prev) => !prev);
+                }}
+              >
+                {showAllMoves ? '▲ Hareketleri Gizle' : `📋 Hareketleri Gör (${moveCount})`}
+              </button>
+              <button
+                type="button"
+                className="fx-btn fx-btn--ghost fx-btn--sm"
+                onClick={() => {
+                  sounds.tap();
+                  onNavigate('training');
+                }}
+              >
+                🔄 Başka Antrenman Seç
+              </button>
+            </div>
+          </div>
         ) : workoutDone ? (
           <div className="fx-zenDoneButtonRow">
             <span className="fx-zenCompletedBadge">
@@ -258,52 +281,11 @@ export default function HeroWorkoutCard({
         ) : (
           <button
             type="button"
-            className="fx-btn fx-btn--ghost fx-btn--block"
+            className="fx-btn fx-solarBtn fx-btn--block"
             onClick={() => onNavigate('training')}
           >
-            <Moon size={15} /> {t('hero.restDetailsBtn')}
+            <Dumbbell size={15} /> {t('hero.restDetailsBtn')}
           </button>
-        )}
-      </div>
-
-      {/* GÜNLÜK GÖREVLER ÖZET ÇUBUĞU */}
-      <div className="fx-zenMissionsBar">
-        <button
-          type="button"
-          className="fx-zenMissionsToggle"
-          onClick={() => {
-            sounds.tap();
-            const targetEl = document.getElementById('daily-quests-card');
-            if (targetEl) {
-              targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            } else {
-              setShowMissions((prev) => !prev);
-            }
-          }}
-        >
-          <div className="fx-zenMissionsLeft">
-            <Target size={13} color="#ff4d1c" />
-            <span className="fx-zenMissionsEyebrow">{t('hero.dailyMissions')}</span>
-            <span className="fx-zenMissionsCountPill">
-              <b>{questSummary.totalCompleted}/{questSummary.totalQuests}</b> {t('hero.completedCount')}
-            </span>
-          </div>
-          <div className="fx-zenMissionsRight">
-            <span className="fx-zenXpReward">+{questSummary.earnedXp} XP</span>
-            {showMissions ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </div>
-        </button>
-
-        {showMissions && (
-          <div className="fx-zenMissionsDropdown animate-fade-in">
-            {questSummary.quests.map((q) => (
-              <div key={q.id} className={`fx-zenMissionRow ${q.done ? 'done' : ''}`}>
-                <CheckCircle2 size={14} color={q.done ? '#10b981' : 'var(--fx-muted)'} />
-                <span>{q.title}</span>
-                <b>+{q.xp} XP</b>
-              </div>
-            ))}
-          </div>
         )}
       </div>
     </section>

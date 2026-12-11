@@ -20,8 +20,8 @@ export function isNativeCapacitor() {
 }
 
 export function getTheme() {
-  if (typeof window === 'undefined') return 'light';
-  return localStorage.getItem(THEME_KEY) || 'light';
+  if (typeof window === 'undefined') return 'dark';
+  return localStorage.getItem(THEME_KEY) || 'dark';
 }
 
 export function setTheme(mode) {
@@ -30,7 +30,22 @@ export function setTheme(mode) {
     localStorage.setItem(THEME_KEY, next);
     document.documentElement.setAttribute('data-theme', next);
   }
+  syncNativeStatusBar(next);
   return next;
+}
+
+/** iOS/Android durum çubuğu (saat, pil) rengini temaya göre ayarlar; koyu zeminde açık yazı. */
+export async function syncNativeStatusBar(mode = getTheme()) {
+  if (!isNativeCapacitor()) return;
+  try {
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setStyle({ style: mode === 'light' ? Style.Light : Style.Dark });
+    if (Capacitor.getPlatform() === 'android') {
+      await StatusBar.setBackgroundColor({ color: mode === 'light' ? '#f4f6fa' : '#090d16' }).catch(() => {});
+    }
+  } catch {
+    /* eklenti yoksa yoksay */
+  }
 }
 
 export function initTheme() {
@@ -38,6 +53,7 @@ export function initTheme() {
   if (typeof document !== 'undefined') {
     document.documentElement.setAttribute('data-theme', current);
   }
+  syncNativeStatusBar(current);
   return current;
 }
 
@@ -143,4 +159,40 @@ export async function toggleMorningReminder(enabled, time = '09:00') {
   const cfg = { enabled: !!enabled, time };
   localStorage.setItem(REMINDER_KEY, JSON.stringify(cfg));
   return cfg;
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Dinlenme bitiş bildirimi (uygulama arka plandayken / ekran kapalıyken) */
+/* ------------------------------------------------------------------ */
+const REST_NOTIFICATION_ID = 9101;
+
+export async function scheduleRestEndNotification(atMs, body = 'Dinlenme bitti — sıradaki sete hazır ol!') {
+  if (!isNativeCapacitor() || !atMs || atMs <= Date.now() + 1000) return;
+  try {
+    const perm = await LocalNotifications.checkPermissions();
+    if (perm.display !== 'granted') return;
+    await LocalNotifications.cancel({ notifications: [{ id: REST_NOTIFICATION_ID }] }).catch(() => {});
+    await LocalNotifications.schedule({
+      notifications: [
+        {
+          id: REST_NOTIFICATION_ID,
+          title: 'Fit.',
+          body,
+          schedule: { at: new Date(atMs), allowWhileIdle: true }
+        }
+      ]
+    });
+  } catch {
+    /* yoksay */
+  }
+}
+
+export async function cancelRestEndNotification() {
+  if (!isNativeCapacitor()) return;
+  try {
+    await LocalNotifications.cancel({ notifications: [{ id: REST_NOTIFICATION_ID }] });
+  } catch {
+    /* yoksay */
+  }
 }

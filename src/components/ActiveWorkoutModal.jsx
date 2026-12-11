@@ -35,6 +35,7 @@ import {
 import { sounds } from '../lib/audio.js';
 import { celebration } from '../lib/celebration.js';
 import { useI18n } from '../lib/i18n.js';
+import { scheduleRestEndNotification, cancelRestEndNotification } from '../lib/notifications.js';
 
 const ACTIVE_WORKOUT_KEY = 'fit-active-session-v1';
 
@@ -220,7 +221,7 @@ export default function ActiveWorkoutModal({
         restEndsAtRef.current = null;
         setRestActive(false);
         try {
-          navigator.vibrate?.([200, 100, 200]);
+          sounds.haptic([200, 100, 200]);
           if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
             new Notification('FIT. ATELIER', { body: 'Dinlenme bitti — sıradaki sete hazır ol!' });
           }
@@ -232,11 +233,15 @@ export default function ActiveWorkoutModal({
       }
     };
 
+    // Telefon kilitliyken / uygulama arka plandayken dinlenme bitişini yerel bildirimle haber ver
+    scheduleRestEndNotification(restEndsAtRef.current);
+
     const timer = setInterval(syncClock, 250);
     document.addEventListener('visibilitychange', syncClock);
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', syncClock);
+      cancelRestEndNotification();
     };
   }, [restActive, soundEnabled]);
 

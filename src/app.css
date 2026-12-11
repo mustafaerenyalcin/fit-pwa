@@ -11930,3 +11930,548 @@ h1, h2, h3, .fx-logo, .fx-monoBig, .fx-monoVal, .fx-holoMetric strong, .fx-corpH
     font-size: 11px;
   }
 }
+
+/* ===================================================================== */
+/* Kişisel Beslenme Programı, Takip Stüdyosu & Squad Beslenme Radarı     */
+/* ===================================================================== */
+
+.fx-nutBioBanner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+}
+
+.fx-nutBioItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.fx-nutBioItem small {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--fx-muted);
+  font-weight: 700;
+}
+
+.fx-nutBioItem b {
+  font-size: 13.5px;
+  color: var(--fx-text);
+}
+
+.fx-nutBuilderBox {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--fx-border-strong);
+}
+
+.fx-nutBuilderBox textarea {
+  width: 100%;
+  resize: vertical;
+  margin-top: 6px;
+}
+
+.fx-nutFormRow {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+  .fx-nutFormRow {
+    grid-template-columns: 1fr;
+  }
+}
+
+.fx-nutBuilderActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.fx-nutTrackerSummary {
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.09), rgba(0, 240, 255, 0.03));
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.fx-nutTrackerTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.fx-nutAdherenceBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border-strong);
+}
+
+.fx-nutAdherenceBadge b {
+  font-size: 18px;
+  color: #10b981;
+  line-height: 1.1;
+}
+
+.fx-nutAdherenceBadge small {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+
+.fx-nutProgressTrack {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fx-surface-3);
+  overflow: hidden;
+  margin: 10px 0;
+}
+
+.fx-nutProgressFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.28s ease;
+}
+
+.fx-nutMacroStatusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--fx-muted);
+}
+
+.fx-nutMacroStatusRow b {
+  color: var(--fx-text);
+}
+
+.fx-nutSlotsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.fx-nutSlotCard {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+
+.fx-nutSlotCard.done {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.fx-nutSlotCard.partial {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+
+.fx-nutSlotHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.fx-nutSlotTimeTag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fx-nutSlotTimeTag small {
+  font-size: 11px;
+  color: var(--fx-muted);
+  font-weight: 600;
+}
+
+.fx-nutSlotMacros {
+  font-size: 11.5px;
+  color: var(--fx-muted);
+}
+
+.fx-nutSlotMacros b {
+  color: var(--fx-text);
+}
+
+.fx-nutSlotTitle {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+
+.fx-nutItemsList {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fx-text);
+  flex: 1;
+}
+
+.fx-nutSlotActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.fx-nutDonePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.fx-nutWeeklyStrip {
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+}
+
+.fx-nutWeeklyHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.fx-nutWeekDaysRow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.fx-nutWeekDayPill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--fx-border);
+  background: var(--fx-surface-1);
+  text-align: center;
+}
+
+.fx-nutWeekDayPill small {
+  font-size: 10.5px;
+  color: var(--fx-muted);
+  font-weight: 700;
+}
+
+.fx-nutWeekDayPill b {
+  font-size: 12.5px;
+}
+
+.fx-nutWeekDayPill span {
+  font-size: 10px;
+  color: var(--fx-muted);
+}
+
+.fx-nutWeekDayPill.hit {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.1);
+}
+
+.fx-nutWeekDayPill.hit b {
+  color: #10b981;
+}
+
+.fx-nutWeekDayPill.partial {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+.fx-nutWeekDayPill.today {
+  box-shadow: 0 0 0 1px var(--fx-accent);
+}
+
+/* Gym Buddy Squad Beslenme Radarı */
+.fx-squadNutritionCard {
+  border-color: rgba(16, 185, 129, 0.25);
+}
+
+.fx-squadNutHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.fx-squadMyNutritionBox {
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+}
+
+.fx-squadMyNutTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fx-squadNutScorePill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.32);
+}
+
+.fx-squadNutScorePill b {
+  font-size: 15px;
+  color: #10b981;
+  line-height: 1.1;
+}
+
+.fx-squadNutScorePill small {
+  font-size: 10px;
+  color: var(--fx-muted);
+}
+
+.fx-squadNutMetersRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--fx-muted);
+}
+
+.fx-squadNutMetersRow b {
+  color: var(--fx-text);
+}
+
+.fx-squadMealPreviewList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.fx-squadMealPreviewRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--fx-border);
+  font-size: 12px;
+}
+
+.fx-squadMealPreviewRow.done {
+  border-color: rgba(16, 185, 129, 0.35);
+  background: rgba(16, 185, 129, 0.06);
+}
+
+.fx-squadMealPreviewRow b {
+  margin-left: 6px;
+}
+
+.fx-squadMealPreviewRow small {
+  display: block;
+  color: var(--fx-muted);
+  margin-top: 2px;
+}
+
+.fx-squadMealStatus {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--fx-muted);
+  white-space: nowrap;
+}
+
+.fx-squadMealStatus.done {
+  color: #10b981;
+}
+
+.fx-squadMemberNutGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.fx-squadMemberNutCard {
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(0, 240, 255, 0.04);
+  border: 1px solid rgba(0, 240, 255, 0.22);
+}
+
+.fx-buddyNutritionBox {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(16, 185, 129, 0.06);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+:root[data-theme="light"] .fx-nutSlotCard.done,
+:root[data-theme="light"] .fx-nutWeekDayPill.hit,
+:root[data-theme="light"] .fx-squadMealPreviewRow.done {
+  background: #f0fdf7;
+}
+
+.fx-homeNutPlanStrip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.fx-homeNutPlanMeta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.fx-homeNutPlanMeta small {
+  font-size: 12px;
+  color: var(--fx-muted);
+  line-height: 1.35;
+}
+
+.fx-homeNutPlanBadge {
+  font-size: 11px;
+  font-weight: 800;
+  color: #10b981;
+  letter-spacing: 0.2px;
+}
+
+.fx-homeNutPlanCta {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px dashed var(--fx-border);
+  color: var(--fx-text);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.fx-homeNutPlanCta:hover {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.fx-squadNutImportForm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--fx-border);
+}
+
+.fx-squadNutImportRow {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.fx-squadNutImportRow input {
+  flex: 1;
+  min-width: 0;
+}
+
+.fx-squadSqlHint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(245, 196, 81, 0.08);
+  border: 1px solid rgba(245, 196, 81, 0.3);
+  font-size: 12px;
+}
+
+:root[data-theme="light"] .fx-homeNutPlanStrip {
+  background: #f0fdf7;
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+:root[data-theme="light"] .fx-homeNutPlanCta,
+:root[data-theme="light"] .fx-squadNutImportForm {
+  background: rgba(15, 23, 42, 0.03);
+}
+
+:root[data-theme="light"] .fx-squadSqlHint {
+  background: rgba(245, 158, 11, 0.09);
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+@media (max-width: 540px) {
+  .fx-nutWeekDaysRow {
+    gap: 4px;
+  }
+  .fx-nutWeekDayPill {
+    padding: 6px 2px;
+  }
+  .fx-nutWeekDayPill span {
+    display: none;
+  }
+  .fx-homeNutPlanStrip,
+  .fx-squadNutImportRow {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

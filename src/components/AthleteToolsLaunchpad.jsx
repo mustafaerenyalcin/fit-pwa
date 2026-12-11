@@ -1,11 +1,21 @@
 import React from 'react';
-import { Scan, Sparkles, Clock, Bot, ChevronRight } from 'lucide-react';
+import { Scan, Users, Clock, Bot, ChevronRight } from 'lucide-react';
 import { sounds } from '../lib/audio.js';
 import { useI18n } from '../lib/i18n.js';
 
 export default function AthleteToolsLaunchpad({ onOpenBarcode, onNavigate }) {
   const { t } = useI18n();
   const tools = [
+    {
+      id: 'buddy',
+      icon: Users,
+      title: 'Gym Buddy & Squad',
+      sub: 'Arkadaşınla ortak seri, beslenme takibi ve haftalık iddia',
+      badge: '4 KİŞİLİK SQUAD',
+      color: '#ff4d1c',
+      image: '/images/tools/buddy-squad.svg',
+      action: () => onNavigate('tools', 'buddy')
+    },
     {
       id: 'barcode',
       icon: Scan,
@@ -17,22 +27,12 @@ export default function AthleteToolsLaunchpad({ onOpenBarcode, onNavigate }) {
       action: () => onOpenBarcode()
     },
     {
-      id: 'formcheck',
-      icon: Sparkles,
-      title: t('launchpad.formTitle'),
-      sub: t('launchpad.formSub'),
-      badge: t('launchpad.formBadge'),
-      color: '#00f0ff',
-      image: '/images/tools/form-biomech.svg',
-      action: () => onNavigate('tools', 'form_check')
-    },
-    {
       id: 'fasting',
       icon: Clock,
       title: t('launchpad.fastingTitle'),
       sub: t('launchpad.fastingSub'),
       badge: t('launchpad.fastingBadge'),
-      color: '#ff4d1c',
+      color: '#10b981',
       image: '/images/tools/fasting-v2.jpg',
       action: () => onNavigate('tools', 'fasting')
     },
