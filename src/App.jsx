@@ -40,7 +40,6 @@ import { setQuotaUserScope } from './lib/aiQuota.js';
 import {
   capturePendingFamilyInviteFromUrl,
   getPendingFamilyInvite,
-  joinFamilyByCode,
   getFamilyStatus
 } from './lib/familyPlan.js';
 import {
@@ -262,7 +261,7 @@ function MainApp() {
     };
   }, []);
 
-  // Bekleyen ?family= daveti varsa kullanıcının kendi hesabına otomatik tanımla & aile durumunu eşitle
+  // Bekleyen ?family= daveti varsa kullanıcıya hatırlat (otomatik katılım YOK) & aile durumunu eşitle
   useEffect(() => {
     let cancelled = false;
     const currentUser = getAuthState()?.user;
@@ -272,21 +271,17 @@ function MainApp() {
     const processFamily = async () => {
       const pendingCode = capturePendingFamilyInviteFromUrl() || getPendingFamilyInvite();
       if (pendingCode) {
-        try {
-          await joinFamilyByCode(currentUser, pendingCode, storedProfile?.name || '');
-          if (!cancelled) {
-            showToast(`🎉 Aile Planına (${pendingCode}) kendi hesabınla katıldın! Pro aktif.`, 4200);
-          }
-          if (typeof window !== 'undefined' && window.location.search.includes('family=')) {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('family');
-            window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
-          }
-        } catch (err) {
-          if (!cancelled) {
-            showToast(err?.message || 'Aile daveti uygulanamadı.', 4200);
-          }
+        // Güvenlik: davet bağlantısı ASLA otomatik katılım yapmaz. Kod bekletilir; kullanıcı
+        // Üyelik ekranında grup sahibini görüp onaylayarak katılır (confirmAndJoinFamily).
+        if (!cancelled) {
+          showToast(`👪 Aile Planı davetin var (${pendingCode}). Katılmak için Ayarlar'daki üyelik bölümünden onayla.`, 4800);
         }
+        if (typeof window !== 'undefined' && window.location.search.includes('family=')) {
+          const url = new URL(window.location.href);
+          url.searchParams.delete('family');
+          window.history.replaceState(null, '', `${url.pathname}${url.search}${url.hash}`);
+        }
+        await getFamilyStatus(currentUser).catch(() => {});
       } else {
         await getFamilyStatus(currentUser).catch(() => {});
       }

@@ -174,7 +174,7 @@ export default function NutritionPlanStudio({
     sounds.tap();
     const updated = {
       ...program,
-      shareWithBuddy: program.shareWithBuddy === false
+      shareWithBuddy: program.shareWithBuddy !== true
     };
     saveNutritionProgram(updated);
     setProgram(updated);
@@ -224,16 +224,16 @@ export default function NutritionPlanStudio({
             {program && (
               <button
                 type="button"
-                className={`fx-btn fx-btn--sm ${program.shareWithBuddy !== false ? 'fx-btn--ghost' : 'fx-btn--ghost'}`}
+                className={`fx-btn fx-btn--sm ${program.shareWithBuddy === true ? 'fx-btn--ghost' : 'fx-btn--ghost'}`}
                 onClick={handleToggleShareBuddy}
                 title="Gym Buddy Squad ekranında beslenme programın ve takibin görünsün mü?"
                 style={{
-                  borderColor: program.shareWithBuddy !== false ? 'rgba(16, 185, 129, 0.45)' : undefined,
-                  color: program.shareWithBuddy !== false ? '#10b981' : undefined
+                  borderColor: program.shareWithBuddy === true ? 'rgba(16, 185, 129, 0.45)' : undefined,
+                  color: program.shareWithBuddy === true ? '#10b981' : undefined
                 }}
               >
-                {program.shareWithBuddy !== false ? <Users size={14} /> : <Lock size={14} />}
-                <span>{program.shareWithBuddy !== false ? 'Gym Buddy Görüyor' : 'Sadece Ben'}</span>
+                {program.shareWithBuddy === true ? <Users size={14} /> : <Lock size={14} />}
+                <span>{program.shareWithBuddy === true ? 'Gym Buddy Görüyor' : 'Sadece Ben'}</span>
               </button>
             )}
             <button

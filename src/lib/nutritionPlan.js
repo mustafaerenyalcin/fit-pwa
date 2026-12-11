@@ -686,7 +686,8 @@ export function buildLocalNutritionPlan({
           : `Vücut kompozisyonunu iyileştirmek (recomposition) için dengeli kalori ve yüksek protein (${bio.protein}g/gün) planlandı.`,
     createdAt: new Date().toISOString(),
     source: 'smart-engine',
-    shareWithBuddy: true,
+    // Gizlilik: beslenme özeti varsayılan olarak paylaşılmaz; kullanıcı açıkça açar
+    shareWithBuddy: false,
     preferences: {
       preferenceText: preferenceText.trim(),
       style,
@@ -1007,7 +1008,7 @@ export function buildNutritionBuddySnapshot(
 
   return {
     hasProgram: Boolean(program && Array.isArray(program.meals) && program.meals.length > 0),
-    shareWithBuddy: program ? program.shareWithBuddy !== false : true,
+    shareWithBuddy: program ? program.shareWithBuddy === true : false,
     userName: profile?.name || 'Sporcu',
     goalLabel: bio.goalLabel,
     programName: program?.name || 'Standart Makro Hedefi',

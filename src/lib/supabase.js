@@ -8,6 +8,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { createClient } from '@supabase/supabase-js';
+import { handleAuthDeepLink, markOAuthPending } from './authDeepLink.js';
 import { getStore, persist, setStoreUser } from './store.js';
 
 const DEFAULT_URL = 'https://igxwxfowdabiyvbcgjjp.supabase.co';
@@ -51,7 +52,10 @@ export function createSupabaseInstance() {
     return createClient(url, key, {
       auth: {
         persistSession: true,
-        autoRefreshToken: true
+        autoRefreshToken: true,
+        // PKCE: dönüşteki ?code= yalnızca bu cihazdaki code_verifier ile oturuma çevrilebilir.
+        // Implicit akıştaki gibi URL'de token taşınmaz; ele geçirilen/enjekte edilen kod işe yaramaz.
+        flowType: 'pkce'
       }
     });
   } catch (err) {
@@ -420,24 +424,16 @@ function setupNativeDeepLinkListener() {
         const url = new URL(normalized);
         const familyCode = url.searchParams.get('family');
         if (familyCode) {
-          localStorage.setItem('fit-pending-family-code', familyCode.trim().toUpperCase());
+          localStorage.setItem(
+            'fit-pending-family-code',
+            familyCode.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 24)
+          );
           window.dispatchEvent(new Event('fit-family-changed'));
         }
         // OAuth sistem tarayıcısında açıldıysa kapat (iOS SFSafariViewController / Android Custom Tab)
         Browser.close().catch(() => {});
-        const authCode = url.searchParams.get('code');
-        if (authCode && supabase) {
-          await supabase.auth.exchangeCodeForSession(authCode).catch(() => {});
-          return;
-        }
-        if (url.hash && supabase) {
-          const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
-          const access_token = hashParams.get('access_token');
-          const refresh_token = hashParams.get('refresh_token');
-          if (access_token && refresh_token) {
-            await supabase.auth.setSession({ access_token, refresh_token }).catch(() => {});
-          }
-        }
+        // Yalnızca auth-callback + bu cihazda başlatılmış akış + PKCE kodu kabul edilir (bkz. authDeepLink.js)
+        if (supabase) await handleAuthDeepLink(rawUrl, supabase);
       } catch {
         /* geçersiz deep link */
       }
@@ -544,6 +540,7 @@ export async function signinWithOAuth(provider) {
     });
     if (error) throw error;
     if (!data?.url) throw new Error('Giriş bağlantısı oluşturulamadı.');
+    markOAuthPending();
     await Browser.open({ url: data.url, presentationStyle: 'popover' });
     return;
   }

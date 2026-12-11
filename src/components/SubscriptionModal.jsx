@@ -6,7 +6,7 @@ import {
   FAMILY_MAX_SEATS,
   getFamilyStatus,
   activateFamilyPlan,
-  joinFamilyByCode,
+  confirmAndJoinFamily,
   leaveOrRemoveFamilyMember,
   buildFamilyInviteUrl,
   getPendingFamilyInvite
@@ -85,7 +85,9 @@ export default function SubscriptionModal({ initialPlan = 'beta', onClose, onSuc
     setFamilyMsg('');
     setFamilyBusy(true);
     try {
-      const res = await joinFamilyByCode(authUser, inviteCodeInput, '');
+      // Önce grup sahibini gösterip onay ister; vazgeçilirse katılmaz
+      const res = await confirmAndJoinFamily(authUser, inviteCodeInput, '');
+      if (!res) return;
       sounds.success();
       setFamilyState(res);
       setMembership(getAiMembership());

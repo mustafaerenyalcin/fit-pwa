@@ -35,7 +35,7 @@ import {
   FAMILY_MAX_SEATS,
   getFamilyStatus,
   activateFamilyPlan,
-  joinFamilyByCode,
+  confirmAndJoinFamily,
   leaveOrRemoveFamilyMember,
   buildFamilyInviteUrl,
   publishFamilyNutritionSnapshot
@@ -305,7 +305,8 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}
     if (!joinCodeInput.trim()) return;
     setFamilyBusy(true);
     try {
-      const res = await joinFamilyByCode(authUser, joinCodeInput, profile?.name || '');
+      const res = await confirmAndJoinFamily(authUser, joinCodeInput, profile?.name || '');
+      if (!res) return;
       sounds.success();
       setFamilyState(res);
       setJoinCodeInput('');
@@ -490,7 +491,7 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}
     sounds.tap();
     const updated = {
       ...nutritionProgram,
-      shareWithBuddy: nutritionProgram.shareWithBuddy === false
+      shareWithBuddy: nutritionProgram.shareWithBuddy !== true
     };
     saveNutritionProgram(updated);
     setNutritionProgram(updated);
@@ -502,7 +503,7 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}
       .map((m) => `${m.status !== 'pending' ? '✅' : '⏳'} ${m.category}: ${m.title} (${m.calories} kcal / ${m.protein}g P)`)
       .join('\n');
     const shareUrl =
-      myNutritionSnapshot.hasProgram && myNutritionSnapshot.shareWithBuddy !== false
+      myNutritionSnapshot.hasProgram && myNutritionSnapshot.shareWithBuddy === true
         ? buildNutritionShareUrl(myNutritionSnapshot)
         : '';
     const summaryText = [
@@ -599,7 +600,7 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}
       '  select * into v_group from public.family_groups where id = p_group_id;',
       '  if not found then return null; end if;',
       '  select coalesce(jsonb_agg(jsonb_build_object(',
-      "    'userId', fm.user_id, 'name', fm.member_name, 'email', fm.member_email,",
+      "    'userId', fm.user_id, 'name', fm.member_name,",
       "    'role', fm.role, 'nutritionSnapshot', fm.nutrition_snapshot, 'joinedAt', fm.joined_at",
       "  ) order by (fm.role = 'owner') desc, fm.joined_at asc), '[]'::jsonb)",
       '  into v_members from public.family_members fm where fm.group_id = p_group_id;',
@@ -1100,19 +1101,19 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}
                     <div>
                       <b>🤝 {member.name}</b>
                       <small className="fx-muted" style={{ display: 'block' }}>
-                        {snap && snap.shareWithBuddy !== false
+                        {snap && snap.shareWithBuddy === true
                           ? `${snap.programName} · Hedef: ${snap.targets?.calories || '—'} kcal / ${snap.targets?.protein || '—'}g P`
                           : 'Henüz paylaşılan beslenme programı yok'}
                       </small>
                     </div>
-                    {snap && snap.shareWithBuddy !== false && (
+                    {snap && snap.shareWithBuddy === true && (
                       <span className="fx-squadTierTag pro">
                         %{snap.today?.adherencePct || 0} Uyum
                       </span>
                     )}
                   </div>
 
-                  {snap && snap.shareWithBuddy !== false && (
+                  {snap && snap.shareWithBuddy === true && (
                     <>
                       <div className="fx-squadNutMetersRow" style={{ marginTop: 6 }}>
                         <span>

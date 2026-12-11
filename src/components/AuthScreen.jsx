@@ -610,7 +610,7 @@ export default function AuthScreen() {
                       textAlign: 'center'
                     }}
                   >
-                    🎁 Aile Planı Daveti ({getPendingFamilyInvite()}): Kendi hesabınla giriş yaptıktan sonra Pro erişimin otomatik açılacak!
+                    🎁 Aile Planı Daveti ({getPendingFamilyInvite()}): Giriş yaptıktan sonra grup sahibini görüp onaylayarak katılabilirsin.
                   </div>
                 )}
 

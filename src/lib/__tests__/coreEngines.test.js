@@ -714,7 +714,7 @@ describe('Personal Nutrition Plan, Daily/Weekly Tracking & Gym Buddy Sharing', (
     });
 
     expect(plan.meals).toHaveLength(4);
-    expect(plan.shareWithBuddy).toBe(true);
+    expect(plan.shareWithBuddy).toBe(false); // gizlilik: varsayılan kapalı
     expect(plan.targets.calories).toBeGreaterThan(1500);
     expect(plan.targets.protein).toBeGreaterThan(100);
 

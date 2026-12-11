@@ -37,6 +37,8 @@
 - [x] CORS izinli origin listesine kısıtlandı (site, önizleme, native, localhost, `ALLOWED_ORIGINS`).
 - [x] Ölü Supabase Edge Function ve kullanılmayan `aiAsk` yardımcısı kaldırıldı.
 - [x] AI fonksiyonu için kota ve CORS testleri eklendi.
+- [x] OAuth deep link'i sağlamlaştırıldı: Supabase istemcisi PKCE akışında, URL'deki token'lar kabul edilmiyor. Yalnızca `auth-callback` yolu ve bu cihazda başlatılmış giriş akışı oturum açabiliyor (`src/lib/authDeepLink.js`).
+- [x] Aile daveti artık otomatik katılmıyor: kullanıcı grup sahibinin adını görüp onaylıyor (`confirmAndJoinFamily`). Üye e-postaları saklanmıyor ve gösterilmiyor, beslenme paylaşımı varsayılan olarak kapalı (`supabase/family_privacy.sql`).
 
 **Faz 2 — Monetizasyon kararı**
 - Öneri: v1.0'ı ücretsiz yayınla ve Pro'yu "Beta — ücretsiz" diye sun. Abonelik dili (fiyat, "aboneliği yönet") arayüzden kalksın.
@@ -51,7 +53,8 @@
 
 **Faz 4 — Yayın (senin hesaplarınla)**
 - Alan adı → Netlify → Supabase yönlendirme URL'leri.
-- Supabase SQL Editor'de `supabase/ai_quota_v2.sql` dosyasını çalıştır (`security_hardening.sql`'den sonra).
+- Supabase SQL Editor'de `supabase/ai_quota_v2.sql` ve `supabase/family_privacy.sql` dosyalarını çalıştır (`security_hardening.sql`'den sonra).
+- Android'de `com.fitatelier.app://` özel şeması doğrulanmamış; başka bir uygulama aynı şemayı kaydedebilir (PKCE sayesinde ele geçirilen kod tek başına işe yaramaz). Kalıcı alan adı alınınca OAuth dönüşünü doğrulanmış App Link'e taşı: `https://<alan-adı>/auth-callback`, manifest'te `android:autoVerify="true"`, `assetlinks.json`'a SHA-256; iOS'ta Associated Domains (Universal Link).
 - Netlify ortam değişkenleri (opsiyonel): `AI_PRO_DAILY_LIMIT` (varsayılan 200), `ALLOWED_ORIGINS` (kendi alan adın, virgülle ayrılmış).
 - Hukuki metinler + **AI API anahtarı** (`GEMINI_API_KEY` fotoğraf analizi için zorunlu; `DEEPSEEK_API_KEY` yerel `.env`'de var, Netlify'a da girilmeli).
 - Play/Apple hesapları → SHA-256 ve TEAMID → imzalı derleme → mağaza girişleri (`fit. yapılacaklar.txt` adım adım anlatıyor).

@@ -191,7 +191,8 @@ export async function getFamilyStatus(user) {
  */
 export async function activateFamilyPlan(user, displayName = '') {
   if (!user?.id) throw new Error('Önce kendi hesabınızla giriş yapmalısınız.');
-  const ownerName = (displayName || user.email?.split('@')[0] || 'Kaptan').trim();
+  // E-posta adı diğer üyelere gösterilmesin diye isim yoksa genel bir ad kullanılır
+  const ownerName = (displayName || 'Kaptan').trim();
 
   if (isCloudCapableUser(user)) {
     const { data, error } = await supabase.rpc('create_or_get_family_group', {
@@ -222,7 +223,6 @@ export async function activateFamilyPlan(user, displayName = '') {
         {
           userId: user.id,
           name: ownerName,
-          email: user.email || '',
           role: 'owner',
           joinedAt: new Date().toISOString()
         }
@@ -248,7 +248,7 @@ export async function joinFamilyByCode(user, rawCode, displayName = '') {
   const code = normalizeInviteCode(rawCode);
   if (!code) throw new Error('Lütfen geçerli bir davet kodu girin (Örn: FIT-FAM-ABC123).');
 
-  const memberName = (displayName || user.email?.split('@')[0] || 'Arkadaş').trim();
+  const memberName = (displayName || 'Arkadaş').trim();
 
   if (isCloudCapableUser(user)) {
     const { data, error } = await supabase.rpc('join_family_by_code', {
@@ -287,7 +287,6 @@ export async function joinFamilyByCode(user, rawCode, displayName = '') {
     targetGroup.members.push({
       userId: user.id,
       name: memberName,
-      email: user.email || '',
       role: 'member',
       joinedAt: new Date().toISOString()
     });
@@ -309,6 +308,64 @@ export async function joinFamilyByCode(user, rawCode, displayName = '') {
     group: targetGroup,
     migrationNeeded: isCloudCapableUser(user)
   };
+}
+
+/**
+ * Davet kodunun sahibini ve koltuk durumunu KATILMADAN gösterir.
+ * @returns {Promise<{ ownerName: string, seatsUsed: number, maxSeats: number }>}
+ */
+export async function previewFamilyInvite(user, rawCode) {
+  if (!user?.id) throw new Error('Davete katılmak için kendi hesabınıza giriş yapın.');
+  const code = normalizeInviteCode(rawCode);
+  if (!code) throw new Error('Lütfen geçerli bir davet kodu girin (Örn: FIT-FAM-ABC123).');
+
+  if (isCloudCapableUser(user)) {
+    const { data, error } = await supabase.rpc('preview_family_invite', { p_code: code });
+    if (!error && data) {
+      return {
+        ownerName: String(data.ownerName || 'Aile Kaptanı'),
+        seatsUsed: Number(data.seatsUsed) || 0,
+        maxSeats: Number(data.maxSeats) || FAMILY_MAX_SEATS
+      };
+    }
+    if (error && !isMissingSqlMigration(error)) {
+      throw new Error(translateFamilyError(error.message));
+    }
+  }
+
+  const reg = readLocalRegistry();
+  const group = Object.values(reg.groups).find((g) => normalizeInviteCode(g.inviteCode) === code);
+  if (!group) throw new Error(translateFamilyError('DAVET_KODU_BULUNAMADI'));
+  return {
+    ownerName: String(group.ownerName || 'Aile Kaptanı'),
+    seatsUsed: (group.members || []).length,
+    maxSeats: group.maxSeats || FAMILY_MAX_SEATS
+  };
+}
+
+/**
+ * Önce grup sahibini gösterip kullanıcıdan açık onay alır, onaylarsa katılır.
+ * Davet bağlantısı (?family=) ile gelen kodlar ASLA otomatik katılım yapmaz; bu fonksiyon üzerinden geçer.
+ * @param {(message: string) => boolean|Promise<boolean>} [confirmFn] varsayılan: window.confirm
+ * @returns {Promise<object|null>} katılım sonucu veya kullanıcı vazgeçtiyse null
+ */
+export async function confirmAndJoinFamily(user, rawCode, displayName = '', confirmFn = null) {
+  const preview = await previewFamilyInvite(user, rawCode);
+  if (preview.seatsUsed >= preview.maxSeats) {
+    throw new Error(translateFamilyError('AILE_DOLU'));
+  }
+  const ask =
+    confirmFn ||
+    ((msg) => (typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(msg) : false));
+  const message =
+    `"${preview.ownerName}" adlı kişinin Aile Planına katılmak üzeresin ` +
+    `(${preview.seatsUsed}/${preview.maxSeats} koltuk dolu).
+
+` +
+    'Grup üyeleri adını ve paylaşmayı seçtiğin beslenme özetini görebilir. Katılmak istiyor musun?';
+  const ok = await ask(message);
+  if (!ok) return null;
+  return joinFamilyByCode(user, rawCode, displayName);
 }
 
 /**
