@@ -13,7 +13,6 @@ import {
   Plus,
   Layers
 } from 'lucide-react';
-import Panel from '../components/Panel.jsx';
 import ExerciseVisual from '../components/ExerciseVisual.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import { homePlans, gymPlans, getCustomTrainingDays } from '../lib/workoutPlans.js';
@@ -102,92 +101,85 @@ export default function TrainingView({
   };
 
   return (
-    <div className="trainingView">
-      <div className="intro">
-        <div className="introHeaderRow">
-          <div>
-            <h2>{t('tr.title')}</h2>
-            <p>{t('tr.sub')}</p>
-          </div>
+    <div className="dz-training">
+      <header className="dz-pageHead">
+        <h2>{t('tr.title')}</h2>
+        <p>{t('tr.sub')}</p>
+      </header>
 
-          <div className="planSwitcher">
-            {customDays.length > 0 && (
-              <button
-                type="button"
-                className={`planSwitchBtn ${effectiveMode === 'ai' ? 'active' : ''}`}
-                onClick={() => setPlanMode('ai')}
-              >
-                {t('tr.myProgram')} · {customDays.length} {t('tr.days')}
-              </button>
-            )}
-            <button
-              type="button"
-              className={`planSwitchBtn ${effectiveMode === 'home' ? 'active' : ''}`}
-              onClick={() => setPlanMode('home')}
-            >
-              {t('tr.homePlan')}
-            </button>
-            <button
-              type="button"
-              className={`planSwitchBtn ${effectiveMode === 'gym' ? 'active' : ''}`}
-              onClick={() => setPlanMode('gym')}
-            >
-              {t('tr.gymPlan')}
-            </button>
-          </div>
-        </div>
+      <div className="dz-seg" role="group" aria-label="Program türü">
+        {customDays.length > 0 && (
+          <button
+            type="button"
+            className="dz-segBtn"
+            aria-pressed={effectiveMode === 'ai'}
+            onClick={() => setPlanMode('ai')}
+          >
+            {t('tr.myProgram')} · {customDays.length} {t('tr.days')}
+          </button>
+        )}
+        <button
+          type="button"
+          className="dz-segBtn"
+          aria-pressed={effectiveMode === 'home'}
+          onClick={() => setPlanMode('home')}
+        >
+          {t('tr.homePlan')}
+        </button>
+        <button
+          type="button"
+          className="dz-segBtn"
+          aria-pressed={effectiveMode === 'gym'}
+          onClick={() => setPlanMode('gym')}
+        >
+          {t('tr.gymPlan')}
+        </button>
       </div>
 
-      {/* Day Selector Pills Strip (EN ÜSTTE) */}
       {currentPlans.length > 1 && (
-        <div className="fx-dayTabRow" role="tablist" aria-label="Program günleri">
+        <div className="dz-dayTabs" role="tablist" aria-label="Program günleri">
           {currentPlans.map((p, idx) => {
             const shortName = (p.name || `Gün ${idx + 1}`).split('·')[0].trim();
             const isTodayMatch = idx === defaultDayIdx;
             const isSelected = !showAllDays && safeDayIdx === idx;
-            const doneToday = entries.workout.some(
-              (e) => e.day === day && e.payload?.name === p.name
-            );
+            const doneToday = entries.workout.some((e) => e.day === day && e.payload?.name === p.name);
             return (
               <button
                 key={p.name}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}
-                className={`fx-dayTabPill ${isSelected ? 'active' : ''} ${doneToday ? 'is-done' : ''}`}
+                className={`dz-dayTab ${doneToday ? 'is-done' : ''}`}
                 onClick={() => {
                   sounds.tap();
                   setShowAllDays(false);
                   setSelectedDayIdx(idx);
                 }}
               >
-                {doneToday && <Check size={12} className="fx-dayDoneIcon" />}
+                {doneToday && <Check size={14} aria-hidden="true" />}
                 <span>{shortName}</span>
-                {isTodayMatch && !doneToday && <small className="fx-dayTodayTag">Bugün</small>}
+                {isTodayMatch && !doneToday && <small>Bugün</small>}
               </button>
             );
           })}
           <button
             type="button"
-            className={`fx-dayTabPill fx-dayTabAll ${showAllDays ? 'active' : ''}`}
+            className="dz-dayTab"
+            aria-pressed={showAllDays}
             onClick={() => {
               sounds.tap();
               setShowAllDays((v) => !v);
             }}
           >
-            <Layers size={12} />
-            <span>{showAllDays ? 'Tek Gün' : `Tüm Hafta (${currentPlans.length})`}</span>
+            <Layers size={14} aria-hidden="true" />
+            <span>{showAllDays ? 'Tek gün' : `Tüm hafta (${currentPlans.length})`}</span>
           </button>
         </div>
       )}
 
-      {/* Program Grid */}
-      <div className={`trainingGrid ${!showAllDays ? 'fx-singleDayGrid' : ''}`}>
+      <div className={`dz-planGrid ${showAllDays ? 'is-week' : ''}`}>
         {displayedPlans.map(({ plan, idx: i }) => {
-          const isDoneToday = entries.workout.some(
-            (e) => e.day === day && e.payload?.name === plan.name
-          );
-
+          const isDoneToday = entries.workout.some((e) => e.day === day && e.payload?.name === plan.name);
           const resolvedMoves = plan.moves.map((move) => {
             const n = move.name || move[0];
             const reps = move.sets || move[1];
@@ -221,412 +213,270 @@ export default function TrainingView({
               advice: prevSet ? getProgressiveOverloadAdvice(prevSet, reps) : null
             };
           });
-
           const checkedCount = resolvedMoves.filter((m) => m.isChecked).length;
           const totalMoves = resolvedMoves.length;
+          const pct = totalMoves > 0 ? Math.round((checkedCount / totalMoves) * 100) : 0;
+
+          const saveDay = () => {
+            sounds.tap();
+            const sets = {};
+            const itemsToSave = checkedCount > 0 ? resolvedMoves.filter((m) => m.isChecked) : resolvedMoves;
+            itemsToSave.forEach((m) => {
+              sets[m.n] = {
+                kg: Number(m.currentVal.kg) || 0,
+                reps: Number(m.currentVal.reps) || 10,
+                sets: Number(m.currentVal.sets) || 3
+              };
+            });
+            onAddWorkout({ name: plan.name, note: workoutNote, sets });
+            setWorkoutNote('');
+            setCheckedMoves({});
+            setEditingKey(null);
+            setSavedPlanBanner(plan.name);
+            setTimeout(() => setSavedPlanBanner(''), 3500);
+          };
 
           return (
-            <Panel
-              key={plan.name}
-              title={plan.name}
-              sub={`${plan.focus} · ${totalMoves} hareket`}
-              action={
-                <div className="fx-planHeaderActions">
+            <section key={plan.name} className="dz-card dz-plan">
+              <header className="dz-planHeader">
+                <div>
+                  <h3>{plan.name}</h3>
+                  <p>
+                    {plan.focus} · {totalMoves} hareket
+                  </p>
+                </div>
+                <button type="button" className="fx-btn fx-btn--primary" onClick={() => onStartActiveWorkout(plan)}>
+                  <Play size={16} fill="currentColor" aria-hidden="true" /> {t('tr.start')}
+                </button>
+              </header>
+
+              <div className="dz-planProgress">
+                <div className="dz-chips">
                   {isDoneToday && (
-                    <span className="fx-doneDayBadge">
-                      <Check size={12} /> Bugün Tamamlandı
+                    <span className="dz-chip dz-chip--up">
+                      <Check size={13} aria-hidden="true" /> Bugün tamamlandı
                     </span>
                   )}
-                  <button
-                    type="button"
-                    className="primary startLiveBtn"
-                    onClick={() => onStartActiveWorkout(plan)}
-                  >
-                    <Play size={14} fill="currentColor" /> {t('tr.start')}
-                  </button>
-                </div>
-              }
-            >
-              {/* Oyunlaştırılmış Antrenman Ödül ve İlerleme Şeridi */}
-              <div className="fx-workoutMissionStrip">
-                <div className="fx-workoutMissionBadges">
-                  <span className="fx-heroRewardPill fx-heroRewardPill--xp">+150 XP Ödül</span>
-                  <span className="fx-heroRewardPill">~{Math.max(220, totalMoves * 55)} kcal</span>
-                  <span className="fx-heroRewardPill">
-                    {checkedCount} / {totalMoves} Hareket
+                  <span className="dz-chip dz-chip--accent">+150 XP</span>
+                  <span className="dz-chip">~{Math.max(220, totalMoves * 55)} kcal</span>
+                  <span className="dz-chip">
+                    {checkedCount}/{totalMoves} yapıldı
                   </span>
                 </div>
-                <div className="fx-workoutMissionBar">
-                  <span
-                    style={{
-                      width: `${totalMoves > 0 ? Math.round((checkedCount / totalMoves) * 100) : 0}%`
-                    }}
-                  />
-                </div>
+                <span className="dz-bar dz-bar--thin" aria-label={`%${pct}`}>
+                  <span style={{ width: `${pct}%` }} />
+                </span>
               </div>
 
-              <div className="exerciseList">
+              <ol className="dz-exList">
                 {resolvedMoves.map((item, j) => {
-                  const {
-                    n,
-                    reps,
-                    muscle,
-                    tip,
-                    mistakes,
-                    key,
-                    prevSet,
-                    media,
-                    defaults,
-                    currentVal,
-                    isChecked,
-                    pr,
-                    advice
-                  } = item;
+                  const { n, reps, muscle, tip, mistakes, key, prevSet, media, defaults, currentVal, isChecked, pr, advice } =
+                    item;
                   const isEditing = editingKey === key;
-                  const weightLabel =
-                    Number(currentVal.kg) === 0
-                      ? 'Vücut Ağırlığı'
-                      : `${currentVal.kg} kg`;
-                  const repUnit = defaults.isTimeBased ? 'sn' : 'tek';
-
+                  const isGuide = guide === key;
+                  const weightLabel = Number(currentVal.kg) === 0 ? 'vücut ağırlığı' : `${currentVal.kg} kg`;
+                  const repUnit = defaults.isTimeBased ? ' sn' : '';
+                  const steppers = [
+                    ['kg', 'Ağırlık (kg)', 2.5, { min: 0, step: 0.5 }],
+                    ['reps', defaults.isTimeBased ? 'Süre (sn)' : 'Tekrar', defaults.isTimeBased ? 5 : 1, { min: 1, max: 120 }],
+                    ['sets', 'Set', 1, { min: 1, max: 10 }]
+                  ];
                   return (
-                    <div
-                      className={`exercise fx-studioExCard ${isChecked ? 'is-checked' : ''}`}
-                      key={key}
-                      style={{ display: 'block' }}
-                    >
-                      <div className="exerciseMainRow">
-                        <span className="exerciseIndex">{j + 1}</span>
+                    <li key={key} className={`dz-ex ${isChecked ? 'is-checked' : ''}`}>
+                      <div className="dz-exRow">
                         <button
                           type="button"
-                          className="fx-miniMoveThumb"
-                          onClick={() => setGuide(guide === key ? null : key)}
-                          title={`${media.label} · 3-fazlı rehber`}
+                          className="dz-exThumb"
+                          onClick={() => setGuide(isGuide ? null : key)}
                           aria-label={`${n} form rehberi`}
                         >
-                          <img src={media.frame1} alt={n} loading="lazy" />
+                          <img src={media.frame1} alt="" loading="lazy" />
+                          <span>{j + 1}</span>
                         </button>
-                        <div className="exerciseInfoCol">
-                          <div className="exTitleRow">
-                            <b>{n}</b>
-                            {pr && pr.maxWeight > 0 && (
-                              <span className="prBadge" title={`Kişisel Rekor: ${pr.maxWeight} kg`}>
-                                <Award size={11} /> PR: {pr.maxWeight}kg
-                              </span>
-                            )}
-                          </div>
-                          <small className="exerciseSubDesc">
-                            {muscle} · {media.equipmentTr} · Hedef {reps}
+                        <div className="dz-exInfo">
+                          <b>{n}</b>
+                          <small>
+                            {muscle} · {media.equipmentTr} · hedef {reps}
                           </small>
-                        </div>
-
-                        <div className="fx-exCardRightCluster">
-                          <div className="fx-exActionGroup">
-                            <button
-                              type="button"
-                              className={`fx-exPresetPill ${isEditing ? 'is-open' : ''}`}
-                              onClick={() => {
-                                sounds.tap();
-                                setEditingKey(isEditing ? null : key);
-                              }}
-                              title="Ağırlık, tekrar veya seti hızlıca ayarla"
-                            >
-                              <SlidersHorizontal size={11} />
-                              <span>
-                                {currentVal.sets}×{currentVal.reps} {repUnit === 'sn' ? 'sn' : ''} · {weightLabel}
-                              </span>
-                            </button>
-
-                            <button
-                              type="button"
-                              className={`guideButton ${guide === key ? 'is-open' : ''}`}
-                              onClick={() => setGuide(guide === key ? null : key)}
-                            >
-                              <HelpCircle size={12} /> Rehber {guide === key ? '−' : '+'}
-                            </button>
-
-                            <button
-                              type="button"
-                              className={`fx-exCheckPill ${isChecked ? 'checked' : ''}`}
-                              onClick={() => toggleMoveChecked(key)}
-                              aria-pressed={isChecked}
-                              title={isChecked ? 'İşareti kaldır' : 'Ortalama değerle tamamlandı işaretle'}
-                            >
-                              <Check size={13} />
-                              <span>{isChecked ? 'Yapıldı' : 'Yaptım'}</span>
-                            </button>
-                          </div>
+                          {pr && pr.maxWeight > 0 && (
+                            <span className="dz-exPr">
+                              <Award size={12} aria-hidden="true" /> Rekor {pr.maxWeight} kg
+                            </span>
+                          )}
                         </div>
                       </div>
 
-                      {/* Optional Compact Stepper Adjuster (Hidden until user taps metric chip) */}
+                      <div className="dz-exActions">
+                        <button
+                          type="button"
+                          className="dz-exBtn"
+                          aria-expanded={isEditing}
+                          onClick={() => {
+                            sounds.tap();
+                            setEditingKey(isEditing ? null : key);
+                          }}
+                        >
+                          <SlidersHorizontal size={14} aria-hidden="true" />
+                          <span className="dz-num">
+                            {currentVal.sets}×{currentVal.reps}
+                            {repUnit} · {weightLabel}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          className="dz-exBtn"
+                          aria-expanded={isGuide}
+                          onClick={() => setGuide(isGuide ? null : key)}
+                        >
+                          <HelpCircle size={14} aria-hidden="true" /> Form
+                        </button>
+                        <button
+                          type="button"
+                          className="dz-exBtn dz-exCheck"
+                          aria-pressed={isChecked}
+                          onClick={() => toggleMoveChecked(key)}
+                        >
+                          <Check size={15} aria-hidden="true" /> {isChecked ? 'Yapıldı' : 'Yaptım'}
+                        </button>
+                      </div>
+
                       {isEditing && (
-                        <div className="fx-exStepperDrawer">
-                          <div className="fx-stepperControl">
-                            <small>Ağırlık</small>
-                            <div className="fx-stepperBtns">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateExerciseMetric(key, 'kg', Number(currentVal.kg) - 2.5, defaults)
-                                }
-                                aria-label="Ağırlığı azalt"
-                              >
-                                <Minus size={12} />
-                              </button>
-                              <input
-                                type="number"
-                                min="0"
-                                step="0.5"
-                                value={currentVal.kg}
-                                onChange={(e) =>
-                                  updateExerciseMetric(key, 'kg', e.target.value, defaults)
-                                }
-                                aria-label={`${n} kg`}
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateExerciseMetric(key, 'kg', Number(currentVal.kg) + 2.5, defaults)
-                                }
-                                aria-label="Ağırlığı artır"
-                              >
-                                <Plus size={12} />
-                              </button>
+                        <div className="dz-stepper">
+                          {steppers.map(([field, label, step, attrs]) => (
+                            <div key={field} className="dz-stepperField">
+                              <small>{label}</small>
+                              <div className="dz-stepperCtrl">
+                                <button
+                                  type="button"
+                                  onClick={() => updateExerciseMetric(key, field, Number(currentVal[field]) - step, defaults)}
+                                  aria-label={`${label} azalt`}
+                                >
+                                  <Minus size={14} aria-hidden="true" />
+                                </button>
+                                <input
+                                  type="number"
+                                  {...attrs}
+                                  value={currentVal[field]}
+                                  onChange={(e) => updateExerciseMetric(key, field, e.target.value, defaults)}
+                                  aria-label={`${n} ${label}`}
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => updateExerciseMetric(key, field, Number(currentVal[field]) + step, defaults)}
+                                  aria-label={`${label} artır`}
+                                >
+                                  <Plus size={14} aria-hidden="true" />
+                                </button>
+                              </div>
                             </div>
-                          </div>
-
-                          <div className="fx-stepperControl">
-                            <small>{defaults.isTimeBased ? 'Süre (sn)' : 'Tekrar'}</small>
-                            <div className="fx-stepperBtns">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateExerciseMetric(
-                                    key,
-                                    'reps',
-                                    Number(currentVal.reps) - (defaults.isTimeBased ? 5 : 1),
-                                    defaults
-                                  )
-                                }
-                                aria-label="Tekrarı azalt"
-                              >
-                                <Minus size={12} />
-                              </button>
-                              <input
-                                type="number"
-                                min="1"
-                                max="120"
-                                value={currentVal.reps}
-                                onChange={(e) =>
-                                  updateExerciseMetric(key, 'reps', e.target.value, defaults)
-                                }
-                                aria-label={`${n} tekrar`}
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateExerciseMetric(
-                                    key,
-                                    'reps',
-                                    Number(currentVal.reps) + (defaults.isTimeBased ? 5 : 1),
-                                    defaults
-                                  )
-                                }
-                                aria-label="Tekrarı artır"
-                              >
-                                <Plus size={12} />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="fx-stepperControl">
-                            <small>Set</small>
-                            <div className="fx-stepperBtns">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateExerciseMetric(key, 'sets', Number(currentVal.sets) - 1, defaults)
-                                }
-                                aria-label="Seti azalt"
-                              >
-                                <Minus size={12} />
-                              </button>
-                              <input
-                                type="number"
-                                min="1"
-                                max="10"
-                                value={currentVal.sets}
-                                onChange={(e) =>
-                                  updateExerciseMetric(key, 'sets', e.target.value, defaults)
-                                }
-                                aria-label={`${n} set`}
-                              />
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  updateExerciseMetric(key, 'sets', Number(currentVal.sets) + 1, defaults)
-                                }
-                                aria-label="Seti artır"
-                              >
-                                <Plus size={12} />
-                              </button>
-                            </div>
-                          </div>
-
-                          <div className="fx-quickWeightChips">
+                          ))}
+                          <div className="dz-pills">
                             {[0, 5, 10, 15, 20].map((w) => (
                               <button
                                 key={w}
                                 type="button"
-                                className={`fx-quickWeightChip ${Number(currentVal.kg) === w ? 'active' : ''}`}
+                                className={`dz-pill ${Number(currentVal.kg) === w ? 'is-active' : ''}`}
+                                aria-pressed={Number(currentVal.kg) === w}
                                 onClick={() => updateExerciseMetric(key, 'kg', w, defaults)}
                               >
-                                {w === 0 ? 'Vücut Ağ.' : `${w} kg`}
+                                {w === 0 ? 'Vücut ağ.' : `${w} kg`}
                               </button>
                             ))}
                           </div>
                         </div>
                       )}
 
-                      {/* Technique Guide Box */}
-                      {guide === key && (
-                        <div className="guideBox">
+                      {isGuide && (
+                        <div className="dz-guide">
                           <ExerciseVisual name={n} />
-                          <div>
-                            <b>Doğru Uygulama:</b>
+                          <div className="dz-guideText">
+                            <b>Doğru uygulama</b>
                             <p>{tip}</p>
                             {mistakes && (
-                              <p className="mistakesText">
-                                <b>Yaygın Hatalar:</b> {mistakes}
-                              </p>
+                              <>
+                                <b>Yaygın hatalar</b>
+                                <p>{mistakes}</p>
+                              </>
                             )}
-                            <small className="mutedText">
-                              2–3 tekrar rezervde bırak; hareketi yavaş ve kontrollü uygula.
-                            </small>
+                            <small>2–3 tekrar rezervde bırak; hareketi yavaş ve kontrollü uygula.</small>
                           </div>
                         </div>
                       )}
 
-                      {/* Progressive Overload Suggestion */}
                       {advice && advice.shouldIncrease && (
-                        <div className="overloadMiniTip">
-                          <TrendingUp size={13} />
-                          <span>{advice.reason}</span>
-                        </div>
+                        <p className="dz-exTip">
+                          <TrendingUp size={14} aria-hidden="true" /> {advice.reason}
+                        </p>
                       )}
-
                       {prevSet && (
-                        <small className="smallHelp">
-                          Son kayıt: {prevSet.kg > 0 ? `${prevSet.kg} kg` : 'Vücut Ağırlığı'} × {prevSet.reps}{' '}
-                          ({prevSet.sets} set)
+                        <small className="dz-exLast">
+                          Son kayıt: {prevSet.kg > 0 ? `${prevSet.kg} kg` : 'vücut ağırlığı'} × {prevSet.reps} ({prevSet.sets} set)
                         </small>
                       )}
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ol>
 
-              {/* One-Tap Save With Smart Averages */}
-              <div className="fx-daySaveFooter">
-                <div className="fx-daySaveMeta">
+              <footer className="dz-planFooter">
+                <p>
                   <b>
                     {checkedCount > 0
-                      ? `${checkedCount} / ${totalMoves} hareket işaretlendi`
-                      : `Ortalama program ayarları hazır (${totalMoves} hareket)`}
+                      ? `${checkedCount}/${totalMoves} hareket işaretlendi`
+                      : `${totalMoves} hareket, önerilen değerlerle hazır`}
                   </b>
                   <small>
                     {checkedCount > 0
-                      ? 'İşaretlediğin hareketler kendi/ortalama değerleriyle kaydedilecek.'
-                      : 'Tek tek doldurmana gerek yok; tek tıkla bu günü ortalama setlerle kaydet.'}
+                      ? 'Yalnızca işaretlediklerin kaydedilir.'
+                      : 'Canlı antrenman yapmadıysan günü tek dokunuşla kaydedebilirsin.'}
                   </small>
-                  {savedPlanBanner === plan.name && (
-                    <span className="fx-inlineSavedMsg">✓ {plan.name} kaydedildi!</span>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  className="secondary fx-quickSaveDayBtn"
-                  onClick={() => {
-                    sounds.tap();
-                    const sets = {};
-                    const itemsToSave =
-                      checkedCount > 0
-                        ? resolvedMoves.filter((m) => m.isChecked)
-                        : resolvedMoves;
-
-                    itemsToSave.forEach((m) => {
-                      sets[m.n] = {
-                        kg: Number(m.currentVal.kg) || 0,
-                        reps: Number(m.currentVal.reps) || 10,
-                        sets: Number(m.currentVal.sets) || 3
-                      };
-                    });
-
-                    onAddWorkout({
-                      name: plan.name,
-                      note: workoutNote,
-                      sets
-                    });
-                    setWorkoutNote('');
-                    setCheckedMoves({});
-                    setEditingKey(null);
-                    setSavedPlanBanner(plan.name);
-                    setTimeout(() => setSavedPlanBanner(''), 3500);
-                  }}
-                >
-                  <Check size={15} />
-                  {checkedCount > 0
-                    ? `Seçili ${checkedCount} Hareketi Kaydet`
-                    : 'Ortalama Değerlerle Günü Kaydet'}
+                </p>
+                {savedPlanBanner === plan.name && (
+                  <p className="dz-savedMsg" role="status">
+                    <Check size={15} aria-hidden="true" /> Kaydedildi
+                  </p>
+                )}
+                <button type="button" className="fx-btn fx-btn--ghost fx-btn--block" onClick={saveDay}>
+                  <Check size={16} aria-hidden="true" />
+                  {checkedCount > 0 ? `Seçili ${checkedCount} hareketi kaydet` : 'Günü kaydet'}
                 </button>
-              </div>
-            </Panel>
+              </footer>
+            </section>
           );
         })}
       </div>
 
-      {/* Workout History */}
-      <Panel title="Son Tamamlanan Antrenmanlar">
-        <div className="history">
-          {entries.workout.length ? (
-            entries.workout.slice(0, 25).map((e) => (
-              <div key={e.id} className="historyRow">
+      <section className="dz-card">
+        <div className="dz-sectionHead">
+          <h3>Son antrenmanlar</h3>
+        </div>
+        {entries.workout.length ? (
+          <ul className="dz-history">
+            {entries.workout.slice(0, 25).map((e) => (
+              <li key={e.id}>
                 <span>
-                  <b>
-                    {e.day} · {e.payload?.name}
-                  </b>
+                  <b>{e.payload?.name}</b>
                   <small>
-                    {Object.keys(e.payload?.sets || {}).length} hareket kaydedildi
-                    {e.payload?.durationSeconds
-                      ? ` · ${Math.floor(e.payload.durationSeconds / 60)} dk sürdü`
-                      : ''}
-                    {e.payload?.totalVolume
-                      ? ` · ${e.payload.totalVolume.toLocaleString('tr-TR')} kg hacim`
-                      : ''}
+                    {e.day} · {Object.keys(e.payload?.sets || {}).length} hareket
+                    {e.payload?.durationSeconds ? ` · ${Math.floor(e.payload.durationSeconds / 60)} dk` : ''}
+                    {e.payload?.totalVolume ? ` · ${e.payload.totalVolume.toLocaleString('tr-TR')} kg hacim` : ''}
                     {e.payload?.note ? ` · ${e.payload.note}` : ''}
                   </small>
                 </span>
-                <button
-                  type="button"
-                  className="danger"
-                  onClick={() => onRemoveWorkout(e.id)}
-                  title="Kaydı sil"
-                >
-                  <Trash2 size={16} />
+                <button type="button" className="dz-iconBtn" onClick={() => onRemoveWorkout(e.id)} aria-label="Kaydı sil">
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
-              </div>
-            ))
-          ) : (
-            <EmptyState
-              icon={Dumbbell}
-              title="Henüz antrenman kaydı yok"
-              description="Yukarıdaki programlardan birini seçip canlı antrenman başlat veya setlerini gir."
-            />
-          )}
-        </div>
-      </Panel>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            icon={Dumbbell}
+            title="Henüz antrenman kaydı yok"
+            description="Bir program seçip canlı antrenman başlat ya da günü kaydet."
+          />
+        )}
+      </section>
     </div>
   );
 }

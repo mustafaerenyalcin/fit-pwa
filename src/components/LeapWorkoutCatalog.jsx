@@ -329,16 +329,11 @@ export const PROGRAMS = [
   }
 ];
 
-function LightningRating({ level }) {
+function LevelMeter({ level, label }) {
   return (
-    <span className="fx-leapBolts" aria-label={`Level ${level}`}>
+    <span className="dz-level" aria-label={label}>
       {[1, 2, 3].map((n) => (
-        <Zap
-          key={n}
-          size={13}
-          fill={n <= level ? '#fff' : 'transparent'}
-          color={n <= level ? '#fff' : 'rgba(255,255,255,0.4)'}
-        />
+        <span key={n} className={n <= level ? 'is-on' : ''} />
       ))}
     </span>
   );
@@ -374,105 +369,66 @@ export default function LeapWorkoutCatalog({ entries = {}, onStartWorkout, strea
     ['legs', copy.secLegs],
     ['back', copy.secBack]
   ];
-
-  const weeklyPct = Math.min(1, Math.max(0, activeThisWeek / 7));
-  const ringR = 17;
-  const ringC = 2 * Math.PI * ringR;
-  const ringOffset = ringC * (1 - weeklyPct);
+  const levelNames = { 1: copy.filterBeg, 2: copy.filterInt, 3: copy.filterAdv };
 
   return (
-    <div className="fx-leapCatalog">
-      {/* 1. HAFTALIK HEDEF 7 GÜN ŞERİDİ (EV EGZERSİZLERİ İMZA KARTI) */}
-      <section className="fx-leapWeeklyCard">
-        <div className="fx-leapWeeklyTop">
-          <div className="fx-leapWeeklyCountRow">
-            <div className="fx-leapRingWrap" aria-hidden="true">
-              <svg width="44" height="44" viewBox="0 0 44 44">
-                <circle className="fx-leapRingTrack" cx="22" cy="22" r={ringR} strokeWidth="4" fill="none" />
-                <circle
-                  className="fx-leapRingFill"
-                  cx="22"
-                  cy="22"
-                  r={ringR}
-                  strokeWidth="4"
-                  fill="none"
-                  strokeDasharray={ringC}
-                  strokeDashoffset={ringOffset}
-                  strokeLinecap="round"
-                  transform="rotate(-90 22 22)"
-                />
-              </svg>
-              <span className="fx-leapRingCenter">{activeThisWeek}</span>
+    <div className="dz-catalog">
+      <section className="dz-card dz-weekly">
+        <div className="dz-weeklyTop">
+          <div>
+            <span className="dz-eyebrow">{copy.weeklyGoal}</span>
+            <p className="dz-weeklyCount">
+              <b className="dz-num">{activeThisWeek}</b>/7
+            </p>
+          </div>
+          <dl className="dz-weeklyStats">
+            <div>
+              <dt>{copy.workouts}</dt>
+              <dd className="dz-num">{totalWorkouts}</dd>
             </div>
             <div>
-              <span className="fx-leapEyebrow">{copy.weeklyGoal}</span>
-              <h3 className="fx-leapWeeklyCount">
-                {activeThisWeek} <span>/ 7</span>
-              </h3>
+              <dt>{copy.minutes}</dt>
+              <dd className="dz-num">{totalMinutes}</dd>
             </div>
-          </div>
-          <div className="fx-leapStatsRow">
-            <div className="fx-leapStatCell">
-              <b>{totalWorkouts}</b>
-              <small>{copy.workouts}</small>
+            <div>
+              <dt>{t('header.dayShort')}</dt>
+              <dd className="dz-num">{streak.current || 0}</dd>
             </div>
-            <div className="fx-leapStatCell">
-              <b>{totalMinutes}</b>
-              <small>{copy.minutes}</small>
-            </div>
-            <div className="fx-leapStatCell">
-              <b>{streak.current || 0}</b>
-              <small>{t('header.dayShort')}</small>
-            </div>
-          </div>
+          </dl>
         </div>
-
-        <div className="fx-leapWeekDays">
+        <ol className="dz-weekDots" aria-label={copy.weeklyGoal}>
           {last7.map((d) => (
-            <div
-              key={d.day}
-              className={`fx-leapDayPill ${d.active ? 'done' : ''} ${d.isToday ? 'today' : ''}`}
-            >
-              <span className="fx-leapDayLabel">{d.label}</span>
-              <div className="fx-leapDayCircle">
-                {d.active ? <Check size={13} strokeWidth={3} /> : d.day.slice(-2)}
-              </div>
-            </div>
+            <li key={d.day} className={`${d.active ? 'is-active' : ''} ${d.isToday ? 'is-today' : ''}`}>
+              <small>{d.label}</small>
+              <span>{d.active ? <Check size={14} strokeWidth={3} aria-label="aktif" /> : d.day.slice(-2)}</span>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
 
-      {/* 2. 28 GÜNLÜK MEYDAN OKUMA HERO BANNERI */}
-      <section
-        className="fx-leapChallengeBanner"
-        onClick={() => startProgram(PROGRAMS[2], copy.challengeTitle)}
-        role="button"
-        tabIndex={0}
-      >
-        <div className="fx-leapChallengeBody">
-          <span className="fx-leapChallengeBadge">
-            <Trophy size={12} /> {copy.challengeTag}
-          </span>
-          <h2>{copy.challengeTitle}</h2>
-          <p>{copy.challengeSub}</p>
-          <span className="fx-leapChallengeBtn">
-            <Play size={14} fill="currentColor" /> {copy.startNow}
-          </span>
-        </div>
+      <section className="dz-card dz-challenge">
+        <span className="dz-chip dz-chip--accent">
+          <Trophy size={13} aria-hidden="true" /> {copy.challengeTag}
+        </span>
+        <h3>{copy.challengeTitle}</h3>
+        <p>{copy.challengeSub}</p>
+        <button type="button" className="fx-btn fx-btn--primary" onClick={() => startProgram(PROGRAMS[2], copy.challengeTitle)}>
+          <Play size={16} fill="currentColor" aria-hidden="true" /> {copy.startNow}
+        </button>
       </section>
 
-      {/* 3. SEVİYE FİLTRE ÇUBUĞU */}
-      <div className="fx-leapFilterRow">
+      <div className="dz-pills" role="group" aria-label="Seviye">
         {[
           ['all', copy.filterAll],
-          [1, `${copy.filterBeg}`],
-          [2, `${copy.filterInt}`],
-          [3, `${copy.filterAdv}`]
+          [1, copy.filterBeg],
+          [2, copy.filterInt],
+          [3, copy.filterAdv]
         ].map(([val, label]) => (
           <button
             key={String(val)}
             type="button"
-            className={`fx-leapFilterChip ${levelFilter === val ? 'active' : ''}`}
+            className={`dz-pill ${levelFilter === val ? 'is-active' : ''}`}
+            aria-pressed={levelFilter === val}
             onClick={() => {
               sounds.tap();
               setLevelFilter(val);
@@ -483,57 +439,39 @@ export default function LeapWorkoutCatalog({ entries = {}, onStartWorkout, strea
         ))}
       </div>
 
-      {/* 4. KAS GRUBU BÖLÜMLERİ (KARIN, GÖĞÜS, KOL, BACAK, SIRT & OMUZ) */}
       {sections.map(([secId, secTitle]) => {
-        const items = PROGRAMS.filter(
-          (p) => p.section === secId && (levelFilter === 'all' || p.level === levelFilter)
-        );
+        const items = PROGRAMS.filter((p) => p.section === secId && (levelFilter === 'all' || p.level === levelFilter));
         if (!items.length) return null;
-
         return (
-          <div key={secId} className="fx-leapSection">
-            <div className="fx-leapSectionHead">
+          <section key={secId} className="dz-progSection">
+            <div className="dz-sectionHead">
               <h3>{secTitle}</h3>
-              <span>{items.length}</span>
+              <small>{items.length}</small>
             </div>
-
-            <div className="fx-leapCardsStack">
+            <ul className="dz-progList">
               {items.map((prog) => {
                 const c = copy.cards[prog.id];
                 return (
-                  <button
-                    key={prog.id}
-                    type="button"
-                    className="fx-leapProgramCard"
-                    onClick={() => startProgram(prog, c.title)}
-                    style={{
-                      backgroundImage: `${prog.gradient}, url('${prog.image}')`
-                    }}
-                  >
-                    <div className="fx-leapCardOverlay" />
-                    <div className="fx-leapCardContent">
-                      <div className="fx-leapCardTop">
-                        <LightningRating level={prog.level} />
-                        <span className="fx-leapCardMetaPill">
-                          <Clock size={11} /> {prog.mins} {copy.mins} · {prog.moves.length} {copy.moves}
+                  <li key={prog.id}>
+                    <button type="button" className="dz-prog" onClick={() => startProgram(prog, c.title)}>
+                      <img src={prog.image} alt="" loading="lazy" />
+                      <span className="dz-progText">
+                        <b>{c.title}</b>
+                        <small>{c.sub}</small>
+                        <span className="dz-progMeta">
+                          <LevelMeter level={prog.level} label={levelNames[prog.level]} />
+                          <span>
+                            <Clock size={12} aria-hidden="true" /> {prog.mins} {copy.mins} · {prog.moves.length} {copy.moves}
+                          </span>
                         </span>
-                      </div>
-
-                      <div className="fx-leapCardBottom">
-                        <div>
-                          <h4>{c.title}</h4>
-                          <p>{c.sub}</p>
-                        </div>
-                        <span className="fx-leapGoCircle">
-                          <ChevronRight size={18} />
-                        </span>
-                      </div>
-                    </div>
-                  </button>
+                      </span>
+                      <ChevronRight size={18} aria-hidden="true" className="dz-progGo" />
+                    </button>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
         );
       })}
     </div>

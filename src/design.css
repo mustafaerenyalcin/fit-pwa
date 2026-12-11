@@ -41,6 +41,8 @@
   --dz-s5: 24px;
   --dz-s6: 32px;
   --dz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* Hareket çizimleri beyaz; zemini iki temada da koyu kalır */
+  --dz-media-bg: #14171c;
 }
 
 :root[data-theme='light'] {
@@ -228,7 +230,8 @@ html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-chip.active, .fx-chip[aria-
 }
 
 /* Form alanları */
-html body :is(.fx-modernAppShell, .fx-modal) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select) {
+/* dz-* bileşenlerindeki alanlar kendi stilini taşır; bu geçiş kuralı onlara dokunmaz */
+html body :is(.fx-modernAppShell, .fx-modal) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select):not(.dz-input, .dz-stepperCtrl input, .dz-inlineForm input) {
   background: var(--dz-bg) !important;
   border: 1px solid var(--dz-line-strong) !important;
   color: var(--dz-text) !important;
@@ -397,3 +400,167 @@ html body .fx-modernAppShell .metricIcon {
     grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
   }
 }
+
+/* --- Ortak parçalar --------------------------------------------------- */
+.dz-cardHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+  margin-bottom: var(--dz-s4);
+}
+.dz-cardHead .dz-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dz-s2);
+}
+.dz-sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+  margin-bottom: var(--dz-s3);
+}
+.dz-sectionHead h3 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--dz-text);
+}
+.dz-sectionHead small {
+  display: flex;
+  align-items: center;
+  gap: var(--dz-s1);
+  color: var(--dz-text-3);
+  font-size: 13px;
+}
+.dz-chips,
+.dz-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dz-s2);
+}
+.dz-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dz-s1);
+  min-height: 28px;
+  padding: 0 var(--dz-s3);
+  border-radius: 999px;
+  background: var(--dz-surface-2);
+  color: var(--dz-text-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.dz-chip--accent {
+  background: var(--dz-accent-soft);
+  color: var(--dz-accent);
+}
+.dz-chip--up {
+  background: var(--dz-up-soft);
+  color: var(--dz-up);
+}
+.dz-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dz-s1);
+  min-height: 44px;
+  padding: 0 var(--dz-s4);
+  border: 1px solid var(--dz-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--dz-text);
+  font: 600 14px var(--dz-font);
+  cursor: pointer;
+  transition: border-color 160ms var(--dz-ease), background-color 160ms var(--dz-ease);
+}
+.dz-pill:hover {
+  border-color: var(--dz-line-strong);
+}
+.dz-pill.is-active {
+  background: var(--dz-text);
+  border-color: var(--dz-text);
+  color: var(--dz-bg);
+}
+.dz-linkBtn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dz-s1);
+  min-height: 44px;
+  padding: 0 var(--dz-s2);
+  margin: 0 calc(var(--dz-s2) * -1);
+  border: 0;
+  background: none;
+  color: var(--dz-accent);
+  font: 600 14px var(--dz-font);
+  cursor: pointer;
+}
+.dz-iconBtn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: var(--dz-r-sm);
+  background: none;
+  color: var(--dz-text-3);
+  cursor: pointer;
+}
+.dz-iconBtn:hover {
+  color: var(--dz-accent);
+}
+.dz-bar {
+  display: block;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--dz-surface-2);
+  overflow: hidden;
+}
+.dz-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--dz-accent);
+  transition: width 400ms var(--dz-ease);
+}
+.dz-bar--up > span {
+  background: var(--dz-up);
+}
+.dz-bar--thin {
+  height: 4px;
+}
+.dz-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--dz-s4);
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-r);
+  background: var(--dz-surface-2);
+  color: var(--dz-text);
+  font: 400 16px var(--dz-font);
+}
+.dz-input:focus {
+  outline: 2px solid var(--dz-accent);
+  outline-offset: 1px;
+}
+.dz-rowLink {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+  width: 100%;
+  min-height: 52px;
+  padding: 0 var(--dz-s4);
+  border: 1px dashed var(--dz-line-strong);
+  border-radius: var(--dz-r);
+  background: none;
+  color: var(--dz-text-2);
+  font: 600 14px var(--dz-font);
+  text-align: left;
+  cursor: pointer;
+}
+.dz-num {
+  font-variant-numeric: tabular-nums;
+}
+

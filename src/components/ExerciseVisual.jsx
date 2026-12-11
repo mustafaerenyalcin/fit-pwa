@@ -45,118 +45,72 @@ export default function ExerciseVisual({ name = '', size = 'compact', muscle = '
 
   const primaryMuscleLabel = muscle || media.primaryMuscleTr || 'Tüm Vücut';
 
+  const phases = [
+    [1, 'Başlangıç', media.step1, media.frame1],
+    [2, 'Orta faz', media.step2, media.frame2],
+    [3, 'Zirve', media.step3, media.frame3]
+  ];
   return (
-    <div className={`fx-animStage fx-animStage--${size}`}>
-      <div className="fx-animStageBadgeRow">
-        <span className={`fx-animLiveDot ${isPlaying ? '' : 'paused'}`} aria-hidden="true" />
-        <span>{isPlaying ? '3-FAZ VEKTÖR REHBERİ' : `FAZ ${activeFrame} / 3`}</span>
-        <div className="fx-animMetaTags">
-          {media.equipmentTr && (
-            <span className="fx-animEquipTag">{media.equipmentTr}</span>
-          )}
-          <span className="fx-animMuscleTag">{primaryMuscleLabel}</span>
-        </div>
+    <div className={`dz-exVisual ${isCompact ? 'is-compact' : ''}`}>
+      <div className="dz-exVisualMeta">
+        <span className="dz-chip">{isPlaying ? 'Oynatılıyor' : `Faz ${activeFrame}/3`}</span>
+        {media.equipmentTr && <span className="dz-chip">{media.equipmentTr}</span>}
+        <span className="dz-chip">{primaryMuscleLabel}</span>
       </div>
-
-      <div className={`fx-photoPlayer ${isCompact ? 'is-compact' : 'is-stage'}`}>
-        <div className="fx-studioFloor" aria-hidden="true" />
-
-        <img
-          src={media.frame1}
-          alt={`${media.label || name} - Başlangıç pozisyonu`}
-          className={`fx-photoFrame ${activeFrame === 1 ? 'visible' : ''}`}
-          loading="eager"
-          decoding="async"
-        />
-        <img
-          src={media.frame2}
-          alt={`${media.label || name} - Orta hareket fazı`}
-          className={`fx-photoFrame ${activeFrame === 2 ? 'visible' : ''}`}
-          loading="eager"
-          decoding="async"
-        />
-        <img
-          src={media.frame3}
-          alt={`${media.label || name} - Zirve sıkıştırma`}
-          className={`fx-photoFrame ${activeFrame === 3 ? 'visible' : ''}`}
-          loading="eager"
-          decoding="async"
-        />
-
-        <div className="fx-photoControlsRow">
-          <div className="fx-frameSwitchGroup" role="group" aria-label="Hareket fazı seçimi">
-            <button
-              type="button"
-              className={`fx-frameBtn ${activeFrame === 1 ? 'active' : ''}`}
-              onClick={() => selectFrame(1)}
-            >
-              {isCompact ? '1' : '1. Başlangıç'}
-            </button>
-            <button
-              type="button"
-              className={`fx-frameBtn ${activeFrame === 2 ? 'active' : ''}`}
-              onClick={() => selectFrame(2)}
-            >
-              {isCompact ? '2' : '2. Orta'}
-            </button>
-            <button
-              type="button"
-              className={`fx-frameBtn ${activeFrame === 3 ? 'active' : ''}`}
-              onClick={() => selectFrame(3)}
-            >
-              {isCompact ? '3' : '3. Zirve'}
-            </button>
+      <div className="dz-exStage">
+        {phases.map(([n, label, , src]) => (
+          <img
+            key={n}
+            src={src}
+            alt={`${media.label || name} – ${label}`}
+            className={activeFrame === n ? 'is-visible' : ''}
+            loading="eager"
+            decoding="async"
+          />
+        ))}
+        <div className="dz-exStageCtrl">
+          <div className="dz-exFrames" role="group" aria-label="Hareket fazı">
+            {phases.map(([n, label]) => (
+              <button
+                key={n}
+                type="button"
+                aria-pressed={activeFrame === n}
+                aria-label={`${n}. faz: ${label}`}
+                onClick={() => selectFrame(n)}
+              >
+                {n}
+              </button>
+            ))}
           </div>
-
           <button
             type="button"
-            className="fx-playPauseBtn"
+            className="dz-exPlay"
             onClick={togglePlay}
             aria-label={isPlaying ? 'Animasyonu duraklat' : 'Animasyonu oynat'}
           >
-            {isPlaying ? <Pause size={12} /> : <Play size={12} />}
-            <span>{isPlaying ? 'Duraklat' : 'Oynat'}</span>
+            {isPlaying ? <Pause size={14} aria-hidden="true" /> : <Play size={14} aria-hidden="true" />}
           </button>
         </div>
       </div>
-
-      <div className="fx-animPoseSub">
-        <strong>{media.label || name}</strong>
-        {media.secondaryMusclesTr ? (
-          <span className="fx-animSecondaryLabel"> · Destek: {media.secondaryMusclesTr}</span>
-        ) : null}
-      </div>
-
-      <div className={`fx-animStepGuide ${isCompact ? 'is-compact-guide' : ''}`}>
-        <button
-          type="button"
-          className={`fx-animStepPill ${activeFrame === 1 ? 'active-step' : ''}`}
-          onClick={() => selectFrame(1)}
-        >
-          <strong>1. Başlangıç</strong>
-          <span>{media.step1}</span>
-        </button>
-        <button
-          type="button"
-          className={`fx-animStepPill ${activeFrame === 2 ? 'active-step' : ''}`}
-          onClick={() => selectFrame(2)}
-        >
-          <strong>2. Orta Faz</strong>
-          <span>{media.step2}</span>
-        </button>
-        <button
-          type="button"
-          className={`fx-animStepPill ${activeFrame === 3 ? 'active-step' : ''}`}
-          onClick={() => selectFrame(3)}
-        >
-          <strong>3. Zirve / Sıkma</strong>
-          <span>{media.step3}</span>
-        </button>
-      </div>
-
-      {tip && (
-        <p className="fx-animStageTip">{tip}</p>
+      <p className="dz-exVisualName">
+        <b>{media.label || name}</b>
+        {media.secondaryMusclesTr ? ` · Destek: ${media.secondaryMusclesTr}` : ''}
+      </p>
+      {!isCompact && (
+        <ol className="dz-exPhases">
+          {phases.map(([n, label, text]) => (
+            <li key={n}>
+              <button type="button" aria-pressed={activeFrame === n} onClick={() => selectFrame(n)}>
+                <b>
+                  {n}. {label}
+                </b>
+                <span>{text}</span>
+              </button>
+            </li>
+          ))}
+        </ol>
       )}
+      {tip && <p className="dz-exVisualTip">{tip}</p>}
     </div>
   );
 }

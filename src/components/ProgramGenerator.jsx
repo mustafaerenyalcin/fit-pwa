@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
 import { Sparkles, Loader2 } from 'lucide-react';
-import { Card } from './ui.jsx';
 import { generateProgram } from '../lib/programGenerator.js';
 
 export default function ProgramGenerator({ profile, program, onDone }) {
@@ -24,32 +23,32 @@ export default function ProgramGenerator({ profile, program, onDone }) {
   const trainingDays = program?.days?.filter((d) => !d.rest).length || 0;
 
   return (
-    <Card
-      tone="accent"
-      title={program ? program.name : 'Sana özel program oluştur'}
-      subtitle={
-        program
-          ? `${trainingDays} gün antrenman · ${program.summary || 'Ekipmanına ve hedefine göre hazırlandı'}`
-          : `${profile.trainingFrequency || 4} gün, ${profile.equipmentDumbbells || 'ekipmanın'} ve hedefine göre AI tarafından hazırlanır.`
-      }
-      action={
+    <section className="dz-card dz-generator">
+      <div className="dz-planHeader">
+        <div>
+          <h3>{program ? program.name : 'Sana özel program oluştur'}</h3>
+          <p>
+            {program
+              ? `${trainingDays} gün antrenman · ${program.summary || 'Ekipmanına ve hedefine göre hazırlandı'}`
+              : `${profile.trainingFrequency || 4} gün, ${profile.equipmentDumbbells || 'ekipmanın'} ve hedefine göre yapay zekâ hazırlar.`}
+          </p>
+        </div>
         <button type="button" className="fx-btn fx-btn--primary" onClick={run} disabled={busy}>
-          {busy ? <Loader2 size={16} className="fx-spin" /> : <Sparkles size={16} />}
-          {busy ? 'Hazırlanıyor…' : program ? 'Yeniden oluştur' : 'Oluştur'}
+          {busy ? <Loader2 size={16} className="fx-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+          {busy ? 'Hazırlanıyor…' : program ? 'Yenile' : 'Oluştur'}
         </button>
-      }
-    >
+      </div>
       {error && <div className="fx-alert fx-alert--error">{error}</div>}
       {program && (
-        <div className="fx-weekStrip">
+        <ol className="dz-genWeek">
           {program.days.map((d) => (
-            <div key={d.dayIndex} className={`fx-weekDay ${d.rest ? 'rest' : ''}`}>
+            <li key={d.dayIndex} className={d.rest ? 'is-rest' : ''}>
               <b>{['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'][d.dayIndex]}</b>
-              <small>{d.rest ? 'Dinlen' : (d.name || '').split('·').pop().trim().slice(0, 14)}</small>
-            </div>
+              <small>{d.rest ? 'Dinlen' : (d.name || '').split('·').pop().trim()}</small>
+            </li>
           ))}
-        </div>
+        </ol>
       )}
-    </Card>
+    </section>
   );
 }

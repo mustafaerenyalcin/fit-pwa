@@ -9,7 +9,6 @@ import {
   TrendingUp,
   Activity
 } from 'lucide-react';
-import Panel from '../components/Panel.jsx';
 import { getWorkoutForDay } from '../lib/workoutPlans.js';
 import { getWeekDates } from '../lib/calculations.js';
 import { calculateWorkoutVolume } from '../lib/exerciseStats.js';
@@ -38,98 +37,86 @@ export default function CalendarView({
   });
 
   return (
-    <div className="calendarView">
-      <div className="intro">
-        <h2>Haftalık Spor Takvimi ve Plan</h2>
-        <p>
-          Haftalık 5 günlük antrenman ritmini ve dinlenme günlerini takip et. Günlerin üzerine
-          dokunarak ilgili günün antrenmanına gidebilir ve performansını inceleyebilirsin.
-        </p>
-      </div>
+    <div className="dz-training">
+      <header className="dz-pageHead">
+        <h2>Haftalık takvim</h2>
+        <p>Bu haftanın antrenman ve dinlenme günleri. Bir güne dokunursan o günün antrenmanı açılır.</p>
+      </header>
 
-      {/* Week Grid */}
-      <div className="calendarGrid">
+      <ol className="dz-calGrid">
         {weekDates.map((item, idx) => {
           const isSelected = item.date === day;
           const dayWorkouts = entries.workout.filter((e) => e.day === item.date);
           const isDone = dayWorkouts.length > 0;
-
-          // Determine plan for that day (AI programı varsa o kullanılır)
           const plan = getWorkoutForDay(profile.training || 'home', idx);
-          const dayPlanName = plan?.name || (idx < 5 ? 'Antrenman' : 'Dinlenme');
           const dayFocus = plan?.focus || '';
-
+          const isRest = idx >= 5;
           return (
-            <button
-              key={item.date}
-              type="button"
-              className={`dayTile ${isSelected ? 'today' : ''} ${isDone ? 'doneTile' : ''}`}
-              onClick={() => {
-                setDay(item.date);
-                if (idx < 5) {
-                  onNavigateToTraining();
-                }
-              }}
-            >
-              <div className="dayTileHeader">
-                <small>{item.dayName}</small>
-                {isDone && <CheckCircle2 size={16} className="doneIcon" />}
-              </div>
-
-              <strong>{item.dayNumber}</strong>
-              <span className="dayFocusText">{dayFocus}</span>
-
-              <b className={isDone ? 'success' : ''}>
-                {isDone
-                  ? `${dayWorkouts.length} Antrenman Yapıldı`
-                  : idx < 5
-                  ? 'Planlandı'
-                  : 'Aktif Dinlenme'}
-              </b>
-            </button>
+            <li key={item.date}>
+              <button
+                type="button"
+                className={`dz-calDay ${isDone ? 'is-done' : ''} ${isRest ? 'is-rest' : ''}`}
+                aria-current={isSelected ? 'date' : undefined}
+                onClick={() => {
+                  setDay(item.date);
+                  if (!isRest) onNavigateToTraining();
+                }}
+              >
+                <span className="dz-calDayTop">
+                  <small>{item.dayName}</small>
+                  {isDone && <CheckCircle2 size={16} aria-hidden="true" />}
+                </span>
+                <strong className="dz-num">{item.dayNumber}</strong>
+                <span className="dz-calFocus">{isRest ? 'Dinlenme' : dayFocus}</span>
+                <b>{isDone ? `${dayWorkouts.length} antrenman yapıldı` : isRest ? 'Aktif dinlenme' : 'Planlandı'}</b>
+              </button>
+            </li>
           );
         })}
-      </div>
+      </ol>
 
-      {/* Weekly Performance Summary */}
-      <div className="twoCols">
-        <Panel title="Bu Haftanın Özeti" sub="Gerçek kayıtlarından hesaplanan performans">
-          <div className="statusRow">
-            <span>Tamamlanan Antrenman</span>
-            <b>{completedWorkouts} / 5 Gün</b>
+      <section className="dz-card">
+        <div className="dz-sectionHead">
+          <h3>Bu hafta</h3>
+        </div>
+        <dl className="dz-summary">
+          <div>
+            <dt>Tamamlanan antrenman</dt>
+            <dd className="dz-num">{completedWorkouts} / 5</dd>
           </div>
-          <div className="statusRow">
-            <span>Toplam Kaldırılan Hacim</span>
-            <b>{totalWeekVolume > 0 ? `${totalWeekVolume.toLocaleString('tr-TR')} kg` : '0 kg'}</b>
+          <div>
+            <dt>Toplam hacim</dt>
+            <dd className="dz-num">{totalWeekVolume > 0 ? `${totalWeekVolume.toLocaleString('tr-TR')} kg` : '0 kg'}</dd>
           </div>
-          <div className="statusRow">
-            <span>Dinlenme Günü Durumu</span>
-            <b>{completedWorkouts >= 5 ? 'Hedef Tamamlandı' : `${5 - completedWorkouts} seans planlandı`}</b>
+          <div>
+            <dt>Kalan seans</dt>
+            <dd className="dz-num">{completedWorkouts >= 5 ? 'Hedef tamam' : 5 - completedWorkouts}</dd>
           </div>
+        </dl>
+        <p className="dz-footnote">
+          Yorgunluk, stres ya da eklem ağrısı hissettiğinde dinlenme günlerini esnetebilirsin.
+        </p>
+      </section>
 
-          <p className="smallHelp">
-            Beş günlük program bilimsel hipertrofi için idealdir. Ancak yorgunluk, stres veya eklem
-            ağrısı hissettiğinde dinlenme günlerini esnetebilirsin.
-          </p>
-        </Panel>
-
-        <Panel title="Haftalık Dinlenme ve Toparlanma">
-          <div className="priority">
-            <div className="number">01</div>
-            <div>
-              <b>Hafta Sonu Aktif Dinlenme</b>
-              <span>Cumartesi hafif tempolu yürüyüş ve esneme kaslardaki kan akışını hızlandırır.</span>
-            </div>
-          </div>
-          <div className="priority">
-            <div className="number">02</div>
-            <div>
-              <b>Pazar Tam Dinlenme</b>
-              <span>Ağır fiziksel efordan kaçın, yeni haftanın protein ve öğünlerini planla.</span>
-            </div>
-          </div>
-        </Panel>
-      </div>
+      <section className="dz-card">
+        <div className="dz-sectionHead">
+          <h3>Dinlenme</h3>
+        </div>
+        <ul className="dz-history">
+          <li>
+            <span>
+              <b>Cumartesi: aktif dinlenme</b>
+              <small>Hafif tempolu yürüyüş ve esneme kan akışını hızlandırır.</small>
+            </span>
+          </li>
+          <li>
+            <span>
+              <b>Pazar: tam dinlenme</b>
+              <small>Ağır efordan kaçın, yeni haftanın öğünlerini planla.</small>
+            </span>
+          </li>
+        </ul>
+      </section>
     </div>
   );
 }

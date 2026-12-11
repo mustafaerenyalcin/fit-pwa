@@ -2,15 +2,14 @@
    Eski style.css, app.css, leap-unified-theme.css ve polish.css bu sırayla birleştirildi. */
 
 /* ===== style.css ===== */
-:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#ebf0f8;background:#0b1018;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.brand{display:flex;align-items:center;font-size:37px;font-weight:800;letter-spacing:-2px;gap:10px;padding-left:12px}main{width:100%;min-width:0;padding:36px clamp(24px,4vw,68px) 20px;max-width:1700px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:29px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:#a5ed65}.top h1{font-size:29px;letter-spacing:-1px;margin:6px 0 0}.hero{position:relative;overflow:hidden;min-height:242px;background:linear-gradient(115deg,#aef36e,#7bbb3e);border-radius:21px;padding:33px 37px;color:#142415;margin-bottom:21px}.hero .eyebrow{color:#334d1f}.hero h2{font-size:38px;line-height:1.05;letter-spacing:-1.5px;margin:13px 0}.hero h2 em{font-style:normal;color:#43652f}.hero p{max-width:550px;font-size:13px;line-height:1.7;margin:12px 0 19px}.primary,.secondary{border:0;border-radius:10px;padding:12px 17px;display:inline-flex;gap:9px;align-items:center;justify-content:center;font-weight:800;font-size:12px}.primary{background:#b1f174;color:#15260e}.primary:hover{background:#c4ff89}.lightButton{background:#162719;color:#dcffb8;position:relative;z-index:1}.secondary{background:#1c2c2d;color:#bcf38d;border:1px solid #395c40}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}.metrics.three{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{background:#141d28;border:1px solid #233141;border-radius:16px;padding:19px;min-height:147px}.metricIcon{color:#b4ee77;margin-bottom:13px}.metricLabel{color:#7f8fa4;font-weight:800;font-size:10px;letter-spacing:1px}.metric strong{display:block;font-size:27px;letter-spacing:-.7px;margin:7px 0 3px}.metric span{font-size:11px;color:#8b9aaa}.twoCols{display:grid;grid-template-columns:1fr 1fr;gap:19px;margin-bottom:20px}.panel{background:#141d28;border:1px solid #263445;border-radius:17px;padding:22px;min-width:0;margin-bottom:20px}.twoCols .panel,.trainingGrid .panel{margin-bottom:0}.panelHeading{display:flex;align-items:start;justify-content:space-between;margin-bottom:20px;gap:15px}.panel h3{margin:0;font-size:17px;letter-spacing:-.25px}.panelHeading p{color:#8292a5;font-size:12px;margin:6px 0 0}.statusRow{display:flex;justify-content:space-between;gap:10px;font-size:12px;margin:15px 0}.statusRow span,.muted{color:#8b9bad}.bar{height:8px;background:#253243;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:#aef16b;border-radius:20px}.priority{display:flex;align-items:center;gap:15px;padding:11px 0;border-bottom:1px solid #263240}.priority:last-child{border-bottom:0}.number{height:36px;width:36px;border-radius:10px;background:#243a30;color:#b5eb7b;display:grid;place-items:center;font-weight:800;font-size:12px;flex-shrink:0}.priority b,.priority span{display:block}.priority b{font-size:12px}.priority span{color:#8494a7;margin-top:5px;font-size:11px}.tip{background:#1b292b;border:1px solid #334c3c;border-radius:14px;color:#b7c9b4;padding:16px 20px;display:flex;gap:13px;font-size:12px;line-height:1.65;margin:20px 0}.tip svg{flex-shrink:0;color:#c3f78d}footer{color:#596b7e;font-size:10px;padding:10px 0 18px}.intro{margin-bottom:22px}.intro h2{font-size:24px;margin:0 0 9px}.intro p{max-width:790px;color:#9aa8b8;font-size:13px;line-height:1.8}.trainingGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:20px}.exerciseList{margin-bottom:17px}.exercise{border-bottom:1px solid #273445;padding:11px 0;display:flex;gap:8px;align-items:center;font-size:11px}.exerciseIndex{color:#a7d97f;font-weight:700;width:18px;flex-shrink:0}.exercise>span:nth-child(2){flex:1}.exercise b{color:#aebdc8;font-size:10px;text-align:right}.full{width:100%}.smallHelp{color:#8394a5;font-size:11px;line-height:1.7;margin:13px 0 0}.historyRow{padding:12px 0;border-bottom:1px solid #253445;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}.historyRow:last-child{border:0}.historyRow b{font-size:12px}.historyRow small{display:block;color:#8998aa;margin-top:5px;line-height:1.6;overflow-wrap:anywhere}.danger{padding:6px;display:grid;place-items:center;border:0;background:transparent;color:#a67c82}.danger:hover{color:#ff8585}.formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.formGrid .wide{grid-column:1/-1}label{display:flex;flex-direction:column;font-size:11px;color:#99aab9;gap:8px;font-weight:600}input,select,textarea{color:#e9f1f8;background:#101923;border:1px solid #334254;border-radius:10px;padding:11px 12px;outline:0;width:100%;min-width:0}textarea{resize:vertical}input:focus,select:focus,textarea:focus{border-color:#90d25c}input[type=date]{color-scheme:dark}.formGrid+.primary{margin-top:18px}.profileAction{display:flex;justify-content:end;margin-top:25px}.goalSelection{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.goalSelection button{display:flex;flex-direction:column;text-align:left;gap:9px;background:#101924;border:1px solid #344250;border-radius:12px;color:#d5e1eb;padding:18px}.goalSelection button.selected{background:#1e3024;border-color:#a7ec70;color:#c3f691}.goalSelection button span{color:#90a1b0;font-size:11px;line-height:1.5}.notice{display:flex;justify-content:space-between;background:#24332a;color:#d1eac0;border:1px solid #456b48;border-radius:10px;padding:11px 17px;margin-bottom:19px;font-size:12px}.notice button{background:transparent;color:inherit;border:0;font-size:18px}@media(max-width:1200px){.trainingGrid{grid-template-columns:1fr}}@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr)}.metrics.three{grid-template-columns:repeat(3,1fr)}.twoCols{grid-template-columns:1fr}}@media(max-width:750px){.brand{font-size:23px}main{padding:22px 16px}.metrics,.metrics.three{grid-template-columns:1fr 1fr}.goalSelection{grid-template-columns:1fr}.top{align-items:start}.hero h2{font-size:32px}.formGrid{grid-template-columns:1fr}}.exercise small{line-height:1.5}.trainingGrid .panel{min-width:0}
+:root{font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#ebf0f8;background:#0b1018;font-synthesis:none}*{box-sizing:border-box}body{margin:0}button,input,textarea,select{font:inherit}button{cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.brand{display:flex;align-items:center;font-size:37px;font-weight:800;letter-spacing:-2px;gap:10px;padding-left:12px}main{width:100%;min-width:0;padding:36px clamp(24px,4vw,68px) 20px;max-width:1700px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:29px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:2px;color:#a5ed65}.top h1{font-size:29px;letter-spacing:-1px;margin:6px 0 0}.hero{position:relative;overflow:hidden;min-height:242px;background:linear-gradient(115deg,#aef36e,#7bbb3e);border-radius:21px;padding:33px 37px;color:#142415;margin-bottom:21px}.hero .eyebrow{color:#334d1f}.hero h2{font-size:38px;line-height:1.05;letter-spacing:-1.5px;margin:13px 0}.hero h2 em{font-style:normal;color:#43652f}.hero p{max-width:550px;font-size:13px;line-height:1.7;margin:12px 0 19px}.primary,.secondary{border:0;border-radius:10px;padding:12px 17px;display:inline-flex;gap:9px;align-items:center;justify-content:center;font-weight:800;font-size:12px}.primary{background:#b1f174;color:#15260e}.primary:hover{background:#c4ff89}.lightButton{background:#162719;color:#dcffb8;position:relative;z-index:1}.secondary{background:#1c2c2d;color:#bcf38d;border:1px solid #395c40}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:22px}.metrics.three{grid-template-columns:repeat(3,minmax(0,1fr))}.metric{background:#141d28;border:1px solid #233141;border-radius:16px;padding:19px;min-height:147px}.metricIcon{color:#b4ee77;margin-bottom:13px}.metricLabel{color:#7f8fa4;font-weight:800;font-size:10px;letter-spacing:1px}.metric strong{display:block;font-size:27px;letter-spacing:-.7px;margin:7px 0 3px}.metric span{font-size:11px;color:#8b9aaa}.twoCols{display:grid;grid-template-columns:1fr 1fr;gap:19px;margin-bottom:20px}.panel{background:#141d28;border:1px solid #263445;border-radius:17px;padding:22px;min-width:0;margin-bottom:20px}.twoCols .panel{margin-bottom:0}.panelHeading{display:flex;align-items:start;justify-content:space-between;margin-bottom:20px;gap:15px}.panel h3{margin:0;font-size:17px;letter-spacing:-.25px}.panelHeading p{color:#8292a5;font-size:12px;margin:6px 0 0}.muted{color:#8b9bad}.bar{height:8px;background:#253243;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:#aef16b;border-radius:20px}.priority{display:flex;align-items:center;gap:15px;padding:11px 0;border-bottom:1px solid #263240}.priority:last-child{border-bottom:0}.number{height:36px;width:36px;border-radius:10px;background:#243a30;color:#b5eb7b;display:grid;place-items:center;font-weight:800;font-size:12px;flex-shrink:0}.priority b,.priority span{display:block}.priority b{font-size:12px}.priority span{color:#8494a7;margin-top:5px;font-size:11px}.tip{background:#1b292b;border:1px solid #334c3c;border-radius:14px;color:#b7c9b4;padding:16px 20px;display:flex;gap:13px;font-size:12px;line-height:1.65;margin:20px 0}.tip svg{flex-shrink:0;color:#c3f78d}footer{color:#596b7e;font-size:10px;padding:10px 0 18px}.intro{margin-bottom:22px}.intro h2{font-size:24px;margin:0 0 9px}.intro p{max-width:790px;color:#9aa8b8;font-size:13px;line-height:1.8}.exercise{border-bottom:1px solid #273445;padding:11px 0;display:flex;gap:8px;align-items:center;font-size:11px}.exercise>span:nth-child(2){flex:1}.exercise b{color:#aebdc8;font-size:10px;text-align:right}.full{width:100%}.smallHelp{color:#8394a5;font-size:11px;line-height:1.7;margin:13px 0 0}.historyRow{padding:12px 0;border-bottom:1px solid #253445;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:12px}.historyRow:last-child{border:0}.historyRow b{font-size:12px}.historyRow small{display:block;color:#8998aa;margin-top:5px;line-height:1.6;overflow-wrap:anywhere}.danger{padding:6px;display:grid;place-items:center;border:0;background:transparent;color:#a67c82}.danger:hover{color:#ff8585}.formGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}.formGrid .wide{grid-column:1/-1}label{display:flex;flex-direction:column;font-size:11px;color:#99aab9;gap:8px;font-weight:600}input,select,textarea{color:#e9f1f8;background:#101923;border:1px solid #334254;border-radius:10px;padding:11px 12px;outline:0;width:100%;min-width:0}textarea{resize:vertical}input:focus,select:focus,textarea:focus{border-color:#90d25c}input[type=date]{color-scheme:dark}.formGrid+.primary{margin-top:18px}.profileAction{display:flex;justify-content:end;margin-top:25px}.goalSelection{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.goalSelection button{display:flex;flex-direction:column;text-align:left;gap:9px;background:#101924;border:1px solid #344250;border-radius:12px;color:#d5e1eb;padding:18px}.goalSelection button.selected{background:#1e3024;border-color:#a7ec70;color:#c3f691}.goalSelection button span{color:#90a1b0;font-size:11px;line-height:1.5}.notice{display:flex;justify-content:space-between;background:#24332a;color:#d1eac0;border:1px solid #456b48;border-radius:10px;padding:11px 17px;margin-bottom:19px;font-size:12px}.notice button{background:transparent;color:inherit;border:0;font-size:18px}@media(max-width:1100px){.metrics{grid-template-columns:repeat(2,1fr)}.metrics.three{grid-template-columns:repeat(3,1fr)}.twoCols{grid-template-columns:1fr}}@media(max-width:750px){.brand{font-size:23px}main{padding:22px 16px}.metrics,.metrics.three{grid-template-columns:1fr 1fr}.goalSelection{grid-template-columns:1fr}.top{align-items:start}.hero h2{font-size:32px}.formGrid{grid-template-columns:1fr}}.exercise small{line-height:1.5}
 
 /* Fit 0.4: guide, coaching and workout utilities */
-.restTimer{display:flex;align-items:center;gap:12px;padding:16px 20px;margin-bottom:18px;background:linear-gradient(110deg,#1b2c2e,#18212c);border:1px solid #375445;border-radius:16px;flex-wrap:wrap}.restTimer>svg{color:#b1ed77}.restTimer select{width:110px}.guideButton{display:block;border:0;background:none;color:#b7f486;font-size:11px;padding:6px 0}.guideBox{display:flex;align-items:center;gap:16px;padding:13px;background:#1c2a32;border-radius:11px;margin-top:12px}.guideBox p{color:#9dadba;font-size:11px;line-height:1.6}.chartGrid{display:grid;grid-template-columns:1fr 1fr;gap:25px}.aiStatus{color:#b0ec7c;font-size:12px;margin-bottom:16px}.aiSuggestions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:17px}.aiSuggestions button{font-size:11px}@media(max-width:900px){.chartGrid{grid-template-columns:1fr}}
+.restTimer{display:flex;align-items:center;gap:12px;padding:16px 20px;margin-bottom:18px;background:linear-gradient(110deg,#1b2c2e,#18212c);border:1px solid #375445;border-radius:16px;flex-wrap:wrap}.restTimer>svg{color:#b1ed77}.restTimer select{width:110px}.chartGrid{display:grid;grid-template-columns:1fr 1fr;gap:25px}.aiStatus{color:#b0ec7c;font-size:12px;margin-bottom:16px}.aiSuggestions{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:17px}.aiSuggestions button{font-size:11px}@media(max-width:900px){.chartGrid{grid-template-columns:1fr}}
 
-@media(max-width:750px){.top{flex-wrap:wrap}.hero{padding:24px}.hero h2{font-size:29px}.metrics,.metrics.three{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:14px;min-height:132px}.metric strong{font-size:22px}.panel{padding:16px}.restTimer{gap:8px;padding:13px}.restTimer select{width:100px}.trainingGrid{grid-template-columns:1fr}.guideBox{flex-wrap:wrap}.goalSelection{grid-template-columns:1fr}.chartGrid{grid-template-columns:1fr}}
+@media(max-width:750px){.top{flex-wrap:wrap}.hero{padding:24px}.hero h2{font-size:29px}.metrics,.metrics.three{grid-template-columns:repeat(2,minmax(0,1fr))}.metric{padding:14px;min-height:132px}.metric strong{font-size:22px}.panel{padding:16px}.restTimer{gap:8px;padding:13px}.restTimer select{width:100px}.goalSelection{grid-template-columns:1fr}.chartGrid{grid-template-columns:1fr}}
 
 /* Fit 0.6 responsive weekly planner and secure backup controls */
-.calendarGrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px;margin:18px 0 24px}.dayTile{min-height:172px;background:#141c26;border:1px solid #344153;border-radius:18px;color:#ecf5f0;padding:15px 10px;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:8px;cursor:pointer;transition:transform .15s,border-color .15s}.dayTile:hover{transform:translateY(-3px);border-color:#b0f178}.dayTile.today{border-color:#b0f178;box-shadow:inset 0 0 0 1px #b0f178}.dayTile strong{font-size:27px;line-height:1}.dayTile small{color:#9eaebd}.dayTile span{font-size:12px;line-height:1.5;flex:1}.dayTile b{font-size:11px;color:#92a0ae}.dayTile b.success{color:#b0f178}@media(max-width:950px){.calendarGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:560px){.calendarGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.dayTile{min-height:142px}}
 
 /* Fit Component Styles: Layout, RestTimer, MiniChart, EmptyState */
 .userName{font-size:13px;font-weight:700;color:#e8f0f8}
@@ -91,44 +90,10 @@ body {
 }
 
 /* Plan switcher */
-.planSwitcher {
-  display: inline-flex;
-  background: #141d28;
-  border: 1px solid #283749;
-  border-radius: 12px;
-  padding: 4px;
-  gap: 4px;
-}
-.planSwitchBtn {
-  border: 0;
-  background: transparent;
-  color: #8fa1b4;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.15s;
-}
-.planSwitchBtn.active {
-  background: #1d2d3c;
-  color: #b3f46f;
-}
-.startLiveBtn {
-  padding: 8px 14px;
-  font-size: 12px;
-  border-radius: 8px;
-}
 
 /* Dashboard Hero */
 
 /* Dashboard Macro Container */
-.mutedText {
-  color: #798b9e;
-  font-size: 11px;
-  display: block;
-  margin-top: 6px;
-}
 
 /* Habits Quick List */
 .quickWaterSection {
@@ -189,11 +154,6 @@ body {
 }
 
 /* Exercise PR Badges */
-.exTitleRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 .prBadge {
   display: inline-flex;
   align-items: center;
@@ -205,18 +165,6 @@ body {
   font-weight: 800;
   padding: 2px 7px;
   border-radius: 12px;
-}
-.overloadMiniTip {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  color: #b3f46f;
-  background: #14251a;
-  border: 1px solid #284c31;
-  padding: 6px 10px;
-  border-radius: 8px;
-  margin: 8px 0;
 }
 
 /* Nutrition view specifics */
@@ -4688,15 +4636,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
    CANLI ANİMASYONLU EGZERSİZ SAHNESİ (EV EGZERSİZLERİ STİLİ 60FPS)
    ========================================================================== */
 
-.fx-animStage--stage {
-  min-height: 190px;
-}
-
-@keyframes fxPulseDot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.75); }
-}
-
 /* =====================================================================
    Günlük Görevler & Tam Gün Kombosu (Daily Quests Card)
    ===================================================================== */
@@ -4836,8 +4775,7 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
 [data-theme="light"] .fx-spatialStage .chatContainer,
 [data-theme="light"] .fx-spatialStage .copyYesterdayBanner,
 [data-theme="light"] .fx-spatialStage .selectedFoodAdjuster,
-[data-theme="light"] .fx-spatialStage .searchResultsDropdown,
-[data-theme="light"] .fx-spatialStage .calendarGrid .dayTile {
+[data-theme="light"] .fx-spatialStage .searchResultsDropdown {
   background: #ffffff !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
   color: #0f172a !important;
@@ -4848,13 +4786,11 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
 [data-theme="light"] .fx-spatialStage .metric strong,
 [data-theme="light"] .fx-spatialStage .favItemMeta b,
 [data-theme="light"] .fx-spatialStage .historyRow b,
-[data-theme="light"] .fx-spatialStage .exTitleRow b,
 [data-theme="light"] .fx-spatialStage label {
   color: #0f172a !important;
 }
 
 [data-theme="light"] .fx-spatialStage .smallHelp,
-[data-theme="light"] .fx-spatialStage .mutedText,
 [data-theme="light"] .fx-spatialStage .favItemMeta small {
   color: #64748b !important;
 }
@@ -4862,13 +4798,11 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
 /* Unified Missions Count, Weekly Goal Ring & Filter Chips */
 
 /* Sub-tabs & Plan Switchers (Cohesive Obsidian / Ivory instead of clashing blue) */
-[data-theme="light"] .planSwitcher,
 [data-theme="light"] .mealCategoryTabs {
   background: #eef2f7 !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
 }
 
-[data-theme="light"] .planSwitchBtn,
 [data-theme="light"] .categoryPill,
 [data-theme="light"] .fx-categoryPill {
   background: #ffffff !important;
@@ -4876,7 +4810,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
   border: 1px solid rgba(15, 23, 42, 0.09) !important;
 }
 
-[data-theme="light"] .planSwitchBtn.active,
 [data-theme="light"] .categoryPill.active,
 [data-theme="light"] .fx-categoryPill.active {
   background: #0f172a !important;
@@ -4885,7 +4818,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.16) !important;
 }
 
-[data-theme="dark"] .planSwitchBtn.active,
 [data-theme="dark"] .categoryPill.active,
 [data-theme="dark"] .fx-categoryPill.active {
   background: #f8fafc !important;
@@ -5040,7 +4972,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
 [data-theme="light"] .fx-spatialStage .favItemRow,
 [data-theme="light"] .fx-spatialStage .historyRow,
 [data-theme="light"] .fx-spatialStage .exercise,
-[data-theme="light"] .fx-spatialStage .guideBox,
 [data-theme="light"] .fx-spatialStage .chatInputBar {
   background: #f8fafc !important;
   border: 1px solid rgba(15, 23, 42, 0.08) !important;
@@ -5058,43 +4989,6 @@ label.fx-btn,
 /* Compact Studio Rest Timer Strip + Training View Visual Cards */
 
 /* TrainingView Exercise Rows: Vector Thumbnail + Compact Guide Pill + 3-col Telemetry */
-
-.guideButton {
-  display: inline-flex !important;
-  align-items: center !important;
-  gap: 5px !important;
-  padding: 4px 10px !important;
-  border-radius: 999px !important;
-  font-size: 11px !important;
-  font-weight: 700 !important;
-  background: rgba(15, 23, 42, 0.06) !important;
-  border: 1px solid rgba(15, 23, 42, 0.1) !important;
-  color: #334155 !important;
-  transition: all 0.15s ease;
-}
-
-.guideButton.is-open {
-  background: #0f172a !important;
-  color: #ffffff !important;
-  border-color: #0f172a !important;
-}
-
-[data-theme="dark"] .guideButton {
-  background: rgba(255, 255, 255, 0.07) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  color: #e2e8f0 !important;
-}
-
-[data-theme="dark"] .guideButton.is-open {
-  background: #f8fafc !important;
-  color: #0f172a !important;
-}
-
-.fx-spatialStage .guideBox {
-  flex-direction: column !important;
-  align-items: stretch !important;
-  gap: 12px !important;
-}
 
 [data-theme="light"] .secondary,
 [data-theme="light"] .guideToggleBtn {
@@ -5127,11 +5021,6 @@ label.fx-btn,
   background: #1e293b !important;
   color: #64748b !important;
   box-shadow: none !important;
-}
-
-[data-theme="light"] .exerciseIndex {
-  background: rgba(15, 23, 42, 0.07) !important;
-  color: #0f172a !important;
 }
 
 /* ==========================================================================
@@ -5865,33 +5754,6 @@ body:has(.fx-modalBackdrop) {
 /* 4. Ana Sayfa Haftalık Spor Ritmi & Günler Şeridi (Pzt - Paz) */
 
 /* 5. Hero Antrenman Ödül Rozetleri ve Aksiyon Düzeni */
-
-.fx-heroRewardPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--fx-border, rgba(255, 255, 255, 0.12));
-  color: var(--fx-text, #f1f5f9);
-}
-
-[data-theme='light'] .fx-heroRewardPill {
-  background: rgba(15, 23, 42, 0.05);
-}
-
-.fx-heroRewardPill--xp {
-  background: rgba(245, 196, 81, 0.16) !important;
-  border-color: rgba(245, 196, 81, 0.45) !important;
-  color: #f5c451 !important;
-}
-
-[data-theme='light'] .fx-heroRewardPill--xp {
-  color: #b45309 !important;
-}
 
 /* 6. Antrenman Ekranı Görev & İlerleme Barı + Beslenme Hızlı Takviye */
 

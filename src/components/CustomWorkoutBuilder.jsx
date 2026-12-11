@@ -1,6 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Play, Trash2, Dumbbell, ChevronDown, ChevronUp } from 'lucide-react';
-import { Card } from './ui.jsx';
+import { Plus, Play, Trash2, Check, ChevronUp } from 'lucide-react';
 import { getSetting, setSetting } from '../lib/store.js';
 import { scheduleSync } from '../lib/supabase.js';
 
@@ -91,121 +90,106 @@ export default function CustomWorkoutBuilder({ onStartWorkout }) {
   };
 
   return (
-    <Card
-      title="Kendi Antrenmanını Oluştur"
-      subtitle="26 benzersiz hareketlik kütüphaneden kendi özel rutinini kur ve kaydet"
-      action={
+    <section className="dz-card dz-builder">
+      <div className="dz-planHeader">
+        <div>
+          <h3>Kendi antrenmanını kur</h3>
+          <p>Hareket kütüphanesinden kendi rutinini seç ve kaydet.</p>
+        </div>
         <button
           type="button"
-          className="fx-btn fx-btn--ghost fx-btn--sm"
+          className="fx-btn fx-btn--ghost"
+          aria-expanded={building}
           onClick={() => setBuilding((v) => !v)}
         >
-          {building ? <ChevronUp size={15} /> : <Plus size={15} />}
-          {building ? 'Kapat' : 'Yeni Rutin'}
+          {building ? <ChevronUp size={16} aria-hidden="true" /> : <Plus size={16} aria-hidden="true" />}
+          {building ? 'Kapat' : 'Yeni rutin'}
         </button>
-      }
-    >
+      </div>
+
       {building && (
-        <div className="fx-builderBox">
-          <label className="fx-field" style={{ marginTop: 0 }}>
-            <span>Antrenman Adı</span>
+        <div className="dz-builderBox">
+          <label className="dz-field">
+            <span>Antrenman adı</span>
             <input
+              className="dz-input"
               type="text"
-              placeholder="Örn: 20 Dk Omuz & Karın Patlatma"
+              placeholder="Örn: 20 dk omuz ve karın"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
           </label>
-
-          <div className="fx-choiceRow" style={{ marginBottom: 10 }}>
+          <div className="dz-pills" role="group" aria-label="Kas grubu">
             {Object.keys(EXERCISE_LIBRARY).map((cat) => (
               <button
                 key={cat}
                 type="button"
-                className={`fx-chip ${activeCat === cat ? 'active' : ''}`}
+                className={`dz-pill ${activeCat === cat ? 'is-active' : ''}`}
+                aria-pressed={activeCat === cat}
                 onClick={() => setActiveCat(cat)}
               >
                 {cat}
               </button>
             ))}
           </div>
-
-          <div className="fx-libGrid">
+          <ul className="dz-libList">
             {EXERCISE_LIBRARY[activeCat].map((mv) => {
               const picked = selectedMoves.some((m) => m.name === mv.name);
               return (
-                <button
-                  key={mv.name}
-                  type="button"
-                  className={`fx-libItem ${picked ? 'picked' : ''}`}
-                  onClick={() => toggleMove(mv)}
-                >
-                  <div>
-                    <b>{picked ? '✓ ' : '+ '}{mv.name}</b>
-                    <small>{mv.muscle} · {mv.sets}</small>
-                  </div>
-                </button>
+                <li key={mv.name}>
+                  <button type="button" className="dz-libItem" aria-pressed={picked} onClick={() => toggleMove(mv)}>
+                    <span>
+                      <b>{mv.name}</b>
+                      <small>
+                        {mv.muscle} · {mv.sets}
+                      </small>
+                    </span>
+                    {picked ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
+                  </button>
+                </li>
               );
             })}
-          </div>
-
+          </ul>
           {selectedMoves.length > 0 && (
-            <div className="fx-builderFooter">
-              <small className="fx-muted">
+            <div className="dz-builderFooter">
+              <small>
                 Seçilen ({selectedMoves.length}): {selectedMoves.map((m) => m.name).join(', ')}
               </small>
-              <div className="fx-btnRow" style={{ marginTop: 8 }}>
-                <button
-                  type="button"
-                  className="fx-btn fx-btn--primary fx-grow"
-                  onClick={saveTemplate}
-                  disabled={!title.trim()}
-                >
-                  Rutini Kaydet ({selectedMoves.length} Hareket)
-                </button>
-              </div>
+              <button
+                type="button"
+                className="fx-btn fx-btn--primary fx-btn--block"
+                onClick={saveTemplate}
+                disabled={!title.trim()}
+              >
+                Rutini kaydet · {selectedMoves.length} hareket
+              </button>
             </div>
           )}
         </div>
       )}
 
       {templates.length > 0 ? (
-        <div className="fx-tplList">
+        <ul className="dz-history">
           {templates.map((tpl) => (
-            <div key={tpl.id} className="fx-tplRow">
-              <div>
+            <li key={tpl.id}>
+              <span>
                 <b>{tpl.name}</b>
-                <small className="fx-muted" style={{ display: 'block' }}>
-                  {tpl.moves.map((m) => m.name).join(' · ')}
-                </small>
-              </div>
-              <div className="fx-btnRow">
-                <button
-                  type="button"
-                  className="fx-btn fx-btn--primary fx-btn--sm"
-                  onClick={() => onStartWorkout(tpl)}
-                >
-                  <Play size={14} fill="currentColor" /> Başla
+                <small>{tpl.moves.map((m) => m.name).join(' · ')}</small>
+              </span>
+              <span className="dz-rowActions">
+                <button type="button" className="fx-btn fx-btn--primary" onClick={() => onStartWorkout(tpl)}>
+                  <Play size={14} fill="currentColor" aria-hidden="true" /> Başla
                 </button>
-                <button
-                  type="button"
-                  className="fx-iconBtn"
-                  onClick={() => removeTemplate(tpl.id)}
-                  title="Sil"
-                >
-                  <Trash2 size={15} />
+                <button type="button" className="dz-iconBtn" onClick={() => removeTemplate(tpl.id)} aria-label="Rutini sil">
+                  <Trash2 size={16} aria-hidden="true" />
                 </button>
-              </div>
-            </div>
+              </span>
+            </li>
           ))}
-        </div>
+        </ul>
       ) : (
-        !building && (
-          <p className="fx-muted fx-small" style={{ margin: 0 }}>
-            Henüz özel bir rutin oluşturmadın. Sağ üstteki <b>+ Yeni Rutin</b> düğmesiyle kendi antrenmanını kurabilirsin.
-          </p>
-        )
+        !building && <p className="dz-footnote">Henüz kendi rutinin yok. "Yeni rutin" ile oluşturabilirsin.</p>
       )}
-    </Card>
+    </section>
   );
 }
