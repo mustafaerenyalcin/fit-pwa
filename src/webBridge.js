@@ -20,7 +20,6 @@ import {
   signin as supabaseSignin,
   signout as supabaseSignout,
   sync as supabaseSync,
-  aiAsk as supabaseAiAsk,
   getUser,
   configureSupabase,
   getCredentials

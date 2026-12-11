@@ -30,11 +30,13 @@
 - **Klasör düzeni.** 13 MB zip, `.bat` ve `.vbs` dosyaları proje kökünde duruyor. Projenin bir kopyası da `Desktop\Fit_PWA_v0.6.0 (1)` içinde var. Hangisinin güncel olduğu netleştirilmeli.
 
 ## Plan
-**Faz 1 — Güvence ve sunucu sağlamlığı (ben yaparım)**
-- Mevcut işi anlamlı commit'lere böl.
-- Kotayı atomik hale getir: tek bir Supabase RPC (`consume_ai_credit`) hem sayıp hem kaydetsin, yarış koşulu kapansın.
-- Pro/beta durumunu sunucuda tut (`fit_data` ya da `entitlements` tablosu). Sunucu limiti buna göre versin.
-- CORS'u kısıtla, ölü Supabase function'ı kaldır.
+**Faz 1 — Güvence ve sunucu sağlamlığı ✅ tamamlandı (branch `faz1-saglamlastirma`)**
+- [x] Mevcut iş anlamlı commit'lere bölündü.
+- [x] Kota atomik: `consume_ai_credit` RPC'si (`supabase/ai_quota_v2.sql`) hakkı AI çağrısından önce, kullanıcı başına kilitli tek işlemde sayıp tüketiyor. RPC kurulmamışsa fonksiyon eski sayım yoluna düşüyor.
+- [x] Pro durumu sunucuda: `entitlements` tablosu (istemci yazamaz). Limitler: misafir 10, ücretsiz 40, Pro 200/gün.
+- [x] CORS izinli origin listesine kısıtlandı (site, önizleme, native, localhost, `ALLOWED_ORIGINS`).
+- [x] Ölü Supabase Edge Function ve kullanılmayan `aiAsk` yardımcısı kaldırıldı.
+- [x] AI fonksiyonu için kota ve CORS testleri eklendi.
 
 **Faz 2 — Monetizasyon kararı**
 - Öneri: v1.0'ı ücretsiz yayınla ve Pro'yu "Beta — ücretsiz" diye sun. Abonelik dili (fiyat, "aboneliği yönet") arayüzden kalksın.
@@ -49,5 +51,7 @@
 
 **Faz 4 — Yayın (senin hesaplarınla)**
 - Alan adı → Netlify → Supabase yönlendirme URL'leri.
+- Supabase SQL Editor'de `supabase/ai_quota_v2.sql` dosyasını çalıştır (`security_hardening.sql`'den sonra).
+- Netlify ortam değişkenleri (opsiyonel): `AI_PRO_DAILY_LIMIT` (varsayılan 200), `ALLOWED_ORIGINS` (kendi alan adın, virgülle ayrılmış).
 - Hukuki metinler + **AI API anahtarı** (`GEMINI_API_KEY` fotoğraf analizi için zorunlu; `DEEPSEEK_API_KEY` yerel `.env`'de var, Netlify'a da girilmeli).
 - Play/Apple hesapları → SHA-256 ve TEAMID → imzalı derleme → mağaza girişleri (`fit. yapılacaklar.txt` adım adım anlatıyor).

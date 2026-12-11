@@ -368,33 +368,6 @@ export async function signout() {
   dispatchSyncChange();
 }
 
-/**
- * Invokes the 'fit-coach' Edge Function for AI recommendations
- * @param {object} profile - User profile data
- * @param {string} summary - Formatted history summary string
- * @param {string} question - User question
- * @returns {Promise<string>} AI Coach reply
- */
-export async function aiAsk(profile, summary, question) {
-  if (!supabase || !currentUser) {
-    throw new Error('Önce Fit hesabınla giriş yapmalısın.');
-  }
-
-  const { data, error } = await supabase.functions.invoke('fit-coach', {
-    body: { profile, summary, question }
-  });
-
-  if (error) {
-    throw new Error(error.message || 'AI yanıtı alınamadı.');
-  }
-
-  if (!data?.answer) {
-    throw new Error('Geçerli bir AI yanıtı alınamadı.');
-  }
-
-  return data.answer;
-}
-
 const LOCAL_USER_KEY = 'fit-local-session-user';
 
 function getSavedLocalUser() {

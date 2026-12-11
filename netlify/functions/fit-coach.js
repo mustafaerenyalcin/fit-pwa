@@ -22,6 +22,9 @@
  *  - SUPABASE_URL       (opsiyonel, varsayılan proje URL'i)
  *  - SUPABASE_ANON_KEY  (opsiyonel, varsayılan publishable key)
  *  - AI_DAILY_LIMIT     (opsiyonel, varsayılan: 40)
+ *  - AI_GUEST_DAILY_LIMIT (opsiyonel, varsayılan: 10)
+ *  - AI_PRO_DAILY_LIMIT (opsiyonel, varsayılan: 200; entitlements tablosunda Pro olanlar)
+ *  - ALLOWED_ORIGINS    (opsiyonel, virgülle ayrılmış ek CORS origin'leri, ör. kendi alan adın)
  */
 
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://igxwxfowdabiyvbcgjjp.supabase.co';
@@ -36,15 +39,52 @@ const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 const MODES = new Set(['chat', 'checkin', 'meal', 'meal_photo', 'meal_plan', 'form_check', 'weekly', 'program']);
 const MAX_BODY_BYTES = 4_500_000;
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS'
-};
+const PRO_DAILY_LIMIT = Number(process.env.AI_PRO_DAILY_LIMIT || 200);
+const PRODUCTION_ORIGIN = 'https://lighthearted-gaufre-61028a.netlify.app';
+// Capacitor native kabukları: Android (androidScheme https), iOS (iosScheme ionic / capacitor)
+const NATIVE_ORIGINS = ['https://localhost', 'capacitor://localhost', 'ionic://localhost'];
+const DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
-const json = (statusCode, body) => ({
+const stripSlash = (s) => String(s || '').trim().replace(/\/+$/, '');
+
+/**
+ * İzinli origin listesi. Ortam değişkenleri istek anında okunur:
+ *  - URL / DEPLOY_PRIME_URL : Netlify'ın otomatik verdiği site ve önizleme adresleri
+ *  - ALLOWED_ORIGINS        : virgülle ayrılmış ek adresler (ör. kendi alan adın)
+ */
+export function isAllowedOrigin(origin) {
+  const o = stripSlash(origin);
+  if (!o) return false;
+  if (DEV_ORIGIN_RE.test(o)) return true;
+  const list = [
+    process.env.URL,
+    process.env.DEPLOY_PRIME_URL,
+    PRODUCTION_ORIGIN,
+    ...String(process.env.ALLOWED_ORIGINS || '').split(','),
+    ...NATIVE_ORIGINS
+  ]
+    .map(stripSlash)
+    .filter(Boolean);
+  return list.includes(o);
+}
+
+/**
+ * İstek origin'i izinliyse onu yansıtır. İzinsizse ACAO başlığı konmaz ve tarayıcı yanıtı engeller.
+ * Origin'siz istekler (native HTTP, curl) CORS'a tabi değildir; normal işlenir.
+ */
+export function corsHeaders(origin) {
+  const headers = {
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin'
+  };
+  if (isAllowedOrigin(origin)) headers['Access-Control-Allow-Origin'] = stripSlash(origin);
+  return headers;
+}
+
+const jsonResponse = (statusCode, body, cors = {}) => ({
   statusCode,
-  headers: { 'Content-Type': 'application/json', ...CORS },
+  headers: { 'Content-Type': 'application/json', ...cors },
   body: JSON.stringify(body)
 });
 
@@ -88,6 +128,51 @@ async function getTodayUsage(token, userId) {
   const range = resp.headers.get('content-range') || '';
   const total = Number(range.split('/')[1]);
   return Number.isFinite(total) ? total : null;
+}
+
+/**
+ * Atomik kota: supabase/ai_quota_v2.sql içindeki consume_ai_credit RPC'si hakkı kontrol eder ve
+ * AYNI işlemde tüketir (kullanıcı başına kilitli). AI çağrısından ÖNCE çağrılır.
+ *
+ * Bilinçli olarak İADE YOK: AI başarısız olsa da hak düşer. İade RPC'si olsaydı kullanıcı onu
+ * doğrudan çağırıp kendi kotasını sıfırlayabilirdi.
+ *
+ * Dönüş: { allowed, remaining, limit, tier } veya RPC kullanılamıyorsa null (eski yola düşülür).
+ */
+async function consumeCredit(token, mode) {
+  const resp = await fetch(`${SUPABASE_URL}/rest/v1/rpc/consume_ai_credit`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      p_kind: mode,
+      p_free_limit: DAILY_LIMIT,
+      p_guest_limit: GUEST_DAILY_LIMIT,
+      p_pro_limit: PRO_DAILY_LIMIT
+    })
+  });
+  if (resp.ok) {
+    const r = (await resp.json()) || {};
+    return {
+      allowed: r.allowed === true,
+      remaining: Number.isFinite(r.remaining) ? r.remaining : null,
+      limit: Number.isFinite(r.limit) ? r.limit : null,
+      tier: r.tier || null
+    };
+  }
+  let code = '';
+  try {
+    code = (await resp.json())?.code || '';
+  } catch {}
+  if (resp.status === 404 || code === 'PGRST202') {
+    // RPC henüz kurulmadı (ai_quota_v2.sql çalıştırılmamış)
+    return null;
+  }
+  console.error('[fit-coach] consume_ai_credit failed', resp.status, code);
+  return null;
 }
 
 async function recordUsage(token, userId, kind) {
@@ -366,8 +451,12 @@ function parseImage(dataUrl) {
 /* ------------------------------------------------------------------ */
 
 export async function handler(event) {
+  const origin = event.headers?.origin || event.headers?.Origin || '';
+  const cors = corsHeaders(origin);
+  const json = (statusCode, body) => jsonResponse(statusCode, body, cors);
+
   if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 204, headers: CORS, body: '' };
+    return { statusCode: 204, headers: cors, body: '' };
   }
   if (event.httpMethod !== 'POST') {
     return json(405, { error: 'Method Not Allowed' });
@@ -416,16 +505,40 @@ export async function handler(event) {
     return json(503, { error: 'AI servisi yapılandırılmamış.' });
   }
 
-  // 3) Kota
-  const used = user.isLocal ? null : await getTodayUsage(token, user.id).catch(() => null);
-  const limit = user.is_anonymous ? GUEST_DAILY_LIMIT : DAILY_LIMIT;
-  if (used !== null && used >= limit) {
-    return json(429, {
-      error: user.is_anonymous
-        ? `Misafir AI hakkın doldu (${limit}). Daha fazlası için ücretsiz hesap oluştur.`
-        : `Bugünkü AI kullanım hakkın doldu (${limit}). Yarın tekrar dene.`,
-      code: 'QUOTA'
+  // 3) Kota — önce atomik RPC; kurulu değilse eski sayım + kayıt yolu
+  let quota = { remaining: null, limit: null, tier: null };
+  let legacyUsed = null;
+  let viaRpc = false;
+  if (!user.isLocal) {
+    const rpc = await consumeCredit(token, mode).catch((err) => {
+      console.error('[fit-coach] quota rpc error', err);
+      return null;
     });
+    if (rpc) {
+      viaRpc = true;
+      quota ={ remaining: rpc.remaining, limit: rpc.limit, tier: rpc.tier };
+    } else {
+      const limit = user.is_anonymous ? GUEST_DAILY_LIMIT : DAILY_LIMIT;
+      legacyUsed = await getTodayUsage(token, user.id).catch(() => null);
+      quota = {
+        remaining: legacyUsed === null ? null : Math.max(0, limit - legacyUsed),
+        limit,
+        tier: user.is_anonymous ? 'guest' : 'free'
+      };
+    }
+    const denied = rpc ? !rpc.allowed : legacyUsed !== null && legacyUsed >= quota.limit;
+    if (denied) {
+      return json(429, {
+        error:
+          quota.tier === 'guest'
+            ? `Misafir AI hakkın doldu (${quota.limit}). Daha fazlası için ücretsiz hesap oluştur.`
+            : `Bugünkü AI kullanım hakkın doldu (${quota.limit}). Yarın tekrar dene.`,
+        code: 'QUOTA',
+        remaining: 0,
+        limit: quota.limit,
+        tier: quota.tier
+      });
+    }
   }
 
   // 4) AI çağrısı
@@ -434,13 +547,17 @@ export async function handler(event) {
     const useGemini = image || !hasDeepSeek;
     const text = useGemini ? await callGemini(prompt, image) : await callDeepSeek(prompt);
 
-    if (!user.isLocal) await recordUsage(token, user.id, mode);
-    const remaining = used === null ? null : Math.max(0, limit - used - 1);
+    // Eski yol: hak AI yanıtından sonra kaydedilir (RPC yolunda zaten tüketildi)
+    if (!user.isLocal && !viaRpc) {
+      await recordUsage(token, user.id, mode);
+      if (quota.remaining !== null) quota.remaining = Math.max(0, quota.remaining - 1);
+    }
+    const meta = { remaining: quota.remaining, limit: quota.limit, tier: quota.tier };
 
     if (prompt.json) {
-      return json(200, { data: parseJson(text), remaining });
+      return json(200, { data: parseJson(text), ...meta });
     }
-    return json(200, { answer: text || 'Yanıt alınamadı.', remaining });
+    return json(200, { answer: text || 'Yanıt alınamadı.', ...meta });
   } catch (err) {
     console.error('[fit-coach] AI error', err);
     return json(502, { error: 'AI şu an yanıt veremedi. Biraz sonra tekrar dene.' });
