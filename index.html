@@ -37,7 +37,12 @@
         window.Capacitor?.isNativePlatform?.() ||
         window.location.protocol === 'capacitor:' ||
         window.location.protocol === 'ionic:';
-      if (!isNativeShell && 'serviceWorker' in navigator) {
+      // Yerel geliştirmede SW eski dosyaları önbellekten sunar; orada kaydetme, varsa kaldır.
+      const isLocalDev = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+      if (isLocalDev && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
+      }
+      if (!isNativeShell && !isLocalDev && 'serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').then((reg) => {
             reg.onupdatefound = () => {
