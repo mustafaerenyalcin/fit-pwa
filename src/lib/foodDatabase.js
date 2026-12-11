@@ -3,7 +3,9 @@
  * 100 gram başına besin değerleri (kcal, protein, karbonhidrat, yağ)
  */
 
-export const FOOD_DATABASE = [
+import { EXTENDED_FOODS } from './foodDatabaseExtended.js';
+
+const CORE_FOODS = [
   // Protein Kaynakları
   { id: 'tavuk-gogus', name: 'Tavuk Göğsü (Pişmiş/Izgara)', category: 'protein', per100g: { calories: 165, protein: 31, carbs: 0, fat: 3.6 }, defaultGram: 150, portionDesc: '150g porsiyon (~46g protein)' },
   { id: 'yumurta-haslanmis', name: 'Yumurta (Haşlanmış - 1 adet ~50g)', category: 'protein', per100g: { calories: 155, protein: 13, carbs: 1.1, fat: 11 }, defaultGram: 100, portionDesc: '2 adet (~13g protein)' },
@@ -49,6 +51,149 @@ export const FOOD_DATABASE = [
   { id: 'cig-badem', name: 'Çiğ Badem', category: 'fats', per100g: { calories: 579, protein: 21, carbs: 22, fat: 50 }, defaultGram: 25, portionDesc: '1 avuç ~25g (~5g pro, 12g yağ)' },
   { id: 'ceviz-ici', name: 'Ceviz İçi', category: 'fats', per100g: { calories: 654, protein: 15, carbs: 14, fat: 65 }, defaultGram: 25, portionDesc: '3-4 tam ceviz (~16g yağ)' }
 ];
+
+const seenIds = new Set();
+export const FOOD_DATABASE = [...CORE_FOODS, ...EXTENDED_FOODS].filter((f) => {
+  if (seenIds.has(f.id)) return false;
+  seenIds.add(f.id);
+  return true;
+});
+
+/* ------------------------------------------------------------------ */
+/* Akıllı arama: Türkçe karakter duyarsız, eş anlamlılar, sıralama     */
+/* ------------------------------------------------------------------ */
+
+export function normalizeTr(str = '') {
+  return String(str)
+    .toLocaleLowerCase('tr-TR')
+    .replace(/ı/g, 'i')
+    .replace(/ğ/g, 'g')
+    .replace(/ü/g, 'u')
+    .replace(/ş/g, 's')
+    .replace(/ö/g, 'o')
+    .replace(/ç/g, 'c')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9 ]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+const SYNONYMS = {
+  whey: 'protein tozu',
+  shake: 'protein',
+  pilav: 'pirinc pilavi',
+  ekmek: 'ekmek',
+  kofte: 'kofte',
+  doner: 'doner',
+  yumurta: 'yumurta',
+  peynir: 'peynir',
+  kahve: 'kahve americano latte',
+  tavuk: 'tavuk',
+  et: 'dana et kuzu',
+  balik: 'balik somon levrek cipura hamsi palamut uskumru ton',
+  meyve: 'meyve',
+  salata: 'salata',
+  corba: 'corbasi'
+};
+
+const CORE_IDS = new Set(CORE_FOODS.map((f) => f.id));
+const INDEX = FOOD_DATABASE.map((f) => ({ food: f, key: normalizeTr(f.name) }));
+
+/**
+ * Yerel veritabanında arama yapar; en alakalı sonuçlar üstte.
+ */
+export function searchFoods(query, limit = 12, extra = []) {
+  const q = normalizeTr(query);
+  if (!q) return [];
+  const tokens = q.split(' ').filter(Boolean);
+  const pool = extra.length
+    ? [...extra.map((f) => ({ food: f, key: normalizeTr(f.name) })), ...INDEX]
+    : INDEX;
+  const scored = [];
+  for (const item of pool) {
+    let score = 0;
+    let matchedAll = true;
+    for (const tk of tokens) {
+      const alt = SYNONYMS[tk];
+      if (item.key.includes(tk)) {
+        score += item.key.startsWith(tk) ? 6 : item.key.includes(` ${tk}`) ? 4 : 2;
+        if (item.key.split(' ').includes(tk)) score += 3;
+      } else if (alt && alt.split(' ').some((a) => item.key.includes(a))) {
+        score += 1;
+      } else {
+        matchedAll = false;
+        break;
+      }
+    }
+    if (!matchedAll) continue;
+    if (item.food.custom) score += 3;
+    if (CORE_IDS.has(item.food.id)) score += 1.5;
+    score -= item.key.length / 200;
+    scored.push({ score, food: item.food });
+  }
+  scored.sort((a, b) => b.score - a.score);
+  const out = [];
+  const ids = new Set();
+  for (const s of scored) {
+    if (ids.has(s.food.id)) continue;
+    ids.add(s.food.id);
+    out.push(s.food);
+    if (out.length >= limit) break;
+  }
+  return out;
+}
+
+/* ------------------------------------------------------------------ */
+/* Paketli ürünler: Open Food Facts metin araması (ücretsiz, açık veri)*/
+/* ------------------------------------------------------------------ */
+
+const offCache = new Map();
+
+export async function searchOpenFoodFacts(query, { signal } = {}) {
+  const q = String(query || '').trim();
+  if (q.length < 3) return [];
+  const cacheKey = q.toLocaleLowerCase('tr-TR');
+  if (offCache.has(cacheKey)) return offCache.get(cacheKey);
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return [];
+  const url =
+    'https://world.openfoodfacts.org/cgi/search.pl?search_simple=1&action=process&json=1&page_size=12' +
+    '&fields=code,product_name,product_name_tr,brands,nutriments,serving_quantity' +
+    `&search_terms=${encodeURIComponent(q)}`;
+  try {
+    const resp = await fetch(url, { signal });
+    if (!resp.ok) return [];
+    const json = await resp.json();
+    const items = (json.products || [])
+      .map((p) => {
+        const n = p.nutriments || {};
+        const kcal = Number(n['energy-kcal_100g'] ?? (n.energy_100g ? n.energy_100g / 4.184 : NaN));
+        const name = (p.product_name_tr || p.product_name || '').trim();
+        if (!name || !Number.isFinite(kcal) || kcal <= 0 || kcal > 950) return null;
+        const brand = String(p.brands || '').split(',')[0].trim();
+        const serving = Number(p.serving_quantity) || 100;
+        return {
+          id: `off-${p.code}`,
+          name: brand ? `${name} · ${brand}` : name,
+          category: 'packaged',
+          per100g: {
+            calories: Math.round(kcal),
+            protein: Math.round((Number(n.proteins_100g) || 0) * 10) / 10,
+            carbs: Math.round((Number(n.carbohydrates_100g) || 0) * 10) / 10,
+            fat: Math.round((Number(n.fat_100g) || 0) * 10) / 10
+          },
+          defaultGram: Math.min(Math.max(Math.round(serving), 10), 500),
+          portionDesc: serving !== 100 ? `1 porsiyon ~${Math.round(serving)}g` : '100g',
+          source: 'Open Food Facts'
+        };
+      })
+      .filter(Boolean);
+    offCache.set(cacheKey, items);
+    return items;
+  } catch {
+    return [];
+  }
+}
 
 /**
  * Verilen gramaja göre kalori ve makro hesaplar

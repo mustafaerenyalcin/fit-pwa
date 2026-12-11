@@ -83,7 +83,7 @@ export default function AiMealLogger({ profile, onAddMeal }) {
     // 2. Kota kontrolü
     if (!consumeAiCredit()) {
       setShowSubModal(true);
-      setError('Günlük 3 ücretsiz AI analiz hakkın doldu. Sınırsız analiz için Atelier Black’e geçebilirsin.');
+      setError('Günlük ücretsiz AI analiz hakkın doldu. Ayarlar → Açık Beta erişimini açarak devam edebilirsin.');
       return;
     }
 
@@ -106,7 +106,7 @@ export default function AiMealLogger({ profile, onAddMeal }) {
     // Kota kontrolü
     if (!consumeAiCredit()) {
       setShowSubModal(true);
-      setError('Günlük 3 ücretsiz AI analiz hakkın doldu. Sınırsız görsel analiz için Atelier Black’e geçebilirsin.');
+      setError('Günlük ücretsiz AI analiz hakkın doldu. Ayarlar → Açık Beta erişimini açarak devam edebilirsin.');
       if (fileRef.current) fileRef.current.value = '';
       return;
     }

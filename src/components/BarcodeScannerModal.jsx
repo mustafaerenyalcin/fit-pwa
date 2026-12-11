@@ -149,8 +149,9 @@ export default function BarcodeScannerModal({ onAddMeal, onClose }) {
     if (!scanning) return;
     let active = true;
     let scanInterval = null;
-    const supported = typeof window !== 'undefined' && 'BarcodeDetector' in window;
-    setHasDetector(supported);
+    // Yerel BarcodeDetector yoksa (iOS WKWebView / bazı Android WebView'ler) ZXing WASM yedeği kullanılır
+    const supported = true;
+    setHasDetector(true);
 
     async function startCamera() {
       try {
@@ -170,9 +171,25 @@ export default function BarcodeScannerModal({ onAddMeal, onClose }) {
         }
 
         if (supported) {
-          const detector = new window.BarcodeDetector({
-            formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128']
-          });
+          const formats = ['ean_13', 'ean_8', 'upc_a', 'upc_e', 'code_128'];
+          let detector = null;
+          try {
+            if (typeof window !== 'undefined' && 'BarcodeDetector' in window) {
+              const native = await window.BarcodeDetector.getSupportedFormats?.();
+              if (!native || native.includes('ean_13')) detector = new window.BarcodeDetector({ formats });
+            }
+          } catch {
+            detector = null;
+          }
+          if (!detector) {
+            const { BarcodeDetector: ZXingDetector, setZXingModuleOverrides } = await import('barcode-detector/ponyfill');
+            const { default: wasmUrl } = await import('zxing-wasm/reader/zxing_reader.wasm?url');
+            setZXingModuleOverrides({
+              locateFile: (path, prefix) => (path.endsWith('.wasm') ? wasmUrl : prefix + path)
+            });
+            detector = new ZXingDetector({ formats });
+          }
+          if (!active) return;
           scanInterval = setInterval(async () => {
             if (!active || !videoRef.current || videoRef.current.readyState < 2 || busyDetectRef.current) return;
             try {

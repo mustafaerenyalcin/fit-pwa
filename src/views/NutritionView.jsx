@@ -22,7 +22,8 @@ import Panel from '../components/Panel.jsx';
 import ProgressBar from '../components/ProgressBar.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import BarcodeScannerModal from '../components/BarcodeScannerModal.jsx';
-import { FOOD_DATABASE, calculateFoodNutrition } from '../lib/foodDatabase.js';
+import NutritionPlanStudio from '../components/NutritionPlanStudio.jsx';
+import { calculateFoodNutrition, searchFoods, searchOpenFoodFacts } from '../lib/foodDatabase.js';
 import { FOOD_EXAMPLES, SUPPLEMENT_LIST } from '../lib/constants.js';
 import { useI18n } from '../lib/i18n.js';
 
@@ -52,6 +53,7 @@ export default function NutritionView({
 
   // Barcode Scanner Modal State
   const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
+  const [showManualForm, setShowManualForm] = useState(false);
 
   // Supplements state
   const [selectedSupplement, setSelectedSupplement] = useState('Kreatin');
@@ -111,11 +113,31 @@ export default function NutritionView({
   const todaySupplements = entries.supplement.filter((e) => e.day === day);
 
   // Search filtered foods
-  const filteredFoods = searchQuery.trim()
-    ? FOOD_DATABASE.filter((f) =>
-        f.name.toLowerCase().includes(searchQuery.toLowerCase())
-      )
-    : [];
+  const localFoods = React.useMemo(() => searchFoods(searchQuery, 10), [searchQuery]);
+  const [onlineFoods, setOnlineFoods] = React.useState([]);
+  const [onlineLoading, setOnlineLoading] = React.useState(false);
+  React.useEffect(() => {
+    const q = searchQuery.trim();
+    if (q.length < 3 || localFoods.length >= 6) {
+      setOnlineFoods([]);
+      setOnlineLoading(false);
+      return undefined;
+    }
+    const ctrl = new AbortController();
+    setOnlineLoading(true);
+    const timer = setTimeout(async () => {
+      const res = await searchOpenFoodFacts(q, { signal: ctrl.signal });
+      if (!ctrl.signal.aborted) {
+        setOnlineFoods(res.slice(0, 8));
+        setOnlineLoading(false);
+      }
+    }, 450);
+    return () => {
+      ctrl.abort();
+      clearTimeout(timer);
+    };
+  }, [searchQuery, localFoods.length]);
+  const filteredFoods = [...localFoods, ...onlineFoods];
 
   const handleSelectFoodFromDb = (food) => {
     setSelectedFood(food);
@@ -233,16 +255,27 @@ export default function NutritionView({
         />
       </div>
 
+      {/* 1. KİŞİSEL ÖNERİ BESLENME PROGRAMI & GÜNLÜK/HAFTALIK TAKİP (EN ÜSTTE) */}
+      <NutritionPlanStudio
+        day={day}
+        profile={profile}
+        entries={entries}
+        target={target}
+        totals={totals}
+        onAddMeal={onAddMeal}
+        onRemoveMeal={onRemoveMeal}
+      />
+
       <div className="twoCols">
-        {/* Add Meal / Food Search Panel */}
-        <Panel title={t('nut.addPanel')} sub={t('nut.addPanelSub')}>
+        {/* 2. HIZLI ÖĞÜN, FAVORİLER & BESİN VERİTABANI PANELİ */}
+        <Panel title="⚡ Hızlı Öğün, Favori & Barkod Ekle" sub="250+ besinde ara, barkod okut veya favorilerine tek dokunuşla bas">
           {/* Meal Category Selector */}
           <div className="mealCategoryTabs">
             {[
-              ['Kahvaltı', t('nut.catBreakfast')],
-              ['Öğle', t('nut.catLunch')],
-              ['Akşam', t('nut.catDinner')],
-              ['Ara Öğün', t('nut.catSnack')]
+              ['Kahvaltı', '🌅 ' + t('nut.catBreakfast')],
+              ['Öğle', '☀️ ' + t('nut.catLunch')],
+              ['Akşam', '🌙 ' + t('nut.catDinner')],
+              ['Ara Öğün', '🍎 ' + t('nut.catSnack')]
             ].map(([catVal, catLabel]) => (
               <button
                 key={catVal}
@@ -255,59 +288,60 @@ export default function NutritionView({
             ))}
           </div>
 
-          {/* Ücretsiz Barkod Tarayıcı Hızlı Başlatma Butonu */}
-          <div className="fx-barcodeTriggerWrap" style={{ margin: '10px 0 14px 0' }}>
-            <button
-              type="button"
-              className="fx-btn fx-solarBtn"
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                padding: '11px 16px',
-                fontSize: 13.5,
-                fontWeight: 800,
-                borderRadius: 14,
-                boxShadow: '0 4px 18px rgba(255, 77, 28, 0.22)'
-              }}
-              onClick={() => setShowBarcodeScanner(true)}
-            >
-              <Scan size={17} /> {t('nut.barcodeBtn')}
-            </button>
-          </div>
-
-          {/* Database Search Input */}
-          <div className="searchFoodBox">
-            <div className="searchInputWrapper">
-              <Search size={16} />
-              <input
-                type="text"
-                placeholder={t('nut.searchPlaceholder')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
+          {/* Barkod & Arama Yan Yana */}
+          <div className="searchFoodBox" style={{ marginTop: 10 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+              <div className="searchInputWrapper" style={{ flex: 1 }}>
+                <Search size={16} />
+                <input
+                  type="text"
+                  placeholder={t('nut.searchPlaceholder')}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+              </div>
+              <button
+                type="button"
+                className="fx-btn fx-solarBtn fx-btn--sm"
+                style={{ whiteSpace: 'nowrap', height: 42, borderRadius: 12 }}
+                onClick={() => setShowBarcodeScanner(true)}
+              >
+                <Scan size={16} /> Barkod
+              </button>
             </div>
 
-            {filteredFoods.length > 0 && (
-              <div className="searchResultsDropdown">
-                {filteredFoods.slice(0, 8).map((food) => (
+            {(filteredFoods.length > 0 || onlineLoading || searchQuery.trim().length >= 2) && searchQuery.trim() && !selectedFood && (
+              <div className="searchResultsDropdown" role="listbox">
+                {filteredFoods.slice(0, 14).map((food) => (
                   <button
                     key={food.id}
                     type="button"
+                    role="option"
                     className="searchResultItem"
                     onClick={() => handleSelectFoodFromDb(food)}
                   >
                     <div>
                       <b>{food.name}</b>
-                      <small>{food.portionDesc}</small>
+                      <small>
+                        {food.portionDesc} · P {food.per100g.protein} · K {food.per100g.carbs} · Y {food.per100g.fat}
+                        {food.source ? ` · ${food.source}` : ''}
+                      </small>
                     </div>
                     <span className="calBadge">
                       {food.per100g.calories} kcal / 100g
                     </span>
                   </button>
                 ))}
+                {onlineLoading && (
+                  <div className="searchResultItem" aria-live="polite">
+                    <small>Paketli ürünlerde aranıyor (Open Food Facts)…</small>
+                  </div>
+                )}
+                {!onlineLoading && filteredFoods.length === 0 && (
+                  <div className="searchResultItem">
+                    <small>Sonuç bulunamadı. Aşağıdan değerleri elle girebilir veya barkod tarayabilirsin.</small>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -318,7 +352,7 @@ export default function NutritionView({
               <div className="adjusterRow">
                 <span>Porsiyon Gramajı:</span>
                 <div className="gramButtons">
-                  {[50, 100, 150, 200, 250].map((g) => (
+                  {[...new Set([Number(selectedFood.defaultGram) || 100, 50, 100, 150, 200, 250])].map((g) => (
                     <button
                       key={g}
                       type="button"
@@ -338,138 +372,22 @@ export default function NutritionView({
                   className="gramInput"
                 />
               </div>
-            </div>
-          )}
-
-          {/* Input Form */}
-          <div className="formGrid" style={{ marginTop: 12 }}>
-            <label className="wide">
-              {t('nut.mealName')}
-              <input
-                value={mealName}
-                onChange={(e) => setMealName(e.target.value)}
-                placeholder="Chicken & Rice / Whey..."
-              />
-            </label>
-            <label>
-              {t('nut.calories')}
-              <input
-                type="number"
-                min="0"
-                value={calories}
-                onChange={(e) => setCalories(e.target.value)}
-                placeholder="450"
-              />
-            </label>
-            <label>
-              {t('nut.protein')}
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={protein}
-                onChange={(e) => setProtein(e.target.value)}
-                placeholder="40"
-              />
-            </label>
-            <label>
-              {t('nut.carbsG')}
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={carbs}
-                onChange={(e) => setCarbs(e.target.value)}
-                placeholder="45"
-              />
-            </label>
-            <label>
-              {t('nut.fatG')}
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={fat}
-                onChange={(e) => setFat(e.target.value)}
-                placeholder="8"
-              />
-            </label>
-          </div>
-
-          <div className="formActionButtons">
-            <button
-              type="button"
-              className="primary"
-              disabled={!mealName.trim()}
-              onClick={handleSubmitMeal}
-            >
-              <Plus size={16} /> {t('nut.saveMeal')}
-            </button>
-
-            {mealName.trim() && calories && protein && (
               <button
                 type="button"
-                className="secondary"
-                onClick={() =>
-                  saveFavorite({
-                    name: mealName.trim(),
-                    calories: Number(calories) || 0,
-                    protein: Number(protein) || 0,
-                    carbs: Number(carbs) || 0,
-                    fat: Number(fat) || 0
-                  })
-                }
+                className="primary"
+                style={{ width: '100%', marginTop: 10 }}
+                onClick={handleSubmitMeal}
               >
-                <Bookmark size={15} /> {t('nut.addFav')}
+                <Plus size={16} /> {mealName} Ekle ({calories} kcal · {protein}g P)
               </button>
-            )}
-          </div>
-        </Panel>
-
-        {/* Daily Macros & Summary Panel */}
-        <Panel title={t('nut.todayMacros')} sub={day}>
-          <div className="nutritionNumbers">
-            <div>
-              <b>{totals.protein} g</b>
-              <small>{t('nut.protein')} ({target.protein} g)</small>
-            </div>
-            <div>
-              <b>{totals.calories}</b>
-              <small>{t('nut.calories')}</small>
-            </div>
-            <div>
-              <b>{totals.carbs} g</b>
-              <small>{t('nut.carbsG')}</small>
-            </div>
-            <div>
-              <b>{totals.fat} g</b>
-              <small>{t('nut.fatG')}</small>
-            </div>
-          </div>
-
-          <ProgressBar current={totals.protein} target={target.protein} />
-
-          {/* Segmented Macro Bar */}
-          {totalCalFromMacros > 0 && (
-            <div className="macroSegmentContainer">
-              <div className="macroSegmentBar">
-                <span className="segPro" style={{ width: `${proPct}%` }} title={`Protein ${proPct}%`} />
-                <span className="segCarb" style={{ width: `${carbPct}%` }} title={`Carbs ${carbPct}%`} />
-                <span className="segFat" style={{ width: `${fatPct}%` }} title={`Fat ${fatPct}%`} />
-              </div>
-              <div className="macroSegmentLegend">
-                <span><i style={{ background: '#7ee787' }} /> {proPct}% {t('nut.protein')}</span>
-                <span><i style={{ background: '#f0883e' }} /> {carbPct}% {t('nut.carbsG')}</span>
-                <span><i style={{ background: '#e3b341' }} /> {fatPct}% {t('nut.fatG')}</span>
-              </div>
             </div>
           )}
 
-          {/* Favorites / Templates Quick Add */}
-          <div className="favoritesSection">
+          {/* Tek Tıkla Favori Öğünler */}
+          <div className="favoritesSection" style={{ marginTop: 12 }}>
             <div className="favHeader">
-              <Star size={15} className="favStar" />
-              <b>{t('nut.favTitle')}</b>
+              <Star size={14} className="favStar" />
+              <b>⭐ Sık Yenen Favoriler (Tek Dokunuşla Ekle)</b>
             </div>
             <div className="favList">
               {favorites.map((fav, i) => (
@@ -477,7 +395,7 @@ export default function NutritionView({
                   <div className="favItemMeta">
                     <b>{fav.name}</b>
                     <small>
-                      {fav.calories} kcal · {fav.protein}g P · {fav.carbs}g C
+                      {fav.calories} kcal · {fav.protein}g P · {fav.carbs}g K
                     </small>
                   </div>
                   <div className="favItemBtns">
@@ -486,7 +404,7 @@ export default function NutritionView({
                       className="pillBtn primaryPill"
                       onClick={() => addFavoriteToToday(fav)}
                     >
-                      <Plus size={13} /> {t('nut.addBtn')}
+                      <Plus size={13} /> Ekle
                     </button>
                     <button
                       type="button"
@@ -501,22 +419,157 @@ export default function NutritionView({
               ))}
             </div>
           </div>
-        </Panel>
-      </div>
 
-      {/* Today's Logged Meals & Supplements */}
-      <div className="twoCols">
-        {/* Today's Meals */}
-        <Panel title={t('nut.todayMeals')}>
+          {/* Tek Dokunuşla Hızlı Takviye (Kreatin / Whey / BCAA) */}
+          <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--fx-border)' }}>
+            <small className="fx-muted" style={{ display: 'block', marginBottom: 8, fontWeight: 700 }}>
+              💊 HIZLI TAKVİYE EKLE:
+            </small>
+            <div className="fx-quickSuppRow">
+              {[
+                ['⚡ +5g Kreatin', 'Kreatin', 5],
+                ['🥤 +30g Whey', 'Protein tozu', 30],
+                ['💪 +5g BCAA', 'BCAA', 5]
+              ].map(([label, name, grams]) => (
+                <button
+                  key={name}
+                  type="button"
+                  className="fx-btn fx-btn--ghost fx-btn--sm"
+                  onClick={() => onAddSupplement({ name, grams })}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* İsteğe Bağlı Manuel Besin / Kalori Giriş Formu */}
+          <div style={{ marginTop: 12 }}>
+            <button
+              type="button"
+              className="fx-btn fx-btn--ghost fx-btn--sm"
+              style={{ width: '100%', justifyContent: 'center' }}
+              onClick={() => setShowManualForm((v) => !v)}
+            >
+              <Plus size={14} />{' '}
+              {showManualForm ? '▲ Manuel Giriş Formunu Gizle' : '✍️ Özel Yemek / Kalori Elle Gir'}
+            </button>
+
+            {showManualForm && (
+              <div className="animate-fade-in" style={{ marginTop: 12 }}>
+                <div className="formGrid">
+                  <label className="wide">
+                    {t('nut.mealName')}
+                    <input
+                      value={mealName}
+                      onChange={(e) => setMealName(e.target.value)}
+                      placeholder="Örn: Izgara Tavuk & Pilav..."
+                    />
+                  </label>
+                  <label>
+                    {t('nut.calories')}
+                    <input
+                      type="number"
+                      min="0"
+                      value={calories}
+                      onChange={(e) => setCalories(e.target.value)}
+                      placeholder="450"
+                    />
+                  </label>
+                  <label>
+                    {t('nut.protein')}
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={protein}
+                      onChange={(e) => setProtein(e.target.value)}
+                      placeholder="40"
+                    />
+                  </label>
+                  <label>
+                    {t('nut.carbsG')}
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={carbs}
+                      onChange={(e) => setCarbs(e.target.value)}
+                      placeholder="45"
+                    />
+                  </label>
+                  <label>
+                    {t('nut.fatG')}
+                    <input
+                      type="number"
+                      min="0"
+                      step="0.5"
+                      value={fat}
+                      onChange={(e) => setFat(e.target.value)}
+                      placeholder="8"
+                    />
+                  </label>
+                </div>
+
+                <div className="formActionButtons">
+                  <button
+                    type="button"
+                    className="primary"
+                    disabled={!mealName.trim()}
+                    onClick={handleSubmitMeal}
+                  >
+                    <Plus size={16} /> {t('nut.saveMeal')}
+                  </button>
+
+                  {mealName.trim() && calories && protein && (
+                    <button
+                      type="button"
+                      className="secondary"
+                      onClick={() =>
+                        saveFavorite({
+                          name: mealName.trim(),
+                          calories: Number(calories) || 0,
+                          protein: Number(protein) || 0,
+                          carbs: Number(carbs) || 0,
+                          fat: Number(fat) || 0
+                        })
+                      }
+                    >
+                      <Bookmark size={15} /> {t('nut.addFav')}
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </Panel>
+
+        {/* 3. BUGÜN YEDİKLERİM & TAKVİYELERİM (TEK TEMİZ GÜNLÜK) */}
+        <Panel title={`🍽️ Bugün Yediklerim (${todayMeals.length} Öğün)`} sub={`${totals.calories} kcal · ${totals.protein}g Protein alındı`}>
+          {totalCalFromMacros > 0 && (
+            <div className="macroSegmentContainer" style={{ marginBottom: 14 }}>
+              <div className="macroSegmentBar">
+                <span className="segPro" style={{ width: `${proPct}%` }} title={`Protein ${proPct}%`} />
+                <span className="segCarb" style={{ width: `${carbPct}%` }} title={`Carbs ${carbPct}%`} />
+                <span className="segFat" style={{ width: `${fatPct}%` }} title={`Fat ${fatPct}%`} />
+              </div>
+              <div className="macroSegmentLegend">
+                <span><i style={{ background: '#7ee787' }} /> %{proPct} Protein</span>
+                <span><i style={{ background: '#f0883e' }} /> %{carbPct} Karb</span>
+                <span><i style={{ background: '#e3b341' }} /> %{fatPct} Yağ</span>
+              </div>
+            </div>
+          )}
+
           <div className="history">
             {todayMeals.length ? (
               todayMeals.map((m) => (
                 <div className="historyRow" key={m.id}>
                   <div>
-                    <span className="mealCatBadge">{m.payload?.category || 'Meal'}</span>
+                    <span className="mealCatBadge">{m.payload?.category || 'Öğün'}</span>
                     <b>{m.payload?.name}</b>
                     <small>
-                      {m.payload?.calories} kcal · {m.payload?.protein}g P · {m.payload?.carbs || 0}g C · {m.payload?.fat || 0}g F
+                      {m.payload?.calories} kcal · {m.payload?.protein}g P · {m.payload?.carbs || 0}g K · {m.payload?.fat || 0}g Y
                     </small>
                   </div>
                   <button
@@ -535,59 +588,7 @@ export default function NutritionView({
                 description={t('nut.noMealsDesc')}
               />
             )}
-          </div>
-        </Panel>
 
-        {/* Supplement Tracking */}
-        <Panel title={t('nut.suppTitle')} sub={t('nut.suppSub')}>
-          <div className="measureInput">
-            <label>
-              Takviye
-              <select
-                value={selectedSupplement}
-                onChange={(e) => {
-                  setSelectedSupplement(e.target.value);
-                  if (e.target.value === 'Kreatin') setSupplementDose('5');
-                  if (e.target.value === 'Protein tozu') setSupplementDose('30');
-                  if (e.target.value === 'BCAA') setSupplementDose('5');
-                }}
-              >
-                {SUPPLEMENT_LIST.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label>
-              Doz (Gram)
-              <input
-                type="number"
-                min="1"
-                max="100"
-                step="0.5"
-                value={supplementDose}
-                onChange={(e) => setSupplementDose(e.target.value)}
-              />
-            </label>
-
-            <button
-              type="button"
-              className="primary"
-              disabled={!supplementDose || Number(supplementDose) <= 0}
-              onClick={() => {
-                onAddSupplement({
-                  name: selectedSupplement,
-                  grams: Number(supplementDose) || 0
-                });
-              }}
-            >
-              <Plus size={16} /> Kullanımı Kaydet
-            </button>
-          </div>
-
-          <div className="history" style={{ marginTop: 14 }}>
             {todaySupplements.map((s) => (
               <div className="historyRow" key={s.id}>
                 <span>
@@ -606,39 +607,8 @@ export default function NutritionView({
               </div>
             ))}
           </div>
-
-          <div className="supplementScientificNotice">
-            <Info size={16} />
-            <div>
-              <b>Bilimsel Takviye Notu:</b>
-              <p>
-                <b>Kreatin:</b> Günde 3–5g düzenli kullanım kas gücü ve dolgunluğunda kanıtlanmış
-                fayda sağlar; bol su ile tüketilmelidir.
-              </p>
-              <p>
-                <b>Protein tozu:</b> Günlük besinlerle protein hedefini karşılayamadığında pratik bir
-                destektir.
-              </p>
-              <p>
-                <b>BCAA:</b> Günlük protein alımın yeterliyse BCAA ek bir kas yapımı sağlamaz;
-                öncelik dengeli beslenmedir.
-              </p>
-            </div>
-          </div>
         </Panel>
       </div>
-
-      {/* Turkish Protein Source Cheat Sheet */}
-      <Panel title="Pratik Türk Proteini Kaynakları">
-        <div className="history">
-          {FOOD_EXAMPLES.map(([name, note]) => (
-            <div className="historyRow" key={name}>
-              <span>{name}</span>
-              <b className="lightText">{note}</b>
-            </div>
-          ))}
-        </div>
-      </Panel>
 
       {/* Ücretsiz Barkod Tarayıcı Modalı */}
       {showBarcodeScanner && (
