@@ -2,32 +2,23 @@
   "appId": "com.fitatelier.app",
   "appName": "FIT. ATELIER",
   "webDir": "dist",
-  "bundledWebRuntime": false,
   "server": {
     "androidScheme": "https",
     "iosScheme": "ionic"
   },
   "plugins": {
-    "SplashScreen": {
-      "launchShowDuration": 1500,
-      "backgroundColor": "#080b0f",
-      "showSpinner": false,
-      "androidSplashResourceName": "splash",
-      "androidScaleType": "CENTER_CROP"
-    },
     "StatusBar": {
       "style": "DARK",
       "backgroundColor": "#080b0f",
       "overlaysWebView": false
     },
-    "Keyboard": {
-      "resize": "body",
-      "style": "DARK",
-      "resizeOnFullScreen": true
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_fit",
+      "iconColor": "#ff4d3b"
     }
   },
   "ios": {
-    "contentInset": "always",
+    "contentInset": "never",
     "preferredContentMode": "mobile",
     "allowsLinkPreview": false,
     "handleApplicationURL": true

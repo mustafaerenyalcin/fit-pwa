@@ -4,7 +4,7 @@
     "details": [
       {
         "appID": "TEAMID.com.fitatelier.app",
-        "paths": ["/*", "/?family=*"]
+        "paths": ["/*", "/?family=*", "/?squad_nut=*"]
       }
     ]
   },

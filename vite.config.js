@@ -11,6 +11,8 @@ function netlifyFunctionDevPlugin() {
     configureServer(server) {
       const env = loadEnv('development', process.cwd(), '');
       Object.assign(process.env, env);
+      // Yerel geliştirmede misafir ('local:') hesapla AI denenebilsin
+      if (!process.env.ALLOW_LOCAL_AI) process.env.ALLOW_LOCAL_AI = 'true';
 
       server.middlewares.use('/.netlify/functions/fit-coach', async (req, res) => {
         try {
@@ -55,7 +57,7 @@ export default defineConfig({
           'vendor-react': ['react', 'react-dom'],
           'vendor-icons': ['lucide-react'],
           'vendor-supabase': ['@supabase/supabase-js'],
-          'vendor-capacitor': ['@capacitor/core', '@capacitor/local-notifications'],
+          'vendor-capacitor': ['@capacitor/core', '@capacitor/local-notifications', '@capacitor/app'],
           'data-exercises': ['./src/lib/exerciseMedia.js', './src/lib/workoutPlans.js', './src/lib/exerciseGuide.js'],
           'data-nutrition': ['./src/lib/foodDatabase.js', './src/lib/programGenerator.js'],
           'vendor-i18n': ['./src/lib/i18n.js']

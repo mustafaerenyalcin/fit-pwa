@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">FIT. ATELIER</string>
+    <string name="title_activity_main">FIT. ATELIER</string>
+    <string name="package_name">com.fitatelier.app</string>
+    <string name="custom_url_scheme">com.fitatelier.app</string>
+</resources>

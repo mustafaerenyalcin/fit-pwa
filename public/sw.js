@@ -4,7 +4,7 @@
  * and immediate network-first for document navigation.
  */
 
-const CACHE_NAME = 'fit-atelier-v3.6.0';
+const CACHE_NAME = 'fit-atelier-v5.1.0';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -86,7 +86,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((response) => {
-          if (response && response.ok) {
+          const ct = response?.headers?.get('content-type') || '';
+          if (response && response.ok && ct.includes('text/html') && (url.pathname === '/' || url.pathname === '/index.html')) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put('/', copy));
           }
