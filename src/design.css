@@ -113,136 +113,10 @@ html body .fx-modernAppShell .fx-dockItem.active .fx-dockIconBox {
 /* ---------------------------------------------------------------------
    Ortak yapı taşları
    --------------------------------------------------------------------- */
-.dz-card {
-  background: var(--dz-surface);
-  border: 1px solid var(--dz-line);
-  border-radius: var(--dz-r-lg);
-  padding: var(--dz-s5) var(--dz-s4);
-  color: var(--dz-text);
-  font-family: var(--dz-font);
-}
-
-.dz-eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dz-text-3);
-  margin: 0;
-}
-
-.dz-num {
-  font-family: var(--dz-font-display);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  letter-spacing: 0.01em;
-}
 
 /* ---------------------------------------------------------------------
    Disiplin başlığı: seri + yolculuk günü + hafta şeridi
    --------------------------------------------------------------------- */
-.dz-hero {
-  display: grid;
-  gap: var(--dz-s5);
-}
-
-.dz-heroTop {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--dz-s3);
-}
-
-.dz-heroHello {
-  margin: 0;
-  font-size: 15px;
-  color: var(--dz-text-2);
-}
-.dz-heroHello strong {
-  color: var(--dz-text);
-  font-weight: 700;
-}
-
-.dz-level {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--dz-line-strong);
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--dz-text-2);
-  white-space: nowrap;
-}
-
-.dz-heroMain {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  gap: var(--dz-s4);
-}
-
-.dz-streak {
-  display: flex;
-  align-items: center;
-  gap: var(--dz-s3);
-}
-
-.dz-streakIcon {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--dz-r);
-  display: grid;
-  place-items: center;
-  background: var(--dz-surface-2);
-  color: var(--dz-text-3);
-  flex-shrink: 0;
-}
-.dz-streakIcon.is-lit {
-  background: var(--dz-accent-soft);
-  color: var(--dz-accent);
-}
-
-.dz-streakValue {
-  font-size: 56px;
-}
-.dz-streakLabel {
-  display: block;
-  margin-top: 4px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dz-text-2);
-}
-
-.dz-journey {
-  text-align: right;
-}
-.dz-journey .dz-num {
-  font-size: 28px;
-  color: var(--dz-text);
-}
-.dz-journey small {
-  display: block;
-  margin-top: 4px;
-  font-size: 12px;
-  color: var(--dz-text-3);
-}
-
-.dz-status {
-  display: flex;
-  align-items: center;
-  gap: var(--dz-s2);
-  padding: 10px 12px;
-  border-radius: var(--dz-r);
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.dz-status svg {
-  flex-shrink: 0;
-}
 .dz-status--done {
   background: var(--dz-up-soft);
   color: var(--dz-up);
@@ -256,96 +130,9 @@ html body .fx-modernAppShell .fx-dockItem.active .fx-dockIconBox {
   color: var(--dz-accent);
 }
 
-.dz-week {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 6px;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.dz-weekDay {
-  display: grid;
-  justify-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--dz-text-3);
-}
-
-.dz-weekMark {
-  width: 100%;
-  max-width: 40px;
-  aspect-ratio: 1;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  font-family: var(--dz-font-display);
-  font-size: 16px;
-  font-weight: 700;
-  border: 1px solid var(--dz-line);
-  color: var(--dz-text-3);
-  background: transparent;
-}
-.dz-weekMark.is-workout {
-  background: var(--dz-accent);
-  border-color: var(--dz-accent);
-  color: var(--dz-on-accent);
-}
-.dz-weekMark.is-logged {
-  border-color: var(--dz-accent);
-  color: var(--dz-accent);
-}
-.dz-weekMark.is-missed {
-  background: var(--dz-surface-2);
-  border-color: transparent;
-  color: var(--dz-text-3);
-}
-.dz-weekMark.is-future {
-  border-style: dashed;
-  opacity: 0.6;
-}
-.dz-weekDay.is-today {
-  color: var(--dz-text);
-}
-.dz-weekDay.is-today .dz-weekMark {
-  box-shadow: 0 0 0 2px var(--dz-bg), 0 0 0 4px var(--dz-text);
-}
-
-.dz-heroFoot {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--dz-s3);
-  font-size: 13px;
-  color: var(--dz-text-3);
-}
-.dz-heroFoot b {
-  color: var(--dz-text-2);
-  font-weight: 700;
-}
-
 /* ---------------------------------------------------------------------
    Performans paneli
    --------------------------------------------------------------------- */
-.dz-perfHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--dz-s3);
-  margin-bottom: var(--dz-s4);
-}
-
-.dz-verdict {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
-  border-radius: 999px;
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
-}
 .dz-verdict--up {
   background: var(--dz-up-soft);
   color: var(--dz-up);
@@ -360,201 +147,15 @@ html body .fx-modernAppShell .fx-dockItem.active .fx-dockIconBox {
   color: var(--dz-text-2);
 }
 
-.dz-perfGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--dz-line);
-  border: 1px solid var(--dz-line);
-  border-radius: var(--dz-r);
-  overflow: hidden;
-}
-
-.dz-stat {
-  background: var(--dz-surface);
-  padding: var(--dz-s4);
-  min-width: 0;
-}
-.dz-stat .dz-eyebrow {
-  margin-bottom: var(--dz-s2);
-}
-.dz-statValue {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-  white-space: nowrap;
-}
-.dz-statValue .dz-num {
-  font-size: 32px;
-}
-.dz-statValue small {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--dz-text-3);
-}
-.dz-statSub {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin-top: 6px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--dz-text-3);
-}
-.dz-statSub.is-up {
-  color: var(--dz-up);
-}
-.dz-statSub.is-down {
-  color: var(--dz-warn);
-}
-
-.dz-segments {
-  display: flex;
-  gap: 4px;
-  margin-top: 10px;
-}
-.dz-segments span {
-  flex: 1;
-  height: 6px;
-  border-radius: 3px;
-  background: var(--dz-surface-2);
-}
-.dz-segments span.is-on {
-  background: var(--dz-accent);
-}
-
 /* ---------------------------------------------------------------------
    Hızlı eylemler: emojisiz, sade liste
    --------------------------------------------------------------------- */
-.dz-actions {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--dz-s2);
-}
-.dz-action {
-  display: flex;
-  align-items: center;
-  gap: var(--dz-s3);
-  min-height: 56px;
-  padding: var(--dz-s3);
-  border: 1px solid var(--dz-line);
-  border-radius: var(--dz-r);
-  background: var(--dz-surface);
-  color: var(--dz-text);
-  font-family: var(--dz-font);
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 160ms var(--dz-ease), background-color 160ms var(--dz-ease);
-}
-.dz-action:hover {
-  border-color: var(--dz-line-strong);
-  background: var(--dz-surface-2);
-}
-.dz-action:active {
-  transform: scale(0.98);
-}
-.dz-action:focus-visible,
-.dz-card button:focus-visible {
-  outline: 2px solid var(--dz-accent);
-  outline-offset: 2px;
-}
-.dz-actionIcon {
-  width: 36px;
-  height: 36px;
-  border-radius: 10px;
-  display: grid;
-  place-items: center;
-  background: var(--dz-surface-2);
-  color: var(--dz-text-2);
-  flex-shrink: 0;
-}
-.dz-action strong {
-  display: block;
-  font-size: 14px;
-  font-weight: 700;
-}
-.dz-action small {
-  display: block;
-  margin-top: 2px;
-  font-size: 12px;
-  color: var(--dz-text-3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dz-action {
-    transition: none;
-  }
-  .dz-action:active {
-    transform: none;
-  }
-}
 
 /* ---------------------------------------------------------------------
    Eski ana ekran kartlarını aynı dile çek (geçiş katmanı).
    Eski CSS'te yoğun !important olduğu için burada da gerekiyor;
    bileşenler yeniden yazıldıkça bu blok küçülecek.
    --------------------------------------------------------------------- */
-html body .fx-modernAppShell :is(.fx-zenHeroCard, .fx-yazioCard, .fx-questsCard, .fx-zenRecoverySection) {
-  background: var(--dz-surface) !important;
-  border: 1px solid var(--dz-line) !important;
-  border-radius: var(--dz-r-lg) !important;
-  box-shadow: none !important;
-  color: var(--dz-text);
-}
-html body .fx-modernAppShell :is(.fx-zenHeroCard, .fx-yazioCard, .fx-questsCard)::before,
-html body .fx-modernAppShell :is(.fx-zenHeroCard, .fx-yazioCard, .fx-questsCard)::after {
-  display: none !important;
-}
-html body .fx-modernAppShell :is(
-  .fx-hevyMovePill, .fx-yazioMainGrid, .fx-yazioWaterBox, .fx-yazioMealSlot,
-  .fx-questRow, .fx-zenFactorCell, .fx-yazioQuickPill, .fx-waterGlassBtn
-) {
-  background: var(--dz-surface-2) !important;
-  border-color: transparent !important;
-  box-shadow: none !important;
-}
-html body .fx-modernAppShell :is(.fx-heroRewardPill, .fx-zenReadinessPill, .fx-questToggleBtn) {
-  background: transparent !important;
-  border: 1px solid var(--dz-line-strong) !important;
-  color: var(--dz-text-2) !important;
-  box-shadow: none !important;
-}
-html body .fx-modernAppShell :is(.fx-hevyMoveIndex, .fx-moveNum) {
-  background: transparent !important;
-  color: var(--dz-text-3) !important;
-  border: 1px solid var(--dz-line-strong) !important;
-  font-family: var(--dz-font-display);
-}
-html body .fx-modernAppShell :is(.fx-zenHeroTitle, .fx-yazioCard h3, .fx-questsCard h3) {
-  color: var(--dz-text) !important;
-  letter-spacing: -0.01em;
-}
-html body .fx-modernAppShell :is(.fx-zenHeroSub, .fx-yazioCard small, .fx-hevyMoveInfo small) {
-  color: var(--dz-text-2) !important;
-}
-html body .fx-modernAppShell .fx-zenHeroCard :is(.fx-neonActionBtn, .fx-btn--primary) {
-  background: var(--dz-accent) !important;
-  color: var(--dz-on-accent) !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  min-height: 52px;
-  font-weight: 800;
-}
-html body .fx-modernAppShell .fx-zenHeroCard .fx-zenHeroActions .fx-btn:not(.fx-btn--primary):not(.fx-neonActionBtn) {
-  background: transparent !important;
-  border: 1px solid var(--dz-line-strong) !important;
-  color: var(--dz-text) !important;
-  box-shadow: none !important;
-}
-html body .fx-modernAppShell .fx-yazioBarFill {
-  box-shadow: none !important;
-}
-html body .fx-modernAppShell .fx-yazioIconBadge {
-  background: var(--dz-accent-soft) !important;
-  color: var(--dz-accent) !important;
-  box-shadow: none !important;
-}
 
 /* =====================================================================
    GLOBAL GEÇİŞ KATMANI — eski --fx-* değişkenlerini yeni token'lara bağlar.
@@ -595,18 +196,6 @@ html body {
 }
 
 /* Kartlar ve modüller: düz yüzey, tek ince çizgi, gölge/parıltı yok */
-html body .fx-modernAppShell :is(.fx-card, .fx-glassModule, .fx-quizCard, .fx-scienceGuideBox, .fx-panel) {
-  background: var(--dz-surface) !important;
-  background-image: none !important;
-  border: 1px solid var(--dz-line) !important;
-  border-radius: var(--dz-r-lg) !important;
-  box-shadow: none !important;
-  backdrop-filter: none !important;
-}
-html body .fx-modernAppShell :is(.fx-card, .fx-glassModule)::before,
-html body .fx-modernAppShell :is(.fx-card, .fx-glassModule)::after {
-  display: none !important;
-}
 
 /* Butonlar: birincil = vurgu dolu, ikincil = çerçeveli, metin = yalın */
 html body :is(.fx-modernAppShell, .fx-modal) .fx-btn {
@@ -619,14 +208,6 @@ html body :is(.fx-modernAppShell, .fx-modal) .fx-btn {
   min-height: 44px;
   transition: background-color 160ms var(--dz-ease), border-color 160ms var(--dz-ease);
 }
-html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-btn--primary, .fx-solarBtn, .fx-neonActionBtn) {
-  background: var(--dz-accent) !important;
-  color: var(--dz-on-accent) !important;
-  border: 1px solid var(--dz-accent) !important;
-  box-shadow: none !important;
-  text-shadow: none !important;
-  background-image: none !important;
-}
 html body :is(.fx-modernAppShell, .fx-modal) .fx-btn--ghost {
   background: transparent !important;
   color: var(--dz-text) !important;
@@ -637,13 +218,6 @@ html body :is(.fx-modernAppShell, .fx-modal) .fx-btn--ghost:hover {
 }
 
 /* Seçim çipleri: pasif = yüzey, aktif = vurgu çerçeve */
-html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-chip, .fx-tag, .fx-cardTag, .fx-statusPill, .fx-zonePill) {
-  background: var(--dz-surface-2) !important;
-  border: 1px solid transparent !important;
-  color: var(--dz-text-2) !important;
-  box-shadow: none !important;
-  font-weight: 600;
-}
 html body :is(.fx-modernAppShell, .fx-modal) .fx-chip {
   min-height: 40px;
 }
@@ -692,11 +266,6 @@ html body .fx-alert--error {
 }
 
 /* Rakam gösterimleri tek yazı tipinde */
-html body .fx-modernAppShell :is(.fx-monoVal, .fx-statDigits) {
-  font-family: var(--dz-font-display) !important;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-}
 
 /* Ekran içi alt sekmeler (Günün Antrenmanı / Hazır Programlar ...) */
 html body .fx-modernAppShell :is(.fx-segmented, .fx-subTabs, .fx-trainingTabs, .fx-nutritionTabs) {
@@ -734,19 +303,6 @@ html body .fx-modernAppShell .fx-segmented > button:is(.active, [aria-selected='
   background: var(--dz-surface-2) !important;
   color: var(--dz-text) !important;
 }
-html body .fx-modernAppShell :is(.fx-dayTabPill, .planSwitchBtn, .fx-categoryPill) {
-  background: var(--dz-surface) !important;
-  border: 1px solid var(--dz-line) !important;
-  color: var(--dz-text-2) !important;
-  box-shadow: none !important;
-  min-height: 40px;
-  font-weight: 700;
-}
-html body .fx-modernAppShell :is(.fx-dayTabPill, .planSwitchBtn, .fx-categoryPill).active {
-  background: var(--dz-text) !important;
-  border-color: var(--dz-text) !important;
-  color: var(--dz-bg) !important;
-}
 html body .fx-modernAppShell .planSwitcher {
   background: transparent !important;
   border: 0 !important;
@@ -770,193 +326,14 @@ html body .fx-modernAppShell :is(.primary, .startLiveBtn) {
 /* ---------------------------------------------------------------------
    Antrenman: hareket satırı mobilde iki satıra düzgün kırılsın
    --------------------------------------------------------------------- */
-html body .fx-modernAppShell .fx-studioExCard {
-  background: var(--dz-surface-2) !important;
-  border: 0 !important;
-  border-radius: var(--dz-r) !important;
-  box-shadow: none !important;
-  padding: 12px !important;
-  margin-bottom: 8px;
-}
-html body .fx-modernAppShell .fx-studioExCard .exerciseIndex {
-  font-family: var(--dz-font-display);
-  color: var(--dz-text-3) !important;
-}
-html body .fx-modernAppShell .fx-studioExCard .exerciseInfoCol,
-html body .fx-modernAppShell .fx-studioExCard .exTitleRow,
-html body .fx-modernAppShell .fx-studioExCard .exTitleRow b {
-  text-align: left !important;
-  color: var(--dz-text) !important;
-}
-html body .fx-modernAppShell .fx-studioExCard .exerciseSubDesc {
-  color: var(--dz-text-2) !important;
-}
-html body .fx-modernAppShell :is(.fx-exPresetPill, .guideButton, .fx-exCheckPill) {
-  background: transparent !important;
-  border: 1px solid var(--dz-line-strong) !important;
-  color: var(--dz-text) !important;
-  box-shadow: none !important;
-  min-height: 40px;
-  border-radius: 10px !important;
-}
-html body .fx-modernAppShell .fx-exCheckPill:is(.done, .active, [aria-pressed='true']) {
-  background: var(--dz-accent) !important;
-  border-color: var(--dz-accent) !important;
-  color: var(--dz-on-accent) !important;
-}
-@media (max-width: 640px) {
-  html body .fx-modernAppShell .fx-studioExCard .exerciseMainRow {
-    display: grid !important;
-    grid-template-columns: auto 48px minmax(0, 1fr);
-    gap: 10px 12px;
-    align-items: center;
-  }
-  html body .fx-modernAppShell .fx-studioExCard .exerciseInfoCol {
-    width: auto !important;
-    min-width: 0;
-  }
-  html body .fx-modernAppShell .fx-studioExCard .fx-exCardRightCluster {
-    grid-column: 1 / -1;
-    width: 100% !important;
-  }
-  html body .fx-modernAppShell .fx-studioExCard .fx-exActionGroup {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: wrap;
-    gap: 8px;
-    justify-content: flex-start !important;
-    width: 100% !important;
-  }
-  html body .fx-modernAppShell .fx-studioExCard .fx-exActionGroup > button {
-    flex: 1 1 auto;
-    justify-content: center;
-  }
-}
 
 /* ---------------------------------------------------------------------
    Araçlar: görselli kare kartlar yerine sade liste
    --------------------------------------------------------------------- */
-html body .fx-modernAppShell :is(.fx-cockpitHeroBar, .fx-atelierHeroBar) {
-  background: transparent !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  padding: 4px 0 !important;
-}
 html body .fx-modernAppShell .fx-atelierEyebrow {
   color: var(--dz-text-3) !important;
   letter-spacing: 0.08em;
   font-size: 12px;
-}
-html body .fx-modernAppShell .fx-atelierDisplay {
-  font-family: var(--dz-font-display) !important;
-  font-size: 40px !important;
-  line-height: 1 !important;
-  color: var(--dz-text) !important;
-  background: none !important;
-  -webkit-text-fill-color: currentColor !important;
-}
-html body .fx-modernAppShell .fx-cockpitSub {
-  color: var(--dz-text-2) !important;
-}
-html body .fx-modernAppShell .fx-toolsBentoGrid {
-  display: grid !important;
-  grid-template-columns: 1fr !important;
-  gap: 8px !important;
-}
-@media (min-width: 760px) {
-  html body .fx-modernAppShell .fx-toolsBentoGrid {
-    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-  }
-}
-html body .fx-modernAppShell .fx-squareToolCard {
-  display: grid !important;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-  grid-template-areas: 'icon body go';
-  align-items: center;
-  gap: 12px;
-  min-height: 72px !important;
-  aspect-ratio: auto !important;
-  height: auto !important;
-  padding: 12px 14px !important;
-  background: var(--dz-surface) !important;
-  background-image: none !important;
-  border: 1px solid var(--dz-line) !important;
-  border-radius: var(--dz-r) !important;
-  box-shadow: none !important;
-  text-align: left;
-  color: var(--dz-text) !important;
-  transform: none !important;
-}
-html body .fx-modernAppShell .fx-squareToolCard::before,
-html body .fx-modernAppShell .fx-squareToolCard::after {
-  display: none !important;
-}
-html body .fx-modernAppShell .fx-squareToolCard:hover {
-  border-color: var(--dz-line-strong) !important;
-  background: var(--dz-surface-2) !important;
-}
-html body .fx-modernAppShell .fx-squareToolCard:focus-visible {
-  outline: 2px solid var(--dz-accent);
-  outline-offset: 2px;
-}
-html body .fx-modernAppShell .fx-squareToolTop {
-  grid-area: icon;
-  display: block !important;
-  margin: 0 !important;
-}
-html body .fx-modernAppShell .fx-squareToolSymbolBox {
-  width: 44px !important;
-  height: 44px !important;
-  border-radius: 12px !important;
-  display: grid !important;
-  place-items: center;
-  background: var(--dz-surface-2) !important;
-  border: 0 !important;
-  box-shadow: none !important;
-  color: var(--dz-text-2) !important;
-}
-html body .fx-modernAppShell .fx-squareToolBody {
-  grid-area: body;
-  margin: 0 !important;
-  min-width: 0;
-}
-html body .fx-modernAppShell .fx-squareToolTitle {
-  font-size: 16px !important;
-  font-weight: 700 !important;
-  margin: 0 0 2px !important;
-  color: var(--dz-text) !important;
-}
-html body .fx-modernAppShell .fx-squareToolSub {
-  font-size: 13px !important;
-  line-height: 1.4 !important;
-  margin: 0 !important;
-  color: var(--dz-text-3) !important;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-html body .fx-modernAppShell .fx-squareToolBottom {
-  grid-area: go;
-  margin: 0 !important;
-}
-html body .fx-modernAppShell .fx-openToolLink {
-  font-size: 0 !important;
-  color: var(--dz-text-3) !important;
-}
-html body .fx-modernAppShell .fx-openToolLink svg {
-  width: 18px;
-  height: 18px;
-}
-html body .fx-modernAppShell :is(.fx-miniToolSquare, .fx-bottomDockTile) {
-  background: var(--dz-surface-2) !important;
-  border: 1px solid transparent !important;
-  color: var(--dz-text-2) !important;
-  box-shadow: none !important;
-}
-html body .fx-modernAppShell :is(.fx-miniToolSquare, .fx-bottomDockTile).active {
-  border-color: var(--dz-accent) !important;
-  color: var(--dz-accent) !important;
 }
 
 /* ---------------------------------------------------------------------

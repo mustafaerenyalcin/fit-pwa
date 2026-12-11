@@ -16,11 +16,14 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
-import './style.css';
-import './app.css';
-import './leap-unified-theme.css';
-import './polish.css';
+import './styles/base.css';
 import './design.css';
+import './styles/home.css';
+import './styles/training.css';
+import './styles/nutrition.css';
+import './styles/coach.css';
+import './styles/tools.css';
+import './styles/settings.css';
 
 createRoot(document.getElementById('root')).render(
   <ErrorBoundary>

@@ -1,0 +1,548 @@
+/* nutrition ekranına ait stiller. tools/css-move.mjs ile eski dosyalardan taşındı. */
+.fx-mealInputRow textarea { resize: none; min-height: 64px; line-height: 1.4; }
+.fx-mealActions { display: flex; gap: 10px; margin-top: 10px; }
+.fx-mealPhoto { width: 100%; max-height: 220px; object-fit: cover; border-radius: 14px; margin-bottom: 12px; }
+.fx-mealItems { display: grid; gap: 10px; }
+.fx-mealItem { padding: 12px; border-radius: 14px; background: var(--fx-surface-2); border: 1px solid var(--fx-border); }
+.fx-mealItemTop { display: flex; gap: 6px; align-items: center; }
+.fx-mealItem input {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--fx-text);
+  outline: none;
+  padding: 4px 0;
+}
+.fx-mealItemTop input { font-weight: 700; }
+.fx-mealItem .fx-portion { color: var(--fx-muted); font-size: 14px; }
+.fx-macroInputs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+.fx-macroInputs label { display: flex; flex-direction: column; align-items: center; padding: 6px; border-radius: 10px; background: var(--fx-surface-3); }
+.fx-macroInputs input { text-align: center; font-weight: 800; padding: 2px 0; }
+.fx-macroInputs small { font-size: 11px; color: var(--fx-muted); }
+.fx-mealTotal { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 14px 0 6px; flex-wrap: wrap; }
+.fx-mealTotal b { font-size: 22px; color: var(--fx-accent); }
+.fx-mealTotal span { color: var(--fx-muted); font-size: 13px; }
+.fx-mealResult .fx-choiceRow { margin: 12px 0; }
+.fx-comboList { display: grid; gap: 10px; }
+.fx-comboCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+}
+.fx-comboInfo { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.fx-comboInfo b { font-size: 14px; }
+.fx-comboBadges { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.fx-shoppingDrawer {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--fx-border);
+  animation: fx-fade 0.2s ease;
+}
+.fx-shoppingGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 8px;
+}
+.fx-shopItem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.fx-shopItem.done {
+  opacity: 0.6;
+  background: var(--fx-accent-soft);
+  border-color: rgba(179, 244, 111, 0.3);
+}
+.fx-shopItem.done b { text-decoration: line-through; }
+.fx-shopItem b { display: block; font-size: 13px; }
+.fx-shopItem small { display: block; font-size: 11px; color: var(--fx-muted); }
+.fx-voiceActiveBanner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: rgba(255, 107, 122, 0.14);
+  border: 1px solid rgba(255, 107, 122, 0.4);
+  color: #ffb8bf;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.fx-macroBox {
+  display: flex;
+  flex-direction: column;
+}
+.fx-macroBox b {
+  margin: 4px 0 2px;
+}
+.fx-macroBox span {
+  font-size: 11.5px;
+  color: var(--fx-muted);
+}
+.fx-barcodeModal {
+  max-width: 480px !important;
+  background: rgba(12, 14, 22, 0.96) !important;
+  border: 1px solid rgba(0, 240, 255, 0.3) !important;
+}
+.fx-barcodeCameraContainer {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fx-viewfinderBox {
+  position: relative;
+  width: 100%;
+  height: 250px;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #000;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fx-cameraFeed {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.fx-viewfinderTarget {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 210px;
+  height: 130px;
+  pointer-events: none;
+}
+.fx-targetCorner {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  border-color: #00f0ff;
+  border-style: solid;
+}
+.fx-targetCorner.top-left {
+  top: 0;
+  left: 0;
+  border-width: 3px 0 0 3px;
+  border-top-left-radius: 8px;
+}
+.fx-targetCorner.top-right {
+  top: 0;
+  right: 0;
+  border-width: 3px 3px 0 0;
+  border-top-right-radius: 8px;
+}
+.fx-targetCorner.bottom-left {
+  bottom: 0;
+  left: 0;
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 8px;
+}
+.fx-targetCorner.bottom-right {
+  bottom: 0;
+  right: 0;
+  border-width: 0 3px 3px 0;
+  border-bottom-right-radius: 8px;
+}
+.fx-barcodeLaserLine {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #00f0ff, #ff4d1c, transparent);
+  box-shadow: 0 0 12px #00f0ff;
+  animation: barcodeLaserScan 2s infinite ease-in-out;
+}
+.fx-scannerHint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.75);
+  backdrop-filter: blur(8px);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  white-space: nowrap;
+}
+.fx-cameraFallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 16px;
+  text-align: center;
+  background: rgba(245, 196, 81, 0.05);
+  border: 1px dashed rgba(245, 196, 81, 0.35);
+  border-radius: 16px;
+  gap: 10px;
+}
+.fx-cameraFallback p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--fx-muted);
+  line-height: 1.5;
+}
+.fx-sampleBarcodesSection {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fx-sampleBarcodePills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fx-sampleBarcodeBtn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 11.5px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+.fx-sampleBarcodeBtn:hover {
+  background: rgba(0, 240, 255, 0.12);
+  border-color: rgba(0, 240, 255, 0.4);
+  color: #00f0ff;
+}
+.fx-manualBarcodeInputRow {
+  display: flex;
+  gap: 8px;
+}
+.fx-manualBarcodeInputRow input {
+  flex: 1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #fff;
+  font-size: 13px;
+}
+.fx-scannedResultCard {
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(0, 240, 255, 0.35);
+  border-radius: 18px;
+  padding: 18px;
+}
+.fx-scannedHeader {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.fx-scannedHeader h4 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: #fff;
+}
+.fx-macroTrioGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+.fx-macroBox {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid;
+  border-radius: 12px;
+  padding: 12px;
+  text-align: center;
+}
+.fx-macroBox small {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.5px;
+}
+.fx-macroBox b {
+  font-size: 18px;
+  font-weight: 900;
+  color: #fff;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  display: block;
+  margin-top: 4px;
+}
+.fx-scannedActions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+.fx-nutBioBanner {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+}
+.fx-nutBioItem {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fx-nutBioItem small {
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  color: var(--fx-muted);
+  font-weight: 700;
+}
+.fx-nutBioItem b {
+  font-size: 13.5px;
+  color: var(--fx-text);
+}
+.fx-nutBuilderBox {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid var(--fx-border-strong);
+}
+.fx-nutBuilderBox textarea {
+  width: 100%;
+  resize: vertical;
+  margin-top: 6px;
+}
+.fx-nutFormRow {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 12px;
+}
+
+@media (max-width: 720px) {
+.fx-nutFormRow {
+    grid-template-columns: 1fr;
+  }
+}
+.fx-nutBuilderActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.fx-nutTrackerSummary {
+  padding: 14px;
+  border-radius: 16px;
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.09), rgba(0, 240, 255, 0.03));
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+.fx-nutTrackerTop {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.fx-nutAdherenceBadge {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  padding: 6px 12px;
+  border-radius: 12px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border-strong);
+}
+.fx-nutAdherenceBadge b {
+  font-size: 18px;
+  color: #10b981;
+  line-height: 1.1;
+}
+.fx-nutAdherenceBadge small {
+  font-size: 11px;
+  color: var(--fx-muted);
+}
+.fx-nutProgressTrack {
+  width: 100%;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--fx-surface-3);
+  overflow: hidden;
+  margin: 10px 0;
+}
+.fx-nutProgressFill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.28s ease;
+}
+.fx-nutMacroStatusRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--fx-muted);
+}
+.fx-nutMacroStatusRow b {
+  color: var(--fx-text);
+}
+.fx-nutSlotsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.fx-nutSlotCard {
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border-radius: 16px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.fx-nutSlotCard.done {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.06);
+}
+.fx-nutSlotCard.partial {
+  border-color: rgba(245, 158, 11, 0.4);
+}
+.fx-nutSlotHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.fx-nutSlotTimeTag {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.fx-nutSlotTimeTag small {
+  font-size: 11px;
+  color: var(--fx-muted);
+  font-weight: 600;
+}
+.fx-nutSlotMacros {
+  font-size: 11.5px;
+  color: var(--fx-muted);
+}
+.fx-nutSlotMacros b {
+  color: var(--fx-text);
+}
+.fx-nutSlotTitle {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.fx-nutItemsList {
+  margin: 0 0 10px;
+  padding-left: 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--fx-text);
+  flex: 1;
+}
+.fx-nutSlotActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: auto;
+}
+.fx-nutDonePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  font-size: 12px;
+  font-weight: 700;
+}
+.fx-nutWeeklyStrip {
+  padding: 13px;
+  border-radius: 14px;
+  background: var(--fx-surface-2);
+  border: 1px solid var(--fx-border);
+}
+.fx-nutWeeklyHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.fx-nutWeekDaysRow {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.fx-nutWeekDayPill {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--fx-border);
+  background: var(--fx-surface-1);
+  text-align: center;
+}
+.fx-nutWeekDayPill small {
+  font-size: 10.5px;
+  color: var(--fx-muted);
+  font-weight: 700;
+}
+.fx-nutWeekDayPill b {
+  font-size: 12.5px;
+}
+.fx-nutWeekDayPill span {
+  font-size: 10px;
+  color: var(--fx-muted);
+}
+.fx-nutWeekDayPill.hit {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.1);
+}
+.fx-nutWeekDayPill.hit b {
+  color: #10b981;
+}
+.fx-nutWeekDayPill.partial {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+.fx-nutWeekDayPill.today {
+  box-shadow: 0 0 0 1px var(--fx-accent);
+}
+
+@media (max-width: 540px) {
+.fx-nutWeekDaysRow {
+    gap: 4px;
+  }
+.fx-nutWeekDayPill {
+    padding: 6px 2px;
+  }
+.fx-nutWeekDayPill span {
+    display: none;
+  }
+}
+.fx-quickSuppRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

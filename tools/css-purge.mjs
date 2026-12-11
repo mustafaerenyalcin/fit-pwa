@@ -13,7 +13,7 @@ import path from 'node:path';
 import postcss from 'postcss';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), '..');
-const TARGETS = ['src/style.css', 'src/app.css', 'src/leap-unified-theme.css', 'src/polish.css'];
+const TARGETS = fs.readdirSync(path.join(ROOT, 'src/styles')).filter((f) => f.endsWith('.css')).map((f) => 'src/styles/' + f);
 const WRITE = process.argv.includes('--write');
 
 function listFiles(dir, exts) {
