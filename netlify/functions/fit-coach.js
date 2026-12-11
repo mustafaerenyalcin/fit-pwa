@@ -27,9 +27,13 @@
 const SUPABASE_URL = process.env.SUPABASE_URL || 'https://igxwxfowdabiyvbcgjjp.supabase.co';
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_QJM6xxpDpS49JTlq7OVl9A_MVLZLiJC';
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 40);
+// Misafir (Supabase anonim oturum) kullanıcılar için daha düşük günlük limit
+const GUEST_DAILY_LIMIT = Number(process.env.AI_GUEST_DAILY_LIMIT || 10);
+// 'local:' belirteçleri doğrulanamaz; yalnızca yerel geliştirmede açılabilir (ALLOW_LOCAL_AI=true)
+const ALLOW_LOCAL_AI = process.env.ALLOW_LOCAL_AI === 'true';
 const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
 
-const MODES = new Set(['chat', 'checkin', 'meal', 'meal_photo', 'form_check', 'weekly', 'program']);
+const MODES = new Set(['chat', 'checkin', 'meal', 'meal_photo', 'meal_plan', 'form_check', 'weekly', 'program']);
 const MAX_BODY_BYTES = 4_500_000;
 
 const CORS = {
@@ -51,6 +55,7 @@ const json = (statusCode, body) => ({
 async function verifyUser(token) {
   if (!token) return null;
   if (token.startsWith('local:')) {
+    if (!ALLOW_LOCAL_AI) return null;
     const localId = token.slice(6).trim();
     return localId ? { id: localId, isLocal: true } : null;
   }
@@ -212,6 +217,21 @@ SADECE şu JSON formatında yanıt ver:
 {"items":[{"name":"Yemek adı","portion":"Tahmini porsiyon","calories":0,"protein":0,"carbs":0,"fat":0}],"category":"Kahvaltı|Öğle|Akşam|Ara Öğün","note":"Tek cümlelik yorum"}
 Sayılar tam sayı olsun. Fotoğrafta yemek yoksa items boş dizi olsun ve note'ta açıkla.`,
         user: q || 'Bu fotoğraftaki öğünü analiz et.',
+        json: true
+      };
+
+    case 'meal_plan':
+      return {
+        system: `${header}
+
+Görev: Kullanıcının fiziksel profiline (boy, kilo, yaş, hedef) ve aşağıda belirttiği beslenme isteğine/kısıtlamalarına göre tam 1 günlük uygulanabilir, lezzetli Türk sporcu beslenme programı hazırla.
+Kurallar:
+- Kullanıcının kesinlikle istemediği / yasakladığı yiyecekleri ASLA kullanma.
+- Belirttiği öğün sayısı ve kalori/protein hedefine mümkün olduğunca yakın kal.
+- Türk mutfağından gerçekçi, gramajlı porsiyonlar yaz (ör. "180g Izgara Tavuk Göğsü", "150g Bulgur Pilavı").
+SADECE şu JSON formatında yanıt ver:
+{"name":"Kısa program adı","summary":"1-2 cümle özet","strategyNote":"Makro stratejisi notu","meals":[{"slotId":"slot_1","category":"Kahvaltı|Öğle|Akşam|Ara Öğün","time":"08:30","title":"Öğün adı","items":["Öğe 1 (gramaj)","Öğe 2 (gramaj)"],"calories":500,"protein":35,"carbs":50,"fat":15,"prepNote":"Kısa hazırlık ipucu"}],"tips":["İpucu 1","İpucu 2"]}`,
+        user: q || 'Profilime göre günlük beslenme programı hazırla.',
         json: true
       };
 
@@ -398,9 +418,12 @@ export async function handler(event) {
 
   // 3) Kota
   const used = user.isLocal ? null : await getTodayUsage(token, user.id).catch(() => null);
-  if (used !== null && used >= DAILY_LIMIT) {
+  const limit = user.is_anonymous ? GUEST_DAILY_LIMIT : DAILY_LIMIT;
+  if (used !== null && used >= limit) {
     return json(429, {
-      error: `Bugünkü AI kullanım hakkın doldu (${DAILY_LIMIT}). Yarın tekrar dene.`,
+      error: user.is_anonymous
+        ? `Misafir AI hakkın doldu (${limit}). Daha fazlası için ücretsiz hesap oluştur.`
+        : `Bugünkü AI kullanım hakkın doldu (${limit}). Yarın tekrar dene.`,
       code: 'QUOTA'
     });
   }
@@ -412,7 +435,7 @@ export async function handler(event) {
     const text = useGemini ? await callGemini(prompt, image) : await callDeepSeek(prompt);
 
     if (!user.isLocal) await recordUsage(token, user.id, mode);
-    const remaining = used === null ? null : Math.max(0, DAILY_LIMIT - used - 1);
+    const remaining = used === null ? null : Math.max(0, limit - used - 1);
 
     if (prompt.json) {
       return json(200, { data: parseJson(text), remaining });

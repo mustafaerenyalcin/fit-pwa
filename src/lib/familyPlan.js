@@ -363,3 +363,34 @@ export async function leaveOrRemoveFamilyMember(currentUser, targetUserId = null
   emitFamilyChanged(group);
   return { source: 'local', group };
 }
+
+/**
+ * Kullanıcının beslenme programı ve günlük takip özetini bağlı olduğu Aile/Squad grubuna yayınlar.
+ * Böylece Gym Buddy kendi hesabından arkadaşının beslenme programını ve uyumunu görebilir.
+ */
+export async function publishFamilyNutritionSnapshot(user, snapshot) {
+  if (!user?.id || !snapshot) return null;
+
+  if (isCloudCapableUser(user)) {
+    const { data, error } = await supabase.rpc('update_my_family_nutrition', {
+      p_snapshot: snapshot
+    });
+    if (!error && data) {
+      return { source: 'supabase', group: data, migrationNeeded: false };
+    }
+    if (error && !isMissingSqlMigration(error)) {
+      return { source: 'supabase', group: null, error: translateFamilyError(error.message) };
+    }
+  }
+
+  const reg = readLocalRegistry();
+  const group = findLocalGroupForUser(reg, user.id);
+  if (!group) return { source: 'local', group: null };
+
+  group.members = (group.members || []).map((m) =>
+    m.userId === user.id ? { ...m, nutritionSnapshot: snapshot } : m
+  );
+  reg.groups[group.id] = group;
+  writeLocalRegistry(reg);
+  return { source: 'local', group, migrationNeeded: isCloudCapableUser(user) };
+}

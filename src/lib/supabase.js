@@ -4,11 +4,33 @@
  * tombstone deletions, and Edge Function invocation for AI coach.
  */
 
+import { Capacitor } from '@capacitor/core';
+import { App as CapApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
 import { createClient } from '@supabase/supabase-js';
 import { getStore, persist, setStoreUser } from './store.js';
 
 const DEFAULT_URL = 'https://igxwxfowdabiyvbcgjjp.supabase.co';
 const DEFAULT_KEY = 'sb_publishable_QJM6xxpDpS49JTlq7OVl9A_MVLZLiJC';
+const DEFAULT_PUBLIC_ORIGIN = 'https://lighthearted-gaufre-61028a.netlify.app';
+
+function getAuthRedirectUrl(forOAuth = false) {
+  let isNative = false;
+  try {
+    isNative = Boolean(Capacitor?.isNativePlatform?.());
+  } catch {
+    isNative = false;
+  }
+  if (isNative) {
+    return forOAuth
+      ? import.meta.env?.VITE_NATIVE_REDIRECT_URL || 'com.fitatelier.app://auth-callback'
+      : import.meta.env?.VITE_SITE_URL || DEFAULT_PUBLIC_ORIGIN;
+  }
+  if (typeof window === 'undefined') return undefined;
+  return forOAuth
+    ? `${window.location.origin}${window.location.pathname}${window.location.search || ''}`
+    : window.location.origin;
+}
 
 export function getCredentials() {
   const envUrl = import.meta.env.VITE_SUPABASE_URL;
@@ -267,7 +289,7 @@ export async function signup(email, password, fullName = '') {
     password,
     options: {
       data: fullName ? { full_name: fullName } : undefined,
-      emailRedirectTo: typeof window !== 'undefined' ? window.location.origin : undefined
+      emailRedirectTo: getAuthRedirectUrl(false)
     }
   });
   if (error) {
@@ -410,7 +432,50 @@ export function continueAsLocalUser(name = '') {
   return localUser;
 }
 
+let nativeLinkListenerBound = false;
+
+function setupNativeDeepLinkListener() {
+  if (nativeLinkListenerBound) return;
+  try {
+    if (!Capacitor?.isNativePlatform?.() || !CapApp?.addListener) return;
+    nativeLinkListenerBound = true;
+    CapApp.addListener('appUrlOpen', async (event) => {
+      const rawUrl = String(event?.url || '');
+      if (!rawUrl) return;
+      try {
+        const normalized = rawUrl.replace(/^com\.fitatelier\.app:\/\//i, 'https://fit.local/');
+        const url = new URL(normalized);
+        const familyCode = url.searchParams.get('family');
+        if (familyCode) {
+          localStorage.setItem('fit-pending-family-code', familyCode.trim().toUpperCase());
+          window.dispatchEvent(new Event('fit-family-changed'));
+        }
+        // OAuth sistem tarayıcısında açıldıysa kapat (iOS SFSafariViewController / Android Custom Tab)
+        Browser.close().catch(() => {});
+        const authCode = url.searchParams.get('code');
+        if (authCode && supabase) {
+          await supabase.auth.exchangeCodeForSession(authCode).catch(() => {});
+          return;
+        }
+        if (url.hash && supabase) {
+          const hashParams = new URLSearchParams(url.hash.replace(/^#/, ''));
+          const access_token = hashParams.get('access_token');
+          const refresh_token = hashParams.get('refresh_token');
+          if (access_token && refresh_token) {
+            await supabase.auth.setSession({ access_token, refresh_token }).catch(() => {});
+          }
+        }
+      } catch {
+        /* geçersiz deep link */
+      }
+    });
+  } catch {
+    /* web ortamı */
+  }
+}
+
 export function setupAuthListener() {
+  setupNativeDeepLinkListener();
   if (!supabase) {
     const local = getSavedLocalUser();
     if (local) {
@@ -489,10 +554,27 @@ export async function signinWithOAuth(provider) {
       }
     }
   }
-  const redirectTo =
-    typeof window !== 'undefined'
-      ? `${window.location.origin}${window.location.pathname}${window.location.search || ''}`
-      : undefined;
+  const redirectTo = getAuthRedirectUrl(true);
+  let isNative = false;
+  try {
+    isNative = Boolean(Capacitor?.isNativePlatform?.());
+  } catch {
+    isNative = false;
+  }
+
+  if (isNative) {
+    // Google, gömülü WebView içinde OAuth'u engeller (disallowed_useragent).
+    // Bu yüzden giriş sayfası sistem tarayıcısında açılır, dönüş com.fitatelier.app:// ile yakalanır.
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo, skipBrowserRedirect: true }
+    });
+    if (error) throw error;
+    if (!data?.url) throw new Error('Giriş bağlantısı oluşturulamadı.');
+    await Browser.open({ url: data.url, presentationStyle: 'popover' });
+    return;
+  }
+
   const { error } = await supabase.auth.signInWithOAuth({
     provider,
     options: { redirectTo }
@@ -520,7 +602,7 @@ export async function signinWithApple() {
 export async function resetPassword(email) {
   if (!supabase) throw new Error('Supabase yapılandırılmamış.');
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: window.location.origin
+    redirectTo: getAuthRedirectUrl(false)
   });
   if (error) throw error;
 }
@@ -539,15 +621,27 @@ export async function deleteAccount() {
     if (error) throw new Error('Hesap silinemedi: ' + error.message);
   }
 
+  // Misafir AI için açılmış anonim oturumu (ve sunucudaki kullanım kayıtlarını) da sil
+  try {
+    const { deleteGuestAiIdentity } = await import('./api.js');
+    await deleteGuestAiIdentity();
+  } catch {
+    /* yoksay */
+  }
+
   try {
     const keysToRemove = [
+      'fit-ai-consent-v1',
       `fit-pwa-local-v1:${uid}`,
       `fit-ai-membership-v1:${uid}`,
       `fit-daily-quests-v1:${uid}`,
+      LOCAL_USER_KEY,
       'fit-daily-quests-v1',
       'fit-ai-membership-v1',
       'fit-active-user-id',
       'fit-pending-family-code',
+      'fit-pending-buddy-nutrition-v1',
+      'fit-custom-barcodes-v1',
       'fit-progress-photos-v1',
       'fit-gym-squad-v2',
       'fit-squad-wager-stake-v1'

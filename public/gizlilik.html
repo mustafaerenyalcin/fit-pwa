@@ -24,6 +24,7 @@
       <li><strong>Hesap bilgileri:</strong> E-posta, Google ile Giriş veya Apple ile Giriş belirteçleri (kimlik doğrulama, cihazlar arası senkronizasyon ve 4 kişilik Aile Planı koltuk eşlemesi).</li>
       <li><strong>Fiziksel profil ve hedefler:</strong> Boy, kilo, yaş, cinsiyet, ekipman ve antrenman tercihleri.</li>
       <li><strong>Kayıtlar:</strong> Antrenman setleri, öğün/barkod kayıtları, su/uyku/adım verileri ve vücut ölçümleri.</li>
+      <li><strong>Misafir kullanım:</strong> Hesap açmadan kullanırken verileriniz yalnızca cihazınızda tutulur. AI özelliklerini kötüye kullanıma karşı korumak için anonim (isimsiz) bir oturum kimliği ve günlük kullanım sayacı oluşturulur; bu kimlik kişisel bilgi içermez ve hesap silindiğinde kaldırılır.</li>
       <li><strong>Fotoğraflar:</strong> İlerleme fotoğrafları (Before/After) yalnızca cihazınızda yerel olarak saklanır. AI öğün analizi için gönderilen yemek fotoğrafları yalnızca anlık makro tahmini için işlenir, sunucuda kalıcı depolanmaz.</li>
     </ul>
 
@@ -31,14 +32,14 @@
     <p>Verileriniz reklam amacıyla kullanılmaz ve üçüncü kişilere satılmaz. Hizmetin çalışması için yalnızca şu altyapılar kullanılır:</p>
     <ul>
       <li><strong>Supabase:</strong> Güvenli kimlik doğrulama ve şifreli bulut veritabanı (Row Level Security ile her kullanıcı yalnızca kendi verisine erişebilir).</li>
-      <li><strong>AI Sağlayıcıları (DeepSeek / Google Gemini):</strong> Koç yanıtları, günlük plan ve beslenme analizi üretmek için güvenli sunucu fonksiyonu üzerinden iletilir.</li>
-      <li><strong>OpenFoodFacts:</strong> Kamera ile barkod okutulduğunda ürün besin değerleri için yalnızca EAN barkod numarası sorgulanır.</li>
+      <li><strong>AI Sağlayıcıları (DeepSeek / Google Gemini):</strong> Koç yanıtları, günlük plan ve beslenme analizi üretmek için güvenli sunucu fonksiyonu üzerinden iletilir. İlk AI kullanımından önce uygulama içinde açık onayınız alınır; sorduğunuz soru, ilgili profil bilgileri, son antrenman/beslenme özeti ve seçtiğiniz fotoğraf yalnızca yanıt üretimi için gönderilir. AI yanıtları tıbbi tavsiye değildir.</li>
+      <li><strong>Open Food Facts:</strong> Barkod okutulduğunda yalnızca barkod numarası, besin aramasında ise yalnızca yazdığınız arama kelimesi (paketli ürün sonuçları için) bu açık veri servisine gönderilir. Kimlik veya hesap bilgisi gönderilmez.</li>
     </ul>
 
     <h2>3. Veri Saklama, Yedekleme ve Silme Hakkı</h2>
     <p>Uygulama içerisindeki <strong>Ayarlar → Hesap ve veriler</strong> bölümünden:</p>
     <ul>
-      <li>Tüm verilerinizi JSON formatında cihazınıza indirebilirsiniz.</li>
+      <li>Tüm verilerinizi JSON formatında dışa aktarabilir (paylaşım menüsüyle kaydedebilir) veya yedekten geri yükleyebilirsiniz.</li>
       <li><strong>"Hesabımı ve verilerimi sil"</strong> seçeneğiyle bulut hesabınızı ve bu cihazdaki tüm yerel kayıtlarınızı anında ve kalıcı olarak silebilirsiniz.</li>
     </ul>
 

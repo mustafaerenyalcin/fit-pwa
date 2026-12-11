@@ -23,9 +23,13 @@ create table if not exists public.family_members (
   member_name text not null default 'Sporcu',
   member_email text,
   role text not null default 'member' check (role in ('owner', 'member')),
+  nutrition_snapshot jsonb,
   joined_at timestamptz not null default now(),
   primary key (group_id, user_id)
 );
+
+alter table public.family_members
+  add column if not exists nutrition_snapshot jsonb;
 
 create index if not exists family_members_group_idx on public.family_members(group_id);
 create index if not exists family_groups_code_idx on public.family_groups(invite_code);
@@ -77,6 +81,7 @@ begin
         'name', fm.member_name,
         'email', fm.member_email,
         'role', fm.role,
+        'nutritionSnapshot', fm.nutrition_snapshot,
         'joinedAt', fm.joined_at
       )
       order by (fm.role = 'owner') desc, fm.joined_at asc
@@ -289,13 +294,45 @@ begin
 end;
 $$;
 
+-- 8) RPC: Üyenin Beslenme Programı & Takip Özetini Aile / Squad ile Paylaş
+create or replace function public.update_my_family_nutrition(
+  p_snapshot jsonb
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_uid uuid := auth.uid();
+  v_group_id uuid;
+begin
+  if v_uid is null then
+    raise exception 'Giriş yapılmamış';
+  end if;
+
+  update public.family_members
+  set nutrition_snapshot = p_snapshot
+  where user_id = v_uid
+  returning group_id into v_group_id;
+
+  if v_group_id is null then
+    return null;
+  end if;
+
+  return public._build_family_payload(v_group_id);
+end;
+$$;
+
 revoke all on function public._build_family_payload(uuid) from public, anon, authenticated;
 revoke all on function public.create_or_get_family_group(text, text) from public, anon;
 revoke all on function public.join_family_by_code(text, text) from public, anon;
 revoke all on function public.get_my_family_status() from public, anon;
 revoke all on function public.leave_or_remove_family_member(uuid) from public, anon;
+revoke all on function public.update_my_family_nutrition(jsonb) from public, anon;
 
 grant execute on function public.create_or_get_family_group(text, text) to authenticated;
 grant execute on function public.join_family_by_code(text, text) to authenticated;
 grant execute on function public.get_my_family_status() to authenticated;
 grant execute on function public.leave_or_remove_family_member(uuid) to authenticated;
+grant execute on function public.update_my_family_nutrition(jsonb) to authenticated;

@@ -8,7 +8,7 @@ const STORAGE_QUOTA_KEY = 'fit-ai-daily-quota-v1';
 const STORAGE_CACHE_KEY = 'fit-ai-semantic-cache-v1';
 const ACTIVE_USER_KEY = 'fit-active-user-id';
 
-export const FREE_DAILY_CREDITS = 3;
+export const FREE_DAILY_CREDITS = 5;
 export const MAX_CACHE_ENTRIES = 80;
 
 function getScopedKey(baseKey) {
