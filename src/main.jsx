@@ -10,6 +10,8 @@ import '@fontsource/syne/800.css';
 import '@fontsource/jetbrains-mono/500.css';
 import '@fontsource/jetbrains-mono/700.css';
 import '@fontsource/jetbrains-mono/800.css';
+import '@fontsource/barlow-condensed/600.css';
+import '@fontsource/barlow-condensed/700.css';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.jsx';
@@ -18,6 +20,7 @@ import './style.css';
 import './app.css';
 import './leap-unified-theme.css';
 import './polish.css';
+import './design.css';
 
 createRoot(document.getElementById('root')).render(
   <ErrorBoundary>

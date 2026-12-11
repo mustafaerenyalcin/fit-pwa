@@ -145,11 +145,11 @@ export default function HeroWorkoutCard({
       {/* KART GÖVDESİ: ANTRENMAN İSMİ & METADATA */}
       <div className="fx-zenHeroBody">
         <div className="fx-heroRewardPills">
-          <span className="fx-heroRewardPill fx-heroRewardPill--xp">⚡ +150 XP</span>
+          <span className="fx-heroRewardPill fx-heroRewardPill--xp">+150 XP</span>
           {!isRest && (
             <>
-              <span className="fx-heroRewardPill">⏱️ ~{profile?.sessionDuration || 40} dk</span>
-              <span className="fx-heroRewardPill">🔥 ~{Math.max(220, moveCount * 55)} kcal</span>
+              <span className="fx-heroRewardPill">~{profile?.sessionDuration || 40} dk</span>
+              <span className="fx-heroRewardPill">~{Math.max(220, moveCount * 55)} kcal</span>
             </>
           )}
         </div>
@@ -246,7 +246,7 @@ export default function HeroWorkoutCard({
                   setShowAllMoves((prev) => !prev);
                 }}
               >
-                {showAllMoves ? '▲ Hareketleri Gizle' : `📋 Hareketleri Gör (${moveCount})`}
+                {showAllMoves ? 'Hareketleri Gizle' : `Hareketleri Gör (${moveCount})`}
               </button>
               <button
                 type="button"
@@ -256,7 +256,7 @@ export default function HeroWorkoutCard({
                   onNavigate('training');
                 }}
               >
-                🔄 Başka Antrenman Seç
+                Başka Antrenman Seç
               </button>
             </div>
           </div>

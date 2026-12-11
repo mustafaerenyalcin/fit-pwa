@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Activity, Sparkles, Flame, Shield, ShieldCheck } from 'lucide-react';
-import AthleteHeaderBar from '../components/AthleteHeaderBar.jsx';
+import { Sparkles, Users, ScanBarcode, Timer, Bot } from 'lucide-react';
+import DisciplineHero from '../components/DisciplineHero.jsx';
+import PerformancePanel from '../components/PerformancePanel.jsx';
 import HeroWorkoutCard from '../components/HeroWorkoutCard.jsx';
 import DailyQuestsCard from '../components/DailyQuestsCard.jsx';
 import DailyTelemetryCard from '../components/DailyTelemetryCard.jsx';
@@ -15,6 +16,7 @@ import { getWorkoutForDay } from '../lib/workoutPlans.js';
 import { calculateCalories, today } from '../lib/calculations.js';
 import { calculateGamification } from '../lib/streaks.js';
 import { calculateReadiness } from '../lib/readinessEngine.js';
+import { computeDiscipline } from '../lib/disciplineStats.js';
 import { sounds } from '../lib/audio.js';
 import { useI18n } from '../lib/i18n.js';
 
@@ -72,91 +74,28 @@ export default function TodayView({
   const g = calculateGamification(entries, target);
   const readiness = calculateReadiness(entries, profile, target);
   const streak = g.streak || { current: 0 };
-  const hasStreakAtRisk = !streak.loggedToday && !streak.shieldUsed && streak.current > 0;
 
-  // Bu haftanın 7 günü (Pzt -> Paz) antrenman & beslenme aktivite şeridi
-  const weekDaysStrip = React.useMemo(() => {
-    const labels = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
-    const base = new Date(day + 'T12:00:00');
-    const currentMonOffset = (base.getDay() + 6) % 7;
-    const monday = new Date(base);
-    monday.setDate(base.getDate() - currentMonOffset);
-
-    const workoutDays = new Set((entries.workout || []).map((e) => e.day));
-    const mealDays = new Set((entries.meal || []).map((e) => e.day));
-
-    return labels.map((lbl, idx) => {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + idx);
-      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const hasWorkout = workoutDays.has(iso);
-      const hasMeal = mealDays.has(iso);
-      return {
-        iso,
-        label: lbl,
-        dayNum: d.getDate(),
-        isCurrent: iso === day,
-        hasWorkout,
-        hasMeal,
-        active: hasWorkout || hasMeal
-      };
-    });
-  }, [day, entries.workout, entries.meal]);
-
-  const weeklyWorkoutsDone = weekDaysStrip.filter((d) => d.hasWorkout).length;
-  const weeklyGoal = Number(profile?.trainingFrequency) || 4;
-
-  // Günün Yerel Tarih Başlığı (Örn: "12 KASIM ÇARŞAMBA" / "THURSDAY, NOV 12")
-  const dateFormatted = new Date(day + 'T12:00:00')
-    .toLocaleDateString(locale || 'tr-TR', {
-      day: 'numeric',
-      month: 'long',
-      weekday: 'long'
-    })
-    .toLocaleUpperCase(locale || 'tr-TR');
+  const discipline = React.useMemo(
+    () =>
+      computeDiscipline(entries, {
+        day,
+        todayIso: today(),
+        target,
+        weeklyGoal: Number(profile?.trainingFrequency) || 4
+      }),
+    [entries, day, target, profile?.trainingFrequency]
+  );
 
   return (
     <div className="fx-zenTodayContainer fx-cleanDashboard animate-fade-in">
-      {/* 1. ÜST KART: SPORCU SEVİYESİ + HAFTALIK 7 GÜN SERİ TAKVİMİ (DUOLINGO / APPLE FITNESS TARZI) */}
-      <div className="fx-topWelcomeCard">
-        <AthleteHeaderBar
-          entries={entries}
-          profile={profile}
-          target={target}
-          greeting={greeting}
-          onOpenSubscription={() => setShowSubModal(true)}
-        />
-
-        <div className="fx-weeklyDaysRow">
-          {weekDaysStrip.map((wd) => (
-            <div
-              key={wd.iso}
-              className={`fx-weeklyDayCell ${wd.isCurrent ? 'is-today' : ''} ${wd.hasWorkout ? 'has-workout' : wd.hasMeal ? 'has-meal' : ''}`}
-            >
-              <small>{wd.label}</small>
-              <div className="fx-weeklyDayCircle">
-                {wd.hasWorkout ? '💪' : wd.hasMeal ? '🥗' : wd.dayNum}
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* 2. BESLENME, KALORİ, PROTEİN & SU KARTI (YAZIO / MYFITNESSPAL TARZI) */}
-      <DailyTelemetryCard
-        day={day}
-        entries={entries}
-        profile={profile}
-        target={target}
-        totals={totals}
-        targetCalories={targetCalories}
-        targetProtein={target.protein || 140}
-        water={water}
-        targetWater={target.water || 2500}
-        onQuickWaterAdd={onQuickWaterAdd}
-        onQuickMealAdd={onQuickMealAdd}
-        onOpenBarcode={() => setShowBarcodeModal(true)}
-        onNavigate={onNavigate}
+      {/* 1. DİSİPLİN: seri, yolculuk günü, haftalık şerit */}
+      <DisciplineHero
+        name={profile?.name || t('today.champ')}
+        greeting={greeting}
+        level={g.level || 1}
+        streak={streak}
+        discipline={discipline}
+        onOpenStreak={() => setShowStreakModal(true)}
       />
 
       {/* 3. BUGÜNKÜ ANTRENMAN KARTI (HEVY / NIKE TRAINING TARZI) */}
@@ -175,67 +114,52 @@ export default function TodayView({
         onOpenStoryCard={() => setShowStoryModal(true)}
       />
 
-      {/* 4. HIZLI ERİŞİM KARTLARI (2x2 TEMİZ BENTO) */}
-      <div className="fx-sportQuickGrid">
-        <button
-          type="button"
-          className="fx-sportQuickBtn fx-sportQuickBtn--buddy"
-          onClick={() => {
-            sounds.tap();
-            onNavigate('tools', 'buddy');
-          }}
-        >
-          <span className="fx-sportQuickEmoji">🤝</span>
-          <div>
-            <strong>Gym Buddy</strong>
-            <small>Arkadaş & Beslenme</small>
-          </div>
-        </button>
+      {/* PERFORMANS: ilerleme ve haftalık karşılaştırma */}
+      <PerformancePanel discipline={discipline} readiness={readiness} />
 
-        <button
-          type="button"
-          className="fx-sportQuickBtn fx-sportQuickBtn--nutrition"
-          onClick={() => {
-            sounds.tap();
-            setShowBarcodeModal(true);
-          }}
-        >
-          <span className="fx-sportQuickEmoji">📷</span>
-          <div>
-            <strong>Barkod Okut</strong>
-            <small>Anında Makro Bul</small>
-          </div>
-        </button>
+      {/* 2. BESLENME, KALORİ, PROTEİN & SU KARTI (YAZIO / MYFITNESSPAL TARZI) */}
+      <DailyTelemetryCard
+        day={day}
+        entries={entries}
+        profile={profile}
+        target={target}
+        totals={totals}
+        targetCalories={targetCalories}
+        targetProtein={target.protein || 140}
+        water={water}
+        targetWater={target.water || 2500}
+        onQuickWaterAdd={onQuickWaterAdd}
+        onQuickMealAdd={onQuickMealAdd}
+        onOpenBarcode={() => setShowBarcodeModal(true)}
+        onNavigate={onNavigate}
+      />
 
-        <button
-          type="button"
-          className="fx-sportQuickBtn fx-sportQuickBtn--water"
-          onClick={() => {
-            sounds.tap();
-            onNavigate('tools', 'fasting');
-          }}
-        >
-          <span className="fx-sportQuickEmoji">⏳</span>
-          <div>
-            <strong>Oruç & Tabata</strong>
-            <small>16:8 & HIIT Sayaç</small>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          className="fx-sportQuickBtn fx-sportQuickBtn--workout"
-          onClick={() => {
-            sounds.tap();
-            onNavigate('coach');
-          }}
-        >
-          <span className="fx-sportQuickEmoji">🤖</span>
-          <div>
-            <strong>AI Spor Koçu</strong>
-            <small>Soru Sor & Tarif</small>
-          </div>
-        </button>
+      {/* 4. HIZLI EYLEMLER */}
+      <div className="dz-actions">
+        {[
+          ['buddy', Users, () => onNavigate('tools', 'buddy')],
+          ['barcode', ScanBarcode, () => setShowBarcodeModal(true)],
+          ['timers', Timer, () => onNavigate('tools', 'fasting')],
+          ['coach', Bot, () => onNavigate('coach')]
+        ].map(([key, Icon, go]) => (
+          <button
+            key={key}
+            type="button"
+            className="dz-action"
+            onClick={() => {
+              sounds.tap();
+              go();
+            }}
+          >
+            <span className="dz-actionIcon" aria-hidden="true">
+              <Icon size={18} />
+            </span>
+            <span>
+              <strong>{t(`dz.quick.${key}`)}</strong>
+              <small>{t(`dz.quick.${key}Sub`)}</small>
+            </span>
+          </button>
+        ))}
       </div>
 
       {/* 5. GÜNLÜK 5 GÖREV LİSTESİ */}
@@ -267,8 +191,8 @@ export default function TodayView({
                 <Sparkles size={14} />
                 <span>
                   {biometricTab === 'checkin'
-                    ? '▲ Günlük Enerji Check-in Kapat'
-                    : '⚡ Sabah Enerji & Uyku Check-in (AI Plan Uyarla)'}
+                    ? 'Check-in kapat'
+                    : 'Sabah check-in: enerji ve uyku'}
                 </span>
               </button>
             </div>

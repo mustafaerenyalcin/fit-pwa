@@ -1,0 +1,557 @@
+/* =====================================================================
+   FIT. — Disiplin tasarım sistemi (tek kaynak)
+   Koyu öncelikli, tek vurgu rengi, rakamlar için dar başlık yazısı.
+   Bu dosya en son yüklenir; yeni bileşenler yalnızca bu token'ları kullanır.
+   ===================================================================== */
+
+:root {
+  /* Yüzeyler */
+  --dz-bg: #0b0d10;
+  --dz-surface: #13161b;
+  --dz-surface-2: #1a1e25;
+  --dz-line: #252a33;
+  --dz-line-strong: #343a45;
+
+  /* Metin */
+  --dz-text: #f2f4f7;
+  --dz-text-2: #a3abb8;
+  --dz-text-3: #6b7380;
+
+  /* Vurgu + anlam renkleri */
+  --dz-accent: #ff4d3b;
+  --dz-accent-soft: rgba(255, 77, 59, 0.14);
+  --dz-on-accent: #0b0d10;
+  --dz-up: #3ddc84;
+  --dz-up-soft: rgba(61, 220, 132, 0.14);
+  --dz-warn: #f5a524;
+  --dz-warn-soft: rgba(245, 165, 36, 0.14);
+
+  /* Yazı */
+  --dz-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --dz-font-display: 'Barlow Condensed', 'Plus Jakarta Sans', sans-serif;
+
+  /* Ölçü */
+  --dz-r-sm: 8px;
+  --dz-r: 14px;
+  --dz-r-lg: 20px;
+  --dz-s1: 4px;
+  --dz-s2: 8px;
+  --dz-s3: 12px;
+  --dz-s4: 16px;
+  --dz-s5: 24px;
+  --dz-s6: 32px;
+  --dz-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:root[data-theme='light'] {
+  --dz-bg: #f4f5f7;
+  --dz-surface: #ffffff;
+  --dz-surface-2: #eef0f3;
+  --dz-line: #e3e6eb;
+  --dz-line-strong: #cfd4dc;
+  --dz-text: #0e1116;
+  --dz-text-2: #4a5260;
+  --dz-text-3: #6b7380;
+  --dz-accent: #d9301f;
+  --dz-accent-soft: rgba(217, 48, 31, 0.1);
+  --dz-on-accent: #ffffff;
+  --dz-up: #11875a;
+  --dz-up-soft: rgba(17, 135, 90, 0.1);
+  --dz-warn: #a86400;
+  --dz-warn-soft: rgba(168, 100, 0, 0.1);
+}
+
+/* ---------------------------------------------------------------------
+   Kabuk: üst bar ve alt menü — parıltısız, düz yüzey
+   --------------------------------------------------------------------- */
+html body .fx-modernAppShell {
+  background: var(--dz-bg);
+}
+
+html body .fx-modernAppShell .fx-spatialHeader {
+  background: color-mix(in srgb, var(--dz-bg) 88%, transparent);
+  backdrop-filter: blur(12px);
+  border: 0;
+  border-bottom: 1px solid var(--dz-line);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html body .fx-modernAppShell .fx-atelierLogo {
+  font-family: var(--dz-font-display);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  color: var(--dz-text);
+}
+html body .fx-modernAppShell .fx-atelierLogo span {
+  color: var(--dz-accent);
+}
+
+html body .fx-modernAppShell .fx-floatingDock {
+  background: var(--dz-surface);
+  border: 1px solid var(--dz-line);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+html body .fx-modernAppShell .fx-dockItem {
+  color: var(--dz-text-3);
+  background: transparent;
+  min-height: 48px;
+}
+html body .fx-modernAppShell .fx-dockItem .fx-dockIconBox {
+  background: transparent;
+  box-shadow: none;
+}
+html body .fx-modernAppShell .fx-dockItem.active {
+  color: var(--dz-text);
+  background: transparent;
+}
+html body .fx-modernAppShell .fx-dockItem.active .fx-dockIconBox {
+  color: var(--dz-accent);
+  background: var(--dz-accent-soft);
+}
+
+/* ---------------------------------------------------------------------
+   Ortak yapı taşları
+   --------------------------------------------------------------------- */
+.dz-card {
+  background: var(--dz-surface);
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-r-lg);
+  padding: var(--dz-s5) var(--dz-s4);
+  color: var(--dz-text);
+  font-family: var(--dz-font);
+}
+
+.dz-eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--dz-text-3);
+  margin: 0;
+}
+
+.dz-num {
+  font-family: var(--dz-font-display);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  letter-spacing: 0.01em;
+}
+
+/* ---------------------------------------------------------------------
+   Disiplin başlığı: seri + yolculuk günü + hafta şeridi
+   --------------------------------------------------------------------- */
+.dz-hero {
+  display: grid;
+  gap: var(--dz-s5);
+}
+
+.dz-heroTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+}
+
+.dz-heroHello {
+  margin: 0;
+  font-size: 15px;
+  color: var(--dz-text-2);
+}
+.dz-heroHello strong {
+  color: var(--dz-text);
+  font-weight: 700;
+}
+
+.dz-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 1px solid var(--dz-line-strong);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--dz-text-2);
+  white-space: nowrap;
+}
+
+.dz-heroMain {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  gap: var(--dz-s4);
+}
+
+.dz-streak {
+  display: flex;
+  align-items: center;
+  gap: var(--dz-s3);
+}
+
+.dz-streakIcon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--dz-r);
+  display: grid;
+  place-items: center;
+  background: var(--dz-surface-2);
+  color: var(--dz-text-3);
+  flex-shrink: 0;
+}
+.dz-streakIcon.is-lit {
+  background: var(--dz-accent-soft);
+  color: var(--dz-accent);
+}
+
+.dz-streakValue {
+  font-size: 56px;
+}
+.dz-streakLabel {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dz-text-2);
+}
+
+.dz-journey {
+  text-align: right;
+}
+.dz-journey .dz-num {
+  font-size: 28px;
+  color: var(--dz-text);
+}
+.dz-journey small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--dz-text-3);
+}
+
+.dz-status {
+  display: flex;
+  align-items: center;
+  gap: var(--dz-s2);
+  padding: 10px 12px;
+  border-radius: var(--dz-r);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.dz-status svg {
+  flex-shrink: 0;
+}
+.dz-status--done {
+  background: var(--dz-up-soft);
+  color: var(--dz-up);
+}
+.dz-status--risk {
+  background: var(--dz-warn-soft);
+  color: var(--dz-warn);
+}
+.dz-status--start {
+  background: var(--dz-accent-soft);
+  color: var(--dz-accent);
+}
+
+.dz-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.dz-weekDay {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--dz-text-3);
+}
+
+.dz-weekMark {
+  width: 100%;
+  max-width: 40px;
+  aspect-ratio: 1;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-family: var(--dz-font-display);
+  font-size: 16px;
+  font-weight: 700;
+  border: 1px solid var(--dz-line);
+  color: var(--dz-text-3);
+  background: transparent;
+}
+.dz-weekMark.is-workout {
+  background: var(--dz-accent);
+  border-color: var(--dz-accent);
+  color: var(--dz-on-accent);
+}
+.dz-weekMark.is-logged {
+  border-color: var(--dz-accent);
+  color: var(--dz-accent);
+}
+.dz-weekMark.is-missed {
+  background: var(--dz-surface-2);
+  border-color: transparent;
+  color: var(--dz-text-3);
+}
+.dz-weekMark.is-future {
+  border-style: dashed;
+  opacity: 0.6;
+}
+.dz-weekDay.is-today {
+  color: var(--dz-text);
+}
+.dz-weekDay.is-today .dz-weekMark {
+  box-shadow: 0 0 0 2px var(--dz-bg), 0 0 0 4px var(--dz-text);
+}
+
+.dz-heroFoot {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+  font-size: 13px;
+  color: var(--dz-text-3);
+}
+.dz-heroFoot b {
+  color: var(--dz-text-2);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------------
+   Performans paneli
+   --------------------------------------------------------------------- */
+.dz-perfHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+  margin-bottom: var(--dz-s4);
+}
+
+.dz-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dz-verdict--up {
+  background: var(--dz-up-soft);
+  color: var(--dz-up);
+}
+.dz-verdict--down {
+  background: var(--dz-warn-soft);
+  color: var(--dz-warn);
+}
+.dz-verdict--steady,
+.dz-verdict--start {
+  background: var(--dz-surface-2);
+  color: var(--dz-text-2);
+}
+
+.dz-perfGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--dz-line);
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-r);
+  overflow: hidden;
+}
+
+.dz-stat {
+  background: var(--dz-surface);
+  padding: var(--dz-s4);
+  min-width: 0;
+}
+.dz-stat .dz-eyebrow {
+  margin-bottom: var(--dz-s2);
+}
+.dz-statValue {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  white-space: nowrap;
+}
+.dz-statValue .dz-num {
+  font-size: 32px;
+}
+.dz-statValue small {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--dz-text-3);
+}
+.dz-statSub {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--dz-text-3);
+}
+.dz-statSub.is-up {
+  color: var(--dz-up);
+}
+.dz-statSub.is-down {
+  color: var(--dz-warn);
+}
+
+.dz-segments {
+  display: flex;
+  gap: 4px;
+  margin-top: 10px;
+}
+.dz-segments span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--dz-surface-2);
+}
+.dz-segments span.is-on {
+  background: var(--dz-accent);
+}
+
+/* ---------------------------------------------------------------------
+   Hızlı eylemler: emojisiz, sade liste
+   --------------------------------------------------------------------- */
+.dz-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dz-s2);
+}
+.dz-action {
+  display: flex;
+  align-items: center;
+  gap: var(--dz-s3);
+  min-height: 56px;
+  padding: var(--dz-s3);
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-r);
+  background: var(--dz-surface);
+  color: var(--dz-text);
+  font-family: var(--dz-font);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms var(--dz-ease), background-color 160ms var(--dz-ease);
+}
+.dz-action:hover {
+  border-color: var(--dz-line-strong);
+  background: var(--dz-surface-2);
+}
+.dz-action:active {
+  transform: scale(0.98);
+}
+.dz-action:focus-visible,
+.dz-card button:focus-visible {
+  outline: 2px solid var(--dz-accent);
+  outline-offset: 2px;
+}
+.dz-actionIcon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--dz-surface-2);
+  color: var(--dz-text-2);
+  flex-shrink: 0;
+}
+.dz-action strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+.dz-action small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--dz-text-3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dz-action {
+    transition: none;
+  }
+  .dz-action:active {
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Eski ana ekran kartlarını aynı dile çek (geçiş katmanı).
+   Eski CSS'te yoğun !important olduğu için burada da gerekiyor;
+   bileşenler yeniden yazıldıkça bu blok küçülecek.
+   --------------------------------------------------------------------- */
+html body .fx-modernAppShell :is(.fx-zenHeroCard, .fx-yazioCard, .fx-questsCard, .fx-zenRecoverySection) {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  border-radius: var(--dz-r-lg) !important;
+  box-shadow: none !important;
+  color: var(--dz-text);
+}
+html body .fx-modernAppShell :is(.fx-zenHeroCard, .fx-yazioCard, .fx-questsCard)::before,
+html body .fx-modernAppShell :is(.fx-zenHeroCard, .fx-yazioCard, .fx-questsCard)::after {
+  display: none !important;
+}
+html body .fx-modernAppShell :is(
+  .fx-hevyMovePill, .fx-yazioMainGrid, .fx-yazioWaterBox, .fx-yazioMealSlot,
+  .fx-questRow, .fx-zenFactorCell, .fx-yazioQuickPill, .fx-waterGlassBtn
+) {
+  background: var(--dz-surface-2) !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell :is(.fx-heroRewardPill, .fx-zenReadinessPill, .fx-questToggleBtn) {
+  background: transparent !important;
+  border: 1px solid var(--dz-line-strong) !important;
+  color: var(--dz-text-2) !important;
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell :is(.fx-hevyMoveIndex, .fx-moveNum) {
+  background: transparent !important;
+  color: var(--dz-text-3) !important;
+  border: 1px solid var(--dz-line-strong) !important;
+  font-family: var(--dz-font-display);
+}
+html body .fx-modernAppShell :is(.fx-zenHeroTitle, .fx-yazioCard h3, .fx-questsCard h3) {
+  color: var(--dz-text) !important;
+  letter-spacing: -0.01em;
+}
+html body .fx-modernAppShell :is(.fx-zenHeroSub, .fx-yazioCard small, .fx-hevyMoveInfo small) {
+  color: var(--dz-text-2) !important;
+}
+html body .fx-modernAppShell .fx-zenHeroCard :is(.fx-neonActionBtn, .fx-btn--primary) {
+  background: var(--dz-accent) !important;
+  color: var(--dz-on-accent) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  min-height: 52px;
+  font-weight: 800;
+}
+html body .fx-modernAppShell .fx-zenHeroCard .fx-zenHeroActions .fx-btn:not(.fx-btn--primary):not(.fx-neonActionBtn) {
+  background: transparent !important;
+  border: 1px solid var(--dz-line-strong) !important;
+  color: var(--dz-text) !important;
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell .fx-yazioBarFill {
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell .fx-yazioIconBadge {
+  background: var(--dz-accent-soft) !important;
+  color: var(--dz-accent) !important;
+  box-shadow: none !important;
+}

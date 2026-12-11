@@ -3,7 +3,14 @@ import {
   Plus,
   Scan,
   ChevronRight,
-  Check
+  Check,
+  Flame,
+  Sunrise,
+  Sun,
+  Apple,
+  Moon,
+  UtensilsCrossed,
+  GlassWater
 } from 'lucide-react';
 import { Ring } from './ui.jsx';
 import { sounds } from '../lib/audio.js';
@@ -18,10 +25,10 @@ import {
 } from '../lib/nutritionPlan.js';
 
 const MEAL_ICONS = {
-  Kahvaltı: '🌅',
-  Öğle: '☀️',
-  'Ara Öğün': '🍎',
-  Akşam: '🌙'
+  Kahvaltı: Sunrise,
+  Öğle: Sun,
+  'Ara Öğün': Apple,
+  Akşam: Moon
 };
 
 export default function DailyTelemetryCard({
@@ -121,7 +128,7 @@ export default function DailyTelemetryCard({
       {/* 1. ÜST BAŞLIK */}
       <div className="fx-yazioHead">
         <div className="fx-yazioTitleGroup">
-          <span className="fx-yazioIconBadge">🔥</span>
+          <span className="fx-yazioIconBadge"><Flame size={18} aria-hidden="true" /></span>
           <div>
             <h3>Günlük Beslenme & Kalori</h3>
             <small>Hedef: {targetCalories} kcal · {targetProtein}g Protein</small>
@@ -159,7 +166,7 @@ export default function DailyTelemetryCard({
         <div className="fx-yazioMacroBarsCol">
           <div className="fx-yazioMacroRow">
             <div className="fx-yazioMacroLabel">
-              <span>🥩 Protein</span>
+              <span>Protein</span>
               <b>{totals.protein || 0} / {targetProtein}g</b>
             </div>
             <div className="fx-yazioBarTrack">
@@ -169,7 +176,7 @@ export default function DailyTelemetryCard({
 
           <div className="fx-yazioMacroRow">
             <div className="fx-yazioMacroLabel">
-              <span>🍚 Karbonhidrat</span>
+              <span>Karb.</span>
               <b>{totals.carbs || 0} / {targetCarbs}g</b>
             </div>
             <div className="fx-yazioBarTrack">
@@ -179,7 +186,7 @@ export default function DailyTelemetryCard({
 
           <div className="fx-yazioMacroRow">
             <div className="fx-yazioMacroLabel">
-              <span>🥑 Sağlıklı Yağ</span>
+              <span>Yağ</span>
               <b>{totals.fat || 0} / {targetFat}g</b>
             </div>
             <div className="fx-yazioBarTrack">
@@ -192,7 +199,7 @@ export default function DailyTelemetryCard({
       {/* 3. GÜNLÜK 4 ÖĞÜN PROGRAMI LİSTESİ (KAHVALTI, ÖĞLE, ARA ÖĞÜN, AKŞAM) */}
       <div className="fx-yazioMealsSection">
         <div className="fx-yazioSubHead">
-          <span>🥗 Bugünkü Öğün Programın</span>
+          <span>Bugünkü Öğün Programın</span>
           {planTrack ? (
             <b className="fx-yazioAdherenceTag">
               %{planTrack.adherencePct} Uyum ({planTrack.coveredSlots}/{planTrack.totalSlots})
@@ -203,7 +210,7 @@ export default function DailyTelemetryCard({
               className="fx-yazioMiniCreateBtn"
               onClick={handleInstantCreatePlan}
             >
-              ✨ Tek Tıkla Program Çıkar
+              Program Çıkar
             </button>
           )}
         </div>
@@ -212,11 +219,11 @@ export default function DailyTelemetryCard({
           <div className="fx-yazioMealSlotsGrid">
             {planTrack.slots.map((slot) => {
               const isDone = slot.status !== 'pending';
-              const icon = MEAL_ICONS[slot.category] || '🍽️';
+              const MealIcon = MEAL_ICONS[slot.category] || UtensilsCrossed;
               return (
                 <div key={slot.slotId} className={`fx-yazioMealSlot ${isDone ? 'done' : ''}`}>
                   <div className="fx-yazioMealSlotLeft">
-                    <span className="fx-yazioMealEmoji">{icon}</span>
+                    <span className="fx-yazioMealEmoji"><MealIcon size={18} aria-hidden="true" /></span>
                     <div className="fx-yazioMealText">
                       <small>{slot.category} · {slot.time}</small>
                       <strong>{slot.title}</strong>
@@ -262,7 +269,7 @@ export default function DailyTelemetryCard({
               onNavigate('nutrition');
             }}
           >
-            <span>🥗 Boy ve kilona göre kişisel öneri beslenme programı çıkar</span>
+            <span>Boy ve kilona göre kişisel beslenme programı çıkar</span>
             <ChevronRight size={15} />
           </button>
         )}
@@ -272,7 +279,7 @@ export default function DailyTelemetryCard({
       <div className="fx-yazioWaterBox">
         <div className="fx-yazioWaterHead">
           <div>
-            <strong>💧 Su Takibi ({(water / 1000).toFixed(2)} / {(targetWater / 1000).toFixed(1)} Litre)</strong>
+            <strong>Su Takibi ({(water / 1000).toFixed(2)} / {(targetWater / 1000).toFixed(1)} Litre)</strong>
             <small>Bardaklara dokunarak su iç (+250ml)</small>
           </div>
           <span className="fx-yazioWaterPct">%{waterPct}</span>
@@ -289,7 +296,7 @@ export default function DailyTelemetryCard({
                 onClick={(e) => handleAddWater(250, e)}
                 title="+250ml Su Ekle"
               >
-                <span>{isFilled ? '💧' : '🥛'}</span>
+                <GlassWater size={18} strokeWidth={isFilled ? 2.4 : 1.6} aria-hidden="true" />
               </button>
             );
           })}
@@ -303,7 +310,7 @@ export default function DailyTelemetryCard({
             +1 Şişe (500ml)
           </button>
           <button type="button" className="fx-yazioQuickPill whey" onClick={handleAddWhey}>
-            ⚡ +26g Protein
+            +26g Protein
           </button>
           <button
             type="button"

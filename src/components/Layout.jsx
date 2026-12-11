@@ -80,7 +80,7 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
 
           {/* Masaüstü Sekmeler */}
           <nav className="fx-spatialTopNav fx-atelierNav" aria-label="Primary">
-            {TABS.map(([id, key, , emoji]) => {
+            {TABS.map(([id, key, Icon]) => {
               const active = tab === id;
               return (
                 <button
@@ -92,7 +92,7 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
                     setTab(id);
                   }}
                 >
-                  <small className="fx-navIndex">{emoji}</small>
+                  <Icon size={16} aria-hidden="true" />
                   <span>{t(key)}</span>
                 </button>
               );
