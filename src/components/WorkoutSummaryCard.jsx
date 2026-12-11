@@ -150,7 +150,7 @@ export default function WorkoutSummaryCard({
       if (!blob) return;
       const result = await shareOrDownloadBlob(blob, `fit-antrenman-${Date.now()}.png`, {
         title: `${planName} Tamamlandı!`,
-        text: `${planName}: ${minutes} dk, ${totalVolume} kg toplam tonaj! 💪`
+        text: `${planName}: ${minutes} dk, ${totalVolume} kg toplam tonaj!`
       });
       if (result === 'downloaded') setDownloaded(true);
     } catch (err) {
@@ -192,7 +192,7 @@ export default function WorkoutSummaryCard({
 
       {newPRs.length > 0 && (
         <div className="fx-prBanner">
-          <b>🏆 Yeni Kişisel Rekor (PR)!</b>
+          <b>Yeni Kişisel Rekor (PR)!</b>
           <ul>
             {newPRs.map((pr, i) => (
               <li key={i}>

@@ -196,7 +196,7 @@ export default function CommandSpotlight({
               background: 'rgba(255,255,255,0.06)',
               border: 'none',
               borderRadius: 8,
-              color: '#94a3b8',
+              color: 'var(--dz-text-2)',
               padding: 6,
               cursor: 'pointer',
               display: 'flex'
@@ -208,7 +208,7 @@ export default function CommandSpotlight({
 
         <div style={{ maxHeight: 360, overflowY: 'auto', padding: 8 }}>
           {filtered.length === 0 ? (
-            <div style={{ padding: 28, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
+            <div style={{ padding: 28, textAlign: 'center', color: 'var(--dz-text-2)', fontSize: 13 }}>
               {t('cmd.noResults')}
             </div>
           ) : (
@@ -242,7 +242,7 @@ export default function CommandSpotlight({
                     <span style={{ fontSize: 14, fontWeight: isSelected ? 700 : 500 }}>{item.label}</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <span style={{ fontSize: 10, letterSpacing: '0.08em', color: '#64748b', fontWeight: 700 }}>
+                    <span style={{ fontSize: 10, letterSpacing: '0.08em', color: 'var(--dz-text-3)', fontWeight: 700 }}>
                       {item.cat}
                     </span>
                     {isSelected && <ArrowRight size={13} color="#00f0ff" />}
@@ -260,7 +260,7 @@ export default function CommandSpotlight({
             display: 'flex',
             justifyContent: 'space-between',
             fontSize: 11,
-            color: '#64748b'
+            color: 'var(--dz-text-3)'
           }}
         >
           <span>FIT. ATELIER SPOTLIGHT</span>

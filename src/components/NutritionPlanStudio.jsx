@@ -118,7 +118,7 @@ export default function NutritionPlanStudio({
     setProgram(plan);
     setShowBuilder(false);
     setStatusMsg('Öneri beslenme programın boy, kilo, hedefin ve isteklerine göre hazırlandı!');
-    celebration.sparks({ color: '#10b981', count: 22 });
+    celebration.sparks({ color: 'var(--dz-up)', count: 22 });
     setTimeout(() => setStatusMsg(''), 4000);
   };
 
@@ -147,7 +147,7 @@ export default function NutritionPlanStudio({
       setShowBuilder(false);
       sounds.success();
       celebration.confetti({ count: 55 });
-      setStatusMsg('✨ AI Şef isteğine özel beslenme programını oluşturdu!');
+      setStatusMsg('AI Şef isteğine özel beslenme programını oluşturdu!');
       setTimeout(() => setStatusMsg(''), 4500);
     } catch (err) {
       // Çevrimdışıysa veya AI sunucusuna ulaşılamıyorsa yerel motorla kesintisiz devam et
@@ -188,7 +188,7 @@ export default function NutritionPlanStudio({
       celebration.sparks({
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
-        color: '#10b981',
+        color: 'var(--dz-up)',
         count: 18
       });
     }
@@ -263,11 +263,11 @@ export default function NutritionPlanStudio({
           </div>
           <div className="fx-nutBioItem">
             <small>KALORİ HEDEFİ</small>
-            <b style={{ color: '#ff4d1c' }}>{bio.calories} kcal</b>
+            <b style={{ color: 'var(--dz-accent)' }}>{bio.calories} kcal</b>
           </div>
           <div className="fx-nutBioItem">
             <small>MAKRO HEDEFİ</small>
-            <b style={{ color: '#00f0ff' }}>
+            <b style={{ color: 'var(--dz-text)' }}>
               {bio.protein}g P · {bio.carbs}g K · {bio.fat}g Y
             </b>
           </div>
@@ -397,7 +397,7 @@ export default function NutritionPlanStudio({
               <div className="fx-nutTrackerTop">
                 <div>
                   <span className="fx-eyebrow">
-                    {program.source === 'ai' ? '✨ AI BESLENME PROGRAMI' : '🥗 ÖNERİ BESLENME PROGRAMIN'}
+                    {program.source === 'ai' ? 'AI BESLENME PROGRAMI' : 'ÖNERİ BESLENME PROGRAMIN'}
                   </span>
                   <h4 style={{ margin: '4px 0 2px' }}>{program.name}</h4>
                   <small className="fx-muted">{program.summary}</small>
@@ -442,7 +442,7 @@ export default function NutritionPlanStudio({
               </div>
               {program.strategyNote && (
                 <p className="fx-muted fx-small" style={{ margin: '6px 0 0' }}>
-                  💡 {program.strategyNote}
+                  {program.strategyNote}
                 </p>
               )}
             </div>
@@ -537,7 +537,7 @@ export default function NutritionPlanStudio({
                     {weeklyTracking.avgCalories || 0} kcal / {weeklyTracking.avgProtein || 0}g protein
                   </small>
                 </div>
-                <span className="fx-tag" style={{ color: '#10b981' }}>
+                <span className="fx-tag" style={{ color: 'var(--dz-up)' }}>
                   Ort. Uyum: %{weeklyTracking.avgAdherencePct}
                 </span>
               </div>

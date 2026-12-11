@@ -17,8 +17,8 @@ export default function OneRepMaxCalc() {
 
   const handleCalculate = () => {
     sounds.success();
-    celebration.sparks({ color: '#ff6b35', count: 28 });
-    celebration.floatingBadge({ text: '1RM & DOTS HESAPLANDI!', color: '#ff6b35', icon: '⚡' });
+    celebration.sparks({ color: 'var(--dz-accent)', count: 28 });
+    celebration.floatingBadge({ text: '1RM & DOTS HESAPLANDI!', color: 'var(--dz-accent)', icon: '⚡' });
     const w = Number(weight) || 0;
     const r = Number(reps) || 0;
     const bW = Number(barWeight) || 20;
@@ -181,11 +181,11 @@ export default function OneRepMaxCalc() {
               >
                 <div>
                   <small style={{ fontSize: 10, opacity: 0.72, display: 'block' }}>DOTS PUANI</small>
-                  <b className="fx-monoVal" style={{ fontSize: 16, color: '#00f0ff' }}>{result.dotsScore}</b>
+                  <b className="fx-monoVal" style={{ fontSize: 16, color: 'var(--dz-text)' }}>{result.dotsScore}</b>
                 </div>
                 <div>
                   <small style={{ fontSize: 10, opacity: 0.72, display: 'block' }}>WILKS PUANI</small>
-                  <b className="fx-monoVal" style={{ fontSize: 16, color: '#ff6b35' }}>{result.wilksScore}</b>
+                  <b className="fx-monoVal" style={{ fontSize: 16, color: 'var(--dz-accent)' }}>{result.wilksScore}</b>
                 </div>
                 <div>
                   <small style={{ fontSize: 10, opacity: 0.72, display: 'block' }}>VÜCUT KATI</small>
@@ -269,7 +269,7 @@ export default function OneRepMaxCalc() {
                       <b>%{row.pct}</b>
                     </td>
                     <td>
-                      <span className="fx-monoVal" style={{ color: '#00f0ff', fontWeight: 700 }}>
+                      <span className="fx-monoVal" style={{ color: 'var(--dz-text)', fontWeight: 700 }}>
                         {row.kg} kg
                       </span>
                     </td>
@@ -297,7 +297,7 @@ export default function OneRepMaxCalc() {
         </div>
         <div className="fx-scienceGrid">
           <div className="fx-scienceCol">
-            <h4>📊 Aşırı Yorgunluk Olmadan Maksimum Güç</h4>
+            <h4>Aşırı Yorgunluk Olmadan Maksimum Güç</h4>
             <p>
               Sovyet spor bilimci A.S. Prilepin'in binlerce olimpik şampiyon üzerinde kanıtladığı kurala göre:
               <b> %70-80 1RM</b> ağırlıklarda seans başına toplam <b>18 tekrar</b> (örn: 6 set × 3 tekrar) yapmak,
@@ -305,7 +305,7 @@ export default function OneRepMaxCalc() {
             </p>
           </div>
           <div className="fx-scienceCol">
-            <h4>⚙️ RPE ve RIR (Reps in Reserve) Stratejisi</h4>
+            <h4>RPE ve RIR (Reps in Reserve) Stratejisi</h4>
             <p>
               Hipertrofi için her sette tükenişe gitmek sinir sistemini (CNS) tüketir. İdeal gelişim için son sette 
               <b> RPE 8 (Cebinde 2 tekrar payı bırakarak)</b> durun. Ağırlığı artırmak yerine barın kalkış hızını (bar speed)

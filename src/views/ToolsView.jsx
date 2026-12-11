@@ -12,8 +12,33 @@ import {
   ArrowLeft,
   Sparkles,
   Layers,
-  ChevronRight
+  ChevronRight,
+  Timer,
+  Dumbbell,
+  Activity,
+  Ruler,
+  Camera,
+  Dna
 } from 'lucide-react';
+
+// Her araç için tek renkli ikon (emoji yerine)
+const TOOL_ICONS = {
+  buddy: Users,
+  tabata: Timer,
+  '1rm': Dumbbell,
+  fasting: Clock,
+  hydration: Droplets,
+  adonis: Ruler,
+  metabolic: Flame,
+  recovery: HeartPulse,
+  body: Scale,
+  form_check: Camera,
+  genetic: Dna
+};
+const ToolIcon = ({ id, size = 20 }) => {
+  const Icon = TOOL_ICONS[id] || Layers;
+  return <Icon size={size} aria-hidden="true" />;
+};
 import FastingTimer from '../components/FastingTimer.jsx';
 import GymBuddyStudio from '../components/GymBuddyStudio.jsx';
 import OneRepMaxCalc from '../components/OneRepMaxCalc.jsx';
@@ -38,7 +63,7 @@ const TOOLS_CONFIG = [
     symbol: '🤝',
     category: 'training',
     badge: 'Squad & Beslenme',
-    color: '#ff4d1c',
+    color: 'var(--dz-accent)',
     image: '/images/tools/buddy-squad.svg',
     bg: 'linear-gradient(135deg, rgba(255, 77, 28, 0.18), rgba(255, 77, 28, 0.02))'
   },
@@ -49,7 +74,7 @@ const TOOLS_CONFIG = [
     symbol: '⏱️',
     category: 'training',
     badge: '8 Tur · 4 Dk',
-    color: '#10b981',
+    color: 'var(--dz-up)',
     image: '/images/tools/tabata-hiit.svg',
     bg: 'linear-gradient(135deg, rgba(16, 185, 129, 0.16), rgba(16, 185, 129, 0.02))'
   },
@@ -60,7 +85,7 @@ const TOOLS_CONFIG = [
     symbol: '🏋️',
     category: 'training',
     badge: 'Olimpik Bar',
-    color: '#f5c451',
+    color: 'var(--dz-warn)',
     image: '/images/tools/1rm-plates.svg',
     bg: 'linear-gradient(135deg, rgba(245, 196, 81, 0.16), rgba(245, 196, 81, 0.02))'
   },
@@ -71,7 +96,7 @@ const TOOLS_CONFIG = [
     symbol: '⏳',
     category: 'nutrition',
     badge: '16:8 Fazı',
-    color: '#00f0ff',
+    color: 'var(--dz-text)',
     image: '/images/tools/fasting-v2.jpg',
     bg: 'linear-gradient(135deg, rgba(0, 240, 255, 0.15), rgba(0, 240, 255, 0.02))'
   },
@@ -93,7 +118,7 @@ const TOOLS_CONFIG = [
     symbol: '🏛️',
     category: 'biometrics',
     badge: 'Altın Oran',
-    color: '#eab308',
+    color: 'var(--dz-warn)',
     image: '/images/tools/adonis-ratio.svg',
     bg: 'linear-gradient(135deg, rgba(234, 179, 8, 0.16), rgba(234, 179, 8, 0.02))'
   },
@@ -104,7 +129,7 @@ const TOOLS_CONFIG = [
     symbol: '🔥',
     category: 'nutrition',
     badge: 'BMR & TDEE',
-    color: '#ff4d1c',
+    color: 'var(--dz-accent)',
     image: '/images/tools/metabolic-tdee.svg',
     bg: 'linear-gradient(135deg, rgba(255, 77, 28, 0.16), rgba(255, 77, 28, 0.02))'
   },
@@ -115,7 +140,7 @@ const TOOLS_CONFIG = [
     symbol: '🧬',
     category: 'biometrics',
     badge: 'HRV Telemetri',
-    color: '#a855f7',
+    color: 'var(--dz-text-2)',
     image: '/images/tools/recovery-hrv.svg',
     bg: 'linear-gradient(135deg, rgba(168, 85, 247, 0.16), rgba(168, 85, 247, 0.02))'
   },
@@ -126,7 +151,7 @@ const TOOLS_CONFIG = [
     symbol: '📐',
     category: 'biometrics',
     badge: 'Before / After',
-    color: '#94a3b8',
+    color: 'var(--dz-text-2)',
     image: '/images/tools/body-morph.svg',
     bg: 'linear-gradient(135deg, rgba(148, 163, 184, 0.16), rgba(148, 163, 184, 0.02))'
   },
@@ -137,7 +162,7 @@ const TOOLS_CONFIG = [
     symbol: '🦾',
     category: 'training',
     badge: 'AI Biyomekanik',
-    color: '#00f0ff',
+    color: 'var(--dz-text)',
     image: '/images/tools/form-biomech.svg',
     bg: 'linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(0, 240, 255, 0.02))'
   },
@@ -148,7 +173,7 @@ const TOOLS_CONFIG = [
     symbol: '🧬',
     category: 'biometrics',
     badge: 'Casey Butt Sınırı',
-    color: '#00f0ff',
+    color: 'var(--dz-text)',
     image: '/images/tools/genetic-ceiling.svg',
     bg: 'linear-gradient(135deg, rgba(0, 240, 255, 0.16), rgba(0, 240, 255, 0.02))'
   }
@@ -210,11 +235,8 @@ export default function ToolsView({
           {/* ÜST EDİTORYAL BAŞLIK */}
           <section className="fx-cockpitHeroBar fx-atelierHeroBar">
             <div className="fx-cockpitGreetCol">
-              <div className="fx-atelierEyebrow">
-                <span>⚡ SPORCU STÜDYOSU</span> · {t('tools.eyebrow')}
-              </div>
               <h2 className="fx-cockpitGreeting fx-atelierDisplay">
-                {t('tools.title1')} <span>{t('tools.title2')}</span>
+                {t('tools.title1')}
               </h2>
               <p className="fx-cockpitSub">
                 {t('tools.sub')}
@@ -283,9 +305,8 @@ export default function ToolsView({
               >
                 <div className="fx-squareToolTop">
                   <div className="fx-squareToolSymbolBox">
-                    <span className="fx-toolSymbol">{tool.symbol}</span>
+                    <span className="fx-toolSymbol"><ToolIcon id={tool.id} /></span>
                   </div>
-                  <span className="fx-toolMicroBadge">{tool.badge}</span>
                 </div>
 
                 <div className="fx-squareToolBody">
@@ -330,7 +351,7 @@ export default function ToolsView({
                     title={tool.title}
                     style={{ '--mini-accent': tool.color }}
                   >
-                    <span className="fx-miniSymbol">{tool.symbol}</span>
+                    <span className="fx-miniSymbol"><ToolIcon id={tool.id} size={18} /></span>
                   </button>
                 );
               })}
@@ -375,7 +396,7 @@ export default function ToolsView({
           {/* ALT GEÇİŞ DOKU (MOBİLDE BAŞPARMAKLA ANINDA DİĞER ARACA GEÇİŞ İÇİN) */}
           <div className="fx-toolsBottomDock">
             <button type="button" className="fx-bottomDockBack" onClick={closeTool}>
-              <ArrowLeft size={15} /> Launchpad
+              <ArrowLeft size={15} /> {t('tools.allToolsBtn')}
             </button>
             <div className="fx-bottomDockIcons">
               {TOOLS_CONFIG.map((t) => {
@@ -388,7 +409,7 @@ export default function ToolsView({
                     onClick={() => openTool(t.id)}
                     title={t.title}
                   >
-                    <span>{t.symbol}</span>
+                    <ToolIcon id={t.id} size={18} />
                   </button>
                 );
               })}

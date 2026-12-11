@@ -55,8 +55,8 @@ export default function SmartReminders({ totals, target, setMessage }) {
     const remPro = Math.max(0, (target?.protein || 140) - (totals?.protein || 0));
     const bodyText =
       remPro > 0
-        ? `Günlük hedefine ${remPro}g protein kaldı. 1 ölçek whey veya süzme yoğurtla hedefi tamamla! 💪`
-        : 'Harika gidiyorsun! Günlük protein hedefin tamamlandı, serin (Streak) güvende. 🔥';
+        ? `Günlük hedefine ${remPro}g protein kaldı. 1 ölçek whey veya süzme yoğurtla hedefi tamamla!`
+        : 'Harika gidiyorsun! Günlük protein hedefin tamamlandı, serin (Streak) güvende.';
 
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
       try {

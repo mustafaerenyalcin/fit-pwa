@@ -23,7 +23,7 @@ export default function FitnessRings({
     {
       id: 'workout',
       label: 'Antrenman',
-      color: '#ff4d1c',
+      color: 'var(--dz-accent)',
       bgColor: 'rgba(255, 77, 28, 0.16)',
       radius: 66,
       stroke: 12,
@@ -34,7 +34,7 @@ export default function FitnessRings({
     {
       id: 'protein',
       label: 'Protein',
-      color: '#10b981',
+      color: 'var(--dz-up)',
       bgColor: 'rgba(16, 185, 129, 0.16)',
       radius: 51,
       stroke: 12,
@@ -97,7 +97,7 @@ export default function FitnessRings({
 
       <div className="ringsLegend">
         <div className="ringLegendItem">
-          <span className="ringDot" style={{ background: '#ff4d1c' }} />
+          <span className="ringDot" style={{ background: 'var(--dz-accent)' }} />
           <div className="legendText">
             <small>Antrenman (Haftalık)</small>
             <b>{workoutDone} / {workoutTarget} gün</b>
@@ -105,7 +105,7 @@ export default function FitnessRings({
         </div>
 
         <div className="ringLegendItem">
-          <span className="ringDot" style={{ background: '#10b981' }} />
+          <span className="ringDot" style={{ background: 'var(--dz-up)' }} />
           <div className="legendText">
             <small>Protein (Bugün)</small>
             <b>{proteinCurrent} / {proteinTarget} g</b>

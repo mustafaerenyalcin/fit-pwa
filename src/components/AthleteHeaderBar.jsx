@@ -45,7 +45,7 @@ export default function AthleteHeaderBar({
       celebration.sparks({
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
-        color: '#f5c451',
+        color: 'var(--dz-warn)',
         count: 20
       });
     }
@@ -59,7 +59,7 @@ export default function AthleteHeaderBar({
       celebration.sparks({
         x: rect.left + rect.width / 2,
         y: rect.top + rect.height / 2,
-        color: '#ff6600',
+        color: 'var(--dz-accent)',
         count: 22
       });
     }
@@ -78,10 +78,10 @@ export default function AthleteHeaderBar({
           <div className="fx-zenUserMeta">
             <div className="fx-zenNameRow">
               <span className="fx-zenGreeting">{capGreeting},</span>
-              <strong className="fx-zenName">{profile?.name || 'Sporcu'} 💪</strong>
+              <strong className="fx-zenName">{profile?.name || 'Sporcu'}</strong>
             </div>
             <div className="fx-zenRankPill">
-              <span className="fx-zenRankTag">🏆 {title}</span>
+              <span className="fx-zenRankTag">{title}</span>
               <span className="fx-zenDotSep">·</span>
               <span className="fx-zenXpDigits">
                 <b>{currentLevelXp}</b>/{nextLevelXp} XP

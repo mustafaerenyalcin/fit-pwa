@@ -44,20 +44,20 @@ const CORP_COPY = {
   tr: {
     brandSub: 'KİŞİSEL SPOR, BESLENME & GYM BUDDY KULÜBÜ',
     sslBadge: 'Ücretsiz · Reklamsız · Çevrimdışı Çalışır',
-    heroTitle: 'Antrenmanını Seç, Beslenmeni Kur, Arkadaşınla Yarış! 🔥',
+    heroTitle: 'Antrenmanını Seç, Beslenmeni Kur, Arkadaşınla Yarış!',
     heroLead:
       'Boy ve kilona göre kişisel beslenme programını saniyeler içinde çıkar, 133+ resimli egzersizle antrenmanını yap, su ve protein hedefini tutturup her gün seviye atla!',
-    pillar1Title: '🏋️ Evde veya Salonda Hazır Antrenmanlar',
+    pillar1Title: 'Evde veya Salonda Hazır Antrenmanlar',
     pillar1Desc: 'Adım adım hareket çizimleri, otomatik dinlenme sayacı ve ağırlık rekoru (PR) takibi.',
-    pillar2Title: '🥗 Boy-Kilona Göre Beslenme Programı',
+    pillar2Title: 'Boy-Kilona Göre Beslenme Programı',
     pillar2Desc: 'Sevdiğin yemekleri söyle, sana özel 4 öğünlük Türk mutfağı beslenme programın hazır olsun.',
-    pillar3Title: '🤝 Gym Buddy ile Canlı Takip & İddia',
+    pillar3Title: 'Gym Buddy ile Canlı Takip & İddia',
     pillar3Desc: 'Arkadaşınla birbirinizin antrenman serisini ve günlük beslenme uyumunu canlı görün.',
     tabSignin: 'Giriş Yap',
     tabSignup: 'Yeni Hesap Aç',
-    signinTitle: 'Tekrar Hoş Geldin Şampiyon! 👋',
+    signinTitle: 'Tekrar Hoş Geldin Şampiyon!',
     signinSub: 'Bulut hesabınla giriş yap veya tek dokunuşla hemen spora başla.',
-    signupTitle: 'Yeni Sporcu Hesabı Aç 🚀',
+    signupTitle: 'Yeni Sporcu Hesabı Aç',
     signupSub: 'Verilerini bulutta yedeklemek ve arkadaşlarınla eşleşmek için ücretsiz kayıt ol.',
     resetTitle: 'Şifreni Sıfırla',
     resetSub: 'E-posta adresini yaz, şifre sıfırlama bağlantısını hemen gönderelim.',
@@ -90,27 +90,27 @@ const CORP_COPY = {
     orDivider: 'VEYA SOSYAL HESAP İLE GİRİŞ',
     googleBtn: 'Google ile Giriş',
     appleBtn: 'Apple ile Giriş',
-    localBtnSaved: '🚀 Kayıtlı Sporcu Profilimle Hemen Gir',
-    localBtnNew: '⚡ Üyeliksiz Hemen Başla (Tek Dokunuş)',
+    localBtnSaved: 'Kayıtlı Sporcu Profilimle Hemen Gir',
+    localBtnNew: 'Üyeliksiz Hemen Başla (Tek Dokunuş)',
     backToSignin: '← Giriş ekranına dön'
   },
   en: {
     brandSub: 'PERSONAL WORKOUT, NUTRITION & GYM BUDDY CLUB',
     sslBadge: 'Free · Ad-Free · Works Offline',
-    heroTitle: 'Train Smart, Eat Right & Compete with Your Gym Buddy! 🔥',
+    heroTitle: 'Train Smart, Eat Right & Compete with Your Gym Buddy!',
     heroLead:
       'Generate your custom meal plan from your height & weight, follow 133+ illustrated exercises, hit your protein & water goals, and level up every day!',
-    pillar1Title: '🏋️ Home & Gym Workout Programs',
+    pillar1Title: 'Home & Gym Workout Programs',
     pillar1Desc: 'Step-by-step exercise illustrations, auto rest timer, and personal record (PR) tracking.',
-    pillar2Title: '🥗 Custom Meal Plans & Macro Tracker',
+    pillar2Title: 'Custom Meal Plans & Macro Tracker',
     pillar2Desc: 'Tell us what you like to eat and get a personalized daily meal plan & tracker.',
-    pillar3Title: '🤝 Live Gym Buddy Squad & Wagers',
+    pillar3Title: 'Live Gym Buddy Squad & Wagers',
     pillar3Desc: 'Share your workout streak and daily meal plan adherence live with your friends.',
     tabSignin: 'Sign In',
     tabSignup: 'Create Account',
-    signinTitle: 'Welcome Back, Champ! 👋',
+    signinTitle: 'Welcome Back, Champ!',
     signinSub: 'Sign in to sync your workouts or jump straight in with 1 tap.',
-    signupTitle: 'Create Athlete Account 🚀',
+    signupTitle: 'Create Athlete Account',
     signupSub: 'Back up your progress in the cloud and connect with your Gym Buddies.',
     resetTitle: 'Reset Password',
     resetSub: 'Enter your email address to receive a password reset link.',
@@ -143,8 +143,8 @@ const CORP_COPY = {
     orDivider: 'OR CONTINUE WITH SOCIAL',
     googleBtn: 'Continue with Google',
     appleBtn: 'Continue with Apple',
-    localBtnSaved: '🚀 Continue with Saved Athlete Profile',
-    localBtnNew: '⚡ Start Immediately Without Account',
+    localBtnSaved: 'Continue with Saved Athlete Profile',
+    localBtnNew: 'Start Immediately Without Account',
     backToSignin: '← Back to Sign In'
   }
 };
@@ -375,7 +375,7 @@ export default function AuthScreen() {
                 onClick={handleInstantLocal}
               >
                 <div className="fx-instantStartHeroText">
-                  <span className="fx-instantStartTag">⚡ ŞİFRESİZ · TEK DOKUNUŞ</span>
+                  <span className="fx-instantStartTag">ŞİFRESİZ · TEK DOKUNUŞ</span>
                   <strong>{hasLegacy ? c.localBtnSaved : c.localBtnNew}</strong>
                 </div>
                 <ArrowRight size={20} />
@@ -550,7 +550,7 @@ export default function AuthScreen() {
                           e.stopPropagation();
                           setLegalModalType('privacy');
                         }}
-                        style={{ background: 'none', border: 'none', color: '#ff6b35', textDecoration: 'underline', padding: 0, cursor: 'pointer', font: 'inherit' }}
+                        style={{ background: 'none', border: 'none', color: 'var(--dz-accent)', textDecoration: 'underline', padding: 0, cursor: 'pointer', font: 'inherit' }}
                       >
                         {c.termsPrivacy}
                       </button>
@@ -562,7 +562,7 @@ export default function AuthScreen() {
                           e.stopPropagation();
                           setLegalModalType('terms');
                         }}
-                        style={{ background: 'none', border: 'none', color: '#ff6b35', textDecoration: 'underline', padding: 0, cursor: 'pointer', font: 'inherit' }}
+                        style={{ background: 'none', border: 'none', color: 'var(--dz-accent)', textDecoration: 'underline', padding: 0, cursor: 'pointer', font: 'inherit' }}
                       >
                         {c.termsService}
                       </button>
@@ -604,13 +604,13 @@ export default function AuthScreen() {
                       borderRadius: 12,
                       background: 'rgba(16, 185, 129, 0.1)',
                       border: '1px solid rgba(16, 185, 129, 0.28)',
-                      color: '#34d399',
+                      color: 'var(--dz-up)',
                       fontSize: 12,
                       fontWeight: 600,
                       textAlign: 'center'
                     }}
                   >
-                    🎁 Aile Planı Daveti ({getPendingFamilyInvite()}): Giriş yaptıktan sonra grup sahibini görüp onaylayarak katılabilirsin.
+                    Aile Planı Daveti ({getPendingFamilyInvite()}): Giriş yaptıktan sonra grup sahibini görüp onaylayarak katılabilirsin.
                   </div>
                 )}
 

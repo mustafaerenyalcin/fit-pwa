@@ -48,7 +48,7 @@ export default function QuickActionDock({
       x,
       y: y - 20,
       icon: '💧',
-      color: '#00f0ff'
+      color: 'var(--dz-text)'
     });
 
     if (onQuickWaterAdd) onQuickWaterAdd(250);
@@ -60,7 +60,7 @@ export default function QuickActionDock({
     celebration.sparks({
       x: rect.left + rect.width / 2,
       y: rect.top,
-      color: '#ff3b30'
+      color: 'var(--dz-accent)'
     });
     sounds.bellDing();
     if (onStartWorkout) onStartWorkout(todayPlan);

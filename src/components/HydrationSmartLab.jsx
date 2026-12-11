@@ -139,7 +139,7 @@ export default function HydrationSmartLab({ profile, entries, target }) {
             </div>
             <div>
               <small>HESAPLANAN HEDEF</small>
-              <b className="fx-monoVal" style={{ color: '#00f0ff' }}>
+              <b className="fx-monoVal" style={{ color: 'var(--dz-text)' }}>
                 {calculatedTarget ? `${calculatedTarget} ML` : '—'}
               </b>
             </div>
@@ -173,7 +173,7 @@ export default function HydrationSmartLab({ profile, entries, target }) {
         </div>
         <div className="fx-scienceGrid">
           <div className="fx-scienceCol">
-            <h4>⚡ %2 Sıvı Kaybı = %15 Güç Düşüşü</h4>
+            <h4>%2 Sıvı Kaybı = %15 Güç Düşüşü</h4>
             <p>
               Amerikan Spor Hekimliği Koleji (ACSM) araştırmalarına göre, vücut ağırlığının sadece 
               <b> %2'si kadar su kaybedildiğinde</b> kas krampları başlar ve bench press / squat kuvveti 
@@ -181,7 +181,7 @@ export default function HydrationSmartLab({ profile, entries, target }) {
             </p>
           </div>
           <div className="fx-scienceCol">
-            <h4>🧂 Sodyum, Potasyum &amp; Magnezyum Dengesi</h4>
+            <h4>Sodyum, Potasyum &amp; Magnezyum Dengesi</h4>
             <p>
               Sadece saf su içmek yetmez; terle birlikte atılan sodyum ve potasyumu yerine koymak için 
               yoğun antrenman günlerinde <b>1 litre suya 1 çimdik Himalaya tuzu ve yarım limon</b> ekleyin. 

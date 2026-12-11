@@ -102,7 +102,7 @@ export default class ErrorBoundary extends React.Component {
               fontSize: 11,
               fontWeight: 800,
               letterSpacing: '0.14em',
-              color: '#ff4d1c',
+              color: 'var(--dz-accent)',
               marginBottom: 10
             }}
           >
@@ -111,7 +111,7 @@ export default class ErrorBoundary extends React.Component {
           <h1 style={{ fontSize: 21, fontWeight: 800, margin: '0 0 10px', lineHeight: 1.3 }}>
             {copy.title}
           </h1>
-          <p style={{ fontSize: 14, color: '#94a3b8', margin: '0 0 22px', lineHeight: 1.55 }}>
+          <p style={{ fontSize: 14, color: 'var(--dz-text-2)', margin: '0 0 22px', lineHeight: 1.55 }}>
             {copy.sub}
           </p>
 
@@ -155,7 +155,7 @@ export default class ErrorBoundary extends React.Component {
           </div>
 
           {this.state.error && (
-            <details style={{ marginTop: 18, fontSize: 12, color: '#94a3b8' }}>
+            <details style={{ marginTop: 18, fontSize: 12, color: 'var(--dz-text-2)' }}>
               <summary style={{ cursor: 'pointer', fontWeight: 600 }}>{copy.details}</summary>
               <pre
                 style={{

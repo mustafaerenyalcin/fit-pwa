@@ -12,7 +12,7 @@ export default function AthleteToolsLaunchpad({ onOpenBarcode, onNavigate }) {
       title: 'Gym Buddy & Squad',
       sub: 'Arkadaşınla ortak seri, beslenme takibi ve haftalık iddia',
       badge: '4 KİŞİLİK SQUAD',
-      color: '#ff4d1c',
+      color: 'var(--dz-accent)',
       image: '/images/tools/buddy-squad.svg',
       action: () => onNavigate('tools', 'buddy')
     },
@@ -22,7 +22,7 @@ export default function AthleteToolsLaunchpad({ onOpenBarcode, onNavigate }) {
       title: t('launchpad.barcodeTitle'),
       sub: t('launchpad.barcodeSub'),
       badge: t('launchpad.barcodeBadge'),
-      color: '#00f0ff',
+      color: 'var(--dz-text)',
       image: '/images/nutrition-bg.jpg',
       action: () => onOpenBarcode()
     },
@@ -32,7 +32,7 @@ export default function AthleteToolsLaunchpad({ onOpenBarcode, onNavigate }) {
       title: t('launchpad.fastingTitle'),
       sub: t('launchpad.fastingSub'),
       badge: t('launchpad.fastingBadge'),
-      color: '#10b981',
+      color: 'var(--dz-up)',
       image: '/images/tools/fasting-v2.jpg',
       action: () => onNavigate('tools', 'fasting')
     },
@@ -42,7 +42,7 @@ export default function AthleteToolsLaunchpad({ onOpenBarcode, onNavigate }) {
       title: t('launchpad.coachTitle'),
       sub: t('launchpad.coachSub'),
       badge: t('launchpad.coachBadge'),
-      color: '#a855f7',
+      color: 'var(--dz-text-2)',
       image: '/images/tools/coach-ai.svg',
       action: () => onNavigate('coach')
     }

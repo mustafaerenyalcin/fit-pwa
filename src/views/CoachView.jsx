@@ -115,7 +115,7 @@ export default function CoachView({
       setMessages((prev) => [...prev, { sender: 'coach', text: answer }]);
     } catch (err) {
       const msg = err.message || 'İstek başarısız oldu.';
-      setMessages((prev) => [...prev, { sender: 'coach', text: `⚠️ ${msg}` }]);
+      setMessages((prev) => [...prev, { sender: 'coach', text: `${msg}` }]);
     } finally {
       setBusy(false);
     }
@@ -166,9 +166,9 @@ export default function CoachView({
           type="button"
           className="suggestionPill"
           onClick={() => setShowPantry((v) => !v)}
-          style={{ borderColor: 'rgba(16, 185, 129, 0.45)', color: '#10b981' }}
+          style={{ borderColor: 'rgba(16, 185, 129, 0.45)', color: 'var(--dz-up)' }}
         >
-          <ChefHat size={13} /> {showPantry ? '▲ Malzeme Dolabını Gizle' : '🍳 Evdeki Malzemelerle Tarif Üret'}
+          <ChefHat size={13} /> {showPantry ? '▲ Malzeme Dolabını Gizle' : 'Evdeki Malzemelerle Tarif Üret'}
         </button>
       </div>
 

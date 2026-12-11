@@ -268,14 +268,14 @@ export default function NutritionView({
 
       <div className="twoCols">
         {/* 2. HIZLI ÖĞÜN, FAVORİLER & BESİN VERİTABANI PANELİ */}
-        <Panel title="⚡ Hızlı Öğün, Favori & Barkod Ekle" sub="250+ besinde ara, barkod okut veya favorilerine tek dokunuşla bas">
+        <Panel title="Hızlı Öğün, Favori & Barkod Ekle" sub="250+ besinde ara, barkod okut veya favorilerine tek dokunuşla bas">
           {/* Meal Category Selector */}
           <div className="mealCategoryTabs">
             {[
-              ['Kahvaltı', '🌅 ' + t('nut.catBreakfast')],
-              ['Öğle', '☀️ ' + t('nut.catLunch')],
-              ['Akşam', '🌙 ' + t('nut.catDinner')],
-              ['Ara Öğün', '🍎 ' + t('nut.catSnack')]
+              ['Kahvaltı', t('nut.catBreakfast')],
+              ['Öğle', t('nut.catLunch')],
+              ['Akşam', t('nut.catDinner')],
+              ['Ara Öğün', t('nut.catSnack')]
             ].map(([catVal, catLabel]) => (
               <button
                 key={catVal}
@@ -387,7 +387,7 @@ export default function NutritionView({
           <div className="favoritesSection" style={{ marginTop: 12 }}>
             <div className="favHeader">
               <Star size={14} className="favStar" />
-              <b>⭐ Sık Yenen Favoriler (Tek Dokunuşla Ekle)</b>
+              <b>Sık Yenen Favoriler (Tek Dokunuşla Ekle)</b>
             </div>
             <div className="favList">
               {favorites.map((fav, i) => (
@@ -423,13 +423,13 @@ export default function NutritionView({
           {/* Tek Dokunuşla Hızlı Takviye (Kreatin / Whey / BCAA) */}
           <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--fx-border)' }}>
             <small className="fx-muted" style={{ display: 'block', marginBottom: 8, fontWeight: 700 }}>
-              💊 HIZLI TAKVİYE EKLE:
+              HIZLI TAKVİYE EKLE:
             </small>
             <div className="fx-quickSuppRow">
               {[
-                ['⚡ +5g Kreatin', 'Kreatin', 5],
-                ['🥤 +30g Whey', 'Protein tozu', 30],
-                ['💪 +5g BCAA', 'BCAA', 5]
+                ['+5g Kreatin', 'Kreatin', 5],
+                ['+30g Whey', 'Protein tozu', 30],
+                ['+5g BCAA', 'BCAA', 5]
               ].map(([label, name, grams]) => (
                 <button
                   key={name}
@@ -452,7 +452,7 @@ export default function NutritionView({
               onClick={() => setShowManualForm((v) => !v)}
             >
               <Plus size={14} />{' '}
-              {showManualForm ? '▲ Manuel Giriş Formunu Gizle' : '✍️ Özel Yemek / Kalori Elle Gir'}
+              {showManualForm ? '▲ Manuel Giriş Formunu Gizle' : 'Özel Yemek / Kalori Elle Gir'}
             </button>
 
             {showManualForm && (
@@ -545,7 +545,7 @@ export default function NutritionView({
         </Panel>
 
         {/* 3. BUGÜN YEDİKLERİM & TAKVİYELERİM (TEK TEMİZ GÜNLÜK) */}
-        <Panel title={`🍽️ Bugün Yediklerim (${todayMeals.length} Öğün)`} sub={`${totals.calories} kcal · ${totals.protein}g Protein alındı`}>
+        <Panel title={`Bugün Yediklerim (${todayMeals.length} Öğün)`} sub={`${totals.calories} kcal · ${totals.protein}g Protein alındı`}>
           {totalCalFromMacros > 0 && (
             <div className="macroSegmentContainer" style={{ marginBottom: 14 }}>
               <div className="macroSegmentBar">
@@ -592,7 +592,7 @@ export default function NutritionView({
             {todaySupplements.map((s) => (
               <div className="historyRow" key={s.id}>
                 <span>
-                  <Pill size={14} style={{ marginRight: 6, verticalAlign: 'middle', color: '#10b981' }} />
+                  <Pill size={14} style={{ marginRight: 6, verticalAlign: 'middle', color: 'var(--dz-up)' }} />
                   <b>{s.payload?.name}: </b>
                   <span>{s.payload?.grams} g alındı</span>
                 </span>

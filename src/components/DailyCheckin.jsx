@@ -85,7 +85,7 @@ Günlük protein hedefim: ${target?.protein || '?'} g.`;
       });
       const data = res.data || {};
       celebration.confetti({ count: 65 });
-      celebration.floatingBadge({ text: '+50 XP Check-in 🎯', color: '#c8ff00', icon: '🎯' });
+      celebration.floatingBadge({ text: '+50 XP Check-in', color: 'var(--dz-up)', icon: '🎯' });
       sounds.xpGain();
 
       onSave({

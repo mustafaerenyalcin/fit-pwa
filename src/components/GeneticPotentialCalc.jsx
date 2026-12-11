@@ -16,8 +16,8 @@ export default function GeneticPotentialCalc({ profile }) {
   // Casey Butt scientific drug-free bodybuilder maximum potential formulas
   const calculatePotential = () => {
     sounds.success();
-    celebration.sparks({ color: '#c8ff00', count: 32 });
-    celebration.floatingBadge({ text: 'DOĞAL TAVAN HESAPLANDI! 🧬', color: '#c8ff00', icon: '🧬' });
+    celebration.sparks({ color: 'var(--dz-up)', count: 32 });
+    celebration.floatingBadge({ text: 'DOĞAL TAVAN HESAPLANDI!', color: 'var(--dz-up)', icon: '🧬' });
 
     const hCm = Number(height) || 180;
     const wCm = Number(currentWeight) || 78;
@@ -190,10 +190,10 @@ export default function GeneticPotentialCalc({ profile }) {
           {result ? (
             <div className="animate-fade-in">
               <div className="fx-geneticBadgeRow" style={{ marginTop: 10 }}>
-                <span className="fx-tag" style={{ borderColor: '#00f0ff', color: '#00f0ff' }}>
+                <span className="fx-tag" style={{ borderColor: 'var(--dz-text)', color: 'var(--dz-text)' }}>
                   SAF KAS TAVANI: {result.maxFfmKg} KG LBM
                 </span>
-                <span className="fx-tag" style={{ borderColor: '#c8ff00', color: '#c8ff00' }}>
+                <span className="fx-tag" style={{ borderColor: 'var(--dz-up)', color: 'var(--dz-up)' }}>
                   POTANSİYEL: %{result.overallScore} TAMAMLANDI
                 </span>
               </div>
@@ -278,7 +278,7 @@ export default function GeneticPotentialCalc({ profile }) {
         </div>
         <div className="fx-scienceGrid">
           <div className="fx-scienceCol">
-            <h4>🦴 Kemik Çapı = Tendon Taşıma Alanı</h4>
+            <h4>Kemik Çapı = Tendon Taşıma Alanı</h4>
             <p>
               Kaslar doğrudan havada asılı durmaz; kemiklere tendonlar vasıtasıyla tutunur. 
               El bileği ve ayak bileği gibi bölgelerde kas dokusu bulunmaz; yalnızca saf kemik ve tendon geçer. 
@@ -287,7 +287,7 @@ export default function GeneticPotentialCalc({ profile }) {
             </p>
           </div>
           <div className="fx-scienceCol">
-            <h4>🛡️ "Fake Natty" Fenomenlerine Karşı Bilimsel Kalkan</h4>
+            <h4>"Fake Natty" Fenomenlerine Karşı Bilimsel Kalkan</h4>
             <p>
               Sosyal medyada "ben doğalım" diyen pek çok influencer, bu matematiksel tavanın %120 üzerinde gezinmektedir. 
               Casey Butt formülü, 1940-1960 arası (anabolik steroidlerin henüz icat edilmediği dönemdeki) Steve Reeves, 

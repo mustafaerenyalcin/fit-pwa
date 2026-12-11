@@ -350,7 +350,7 @@ export default function BarcodeScannerModal({ onAddMeal, onClose }) {
         ) : notFoundCode ? (
           <form onSubmit={handleSaveManualProduct} className="fx-stack animate-scale-in">
             <div className="fx-scannedHeader">
-              <span className="fx-subLabel" style={{ color: '#f59e0b' }}>
+              <span className="fx-subLabel" style={{ color: 'var(--dz-warn)' }}>
                 <AlertCircle size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
                 BARKOD: {notFoundCode}
               </span>
@@ -430,15 +430,15 @@ export default function BarcodeScannerModal({ onAddMeal, onClose }) {
 
             <div className="fx-grid3 fx-macroTrioGrid" style={{ margin: '10px 0' }}>
               <div className="fx-macroBox" style={{ borderColor: 'rgba(16, 185, 129, 0.45)' }}>
-                <small style={{ color: '#10b981' }}>PROTEİN</small>
+                <small style={{ color: 'var(--dz-up)' }}>PROTEİN</small>
                 <b>{scaledMacros.protein} g</b>
               </div>
               <div className="fx-macroBox" style={{ borderColor: 'rgba(245, 158, 11, 0.45)' }}>
-                <small style={{ color: '#f59e0b' }}>KARBONHİDRAT</small>
+                <small style={{ color: 'var(--dz-warn)' }}>KARBONHİDRAT</small>
                 <b>{scaledMacros.carbs} g</b>
               </div>
               <div className="fx-macroBox" style={{ borderColor: 'rgba(255, 77, 28, 0.45)' }}>
-                <small style={{ color: '#ff4d1c' }}>KALORİ</small>
+                <small style={{ color: 'var(--dz-accent)' }}>KALORİ</small>
                 <b>{scaledMacros.calories} kcal</b>
               </div>
             </div>

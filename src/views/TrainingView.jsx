@@ -251,10 +251,10 @@ export default function TrainingView({
               {/* Oyunlaştırılmış Antrenman Ödül ve İlerleme Şeridi */}
               <div className="fx-workoutMissionStrip">
                 <div className="fx-workoutMissionBadges">
-                  <span className="fx-heroRewardPill fx-heroRewardPill--xp">⚡ +150 XP Ödül</span>
-                  <span className="fx-heroRewardPill">🔥 ~{Math.max(220, totalMoves * 55)} kcal</span>
+                  <span className="fx-heroRewardPill fx-heroRewardPill--xp">+150 XP Ödül</span>
+                  <span className="fx-heroRewardPill">~{Math.max(220, totalMoves * 55)} kcal</span>
                   <span className="fx-heroRewardPill">
-                    ✅ {checkedCount} / {totalMoves} Hareket
+                    {checkedCount} / {totalMoves} Hareket
                   </span>
                 </div>
                 <div className="fx-workoutMissionBar">
@@ -589,7 +589,7 @@ export default function TrainingView({
       </div>
 
       {/* Workout History */}
-      <Panel title="📋 Son Tamamlanan Antrenmanlar">
+      <Panel title="Son Tamamlanan Antrenmanlar">
         <div className="history">
           {entries.workout.length ? (
             entries.workout.slice(0, 25).map((e) => (

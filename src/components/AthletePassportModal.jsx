@@ -114,10 +114,10 @@ export default function AthletePassportModal({ profile, streak, readiness, entri
 
       // Stats 4-Grid
       const stats = [
-        { label: 'GÜNCEL SERİ', val: `${streakDays} GÜN`, color: '#ff4d1c' },
-        { label: 'TOPLAM HACİM', val: `${totalVolume.toLocaleString()} KG`, color: '#00f0ff' },
-        { label: 'SEANS SAYISI', val: `${totalWorkouts} SEANS`, color: '#c8ff00' },
-        { label: 'HAZIRLIK SKORU', val: `%${readinessScore}`, color: '#a855f7' }
+        { label: 'GÜNCEL SERİ', val: `${streakDays} GÜN`, color: 'var(--dz-accent)' },
+        { label: 'TOPLAM HACİM', val: `${totalVolume.toLocaleString()} KG`, color: 'var(--dz-text)' },
+        { label: 'SEANS SAYISI', val: `${totalWorkouts} SEANS`, color: 'var(--dz-up)' },
+        { label: 'HAZIRLIK SKORU', val: `%${readinessScore}`, color: 'var(--dz-text-2)' }
       ];
 
       stats.forEach((s, idx) => {
@@ -146,7 +146,7 @@ export default function AthletePassportModal({ profile, streak, readiness, entri
       // Bottom Golden Quote
       ctx.fillStyle = '#ffffff';
       ctx.font = '32px sans-serif';
-      ctx.fillText('⚡ "Disiplin motivasyonun bittiği yerde başlar."', 140, 1260);
+      ctx.fillText('"Disiplin motivasyonun bittiği yerde başlar."', 140, 1260);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '26px sans-serif';
@@ -220,7 +220,7 @@ export default function AthletePassportModal({ profile, streak, readiness, entri
                 <small>GÜNCEL SERİ</small>
                 <div className="fx-podDigits">
                   <Flame size={16} color="#ff4d1c" />
-                  <b style={{ color: '#ff4d1c' }}>{streakDays} GÜN</b>
+                  <b style={{ color: 'var(--dz-accent)' }}>{streakDays} GÜN</b>
                 </div>
               </div>
 
@@ -228,7 +228,7 @@ export default function AthletePassportModal({ profile, streak, readiness, entri
                 <small>TOPLAM HACİM</small>
                 <div className="fx-podDigits">
                   <Dumbbell size={16} color="#00f0ff" />
-                  <b style={{ color: '#00f0ff' }}>{totalVolume.toLocaleString()} KG</b>
+                  <b style={{ color: 'var(--dz-text)' }}>{totalVolume.toLocaleString()} KG</b>
                 </div>
               </div>
 
@@ -236,7 +236,7 @@ export default function AthletePassportModal({ profile, streak, readiness, entri
                 <small>SEANS SAYISI</small>
                 <div className="fx-podDigits">
                   <Trophy size={16} color="#c8ff00" />
-                  <b style={{ color: '#c8ff00' }}>{totalWorkouts} SEANS</b>
+                  <b style={{ color: 'var(--dz-up)' }}>{totalWorkouts} SEANS</b>
                 </div>
               </div>
 
@@ -244,7 +244,7 @@ export default function AthletePassportModal({ profile, streak, readiness, entri
                 <small>HAZIRLIK SKORU</small>
                 <div className="fx-podDigits">
                   <Activity size={16} color="#a855f7" />
-                  <b style={{ color: '#a855f7' }}>%{readinessScore}</b>
+                  <b style={{ color: 'var(--dz-text-2)' }}>%{readinessScore}</b>
                 </div>
               </div>
             </div>

@@ -113,7 +113,7 @@ export default function AdaptiveMacroCoach({ profile, entries, target }) {
       {showShopping && (
         <div className="fx-shoppingDrawer">
           <div className="fx-rowBetween" style={{ marginBottom: 10 }}>
-            <b>🛒 Haftalık Yüksek Proteinli Sporcu Market Listesi</b>
+            <b>Haftalık Yüksek Proteinli Sporcu Market Listesi</b>
             {checkedItems.length > 0 && (
               <button
                 type="button"

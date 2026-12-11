@@ -16,14 +16,14 @@ function getMetabolicStage(elapsedHours) {
     return {
       title: 'Sindirim & Emilim Fazı (0–4 Saat)',
       desc: 'Son öğünün sindiriliyor, insülin seviyesi kademeli olarak düşmeye hazırlanıyor.',
-      color: '#7ee0ff'
+      color: 'var(--dz-text)'
     };
   }
   if (elapsedHours < 12) {
     return {
       title: 'Glikojen Boşaltım Fazı (4–12 Saat)',
       desc: 'İnsülin düştü; vücut karaciğerdeki depolanmış glikojeni enerji olarak tüketiyor.',
-      color: '#f5c451'
+      color: 'var(--dz-warn)'
     };
   }
   if (elapsedHours < 16) {
@@ -36,7 +36,7 @@ function getMetabolicStage(elapsedHours) {
   return {
     title: 'Otofaji & Hücresel Yenilenme (16+ Saat)',
     desc: 'Büyüme hormonu (HGH) zirvede; hücreler hasarlı proteinleri temizleyip yenileniyor.',
-    color: '#c084fc'
+    color: 'var(--dz-text-2)'
   };
 }
 
@@ -202,7 +202,7 @@ export default function FastingTimer() {
         </div>
         <div className="fx-scienceGrid">
           <div className="fx-scienceCol">
-            <h4>🧬 Otofaji (Hücresel Geri Dönüşüm)</h4>
+            <h4>Otofaji (Hücresel Geri Dönüşüm)</h4>
             <p>
               Açlık 16. saati aştığında <b>mTOR proteini baskılanır ve AMPK enzimi aktive olur</b>. 
               Hücreleriniz hayatta kalmak için sitoplazmadaki hasarlı mitokondrileri (mitofaji), yaşlı protein yumaklarını 
@@ -210,7 +210,7 @@ export default function FastingTimer() {
             </p>
           </div>
           <div className="fx-scienceCol">
-            <h4>🛡️ Kas Kaybı Efsanesi &amp; HGH Artışı</h4>
+            <h4>Kas Kaybı Efsanesi &amp; HGH Artışı</h4>
             <p>
               "Oruçta kas erir" miti bilimsel olarak çürütülmüştür: Açlık sırasında vücut kas dokusunu korumak için 
               <b> Büyüme Hormonunu (HGH) %300 ila %500 artırır</b>. Asıl dikkat edilmesi gereken tek kural, 

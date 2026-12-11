@@ -215,7 +215,7 @@ export default function HeroWorkoutCard({
                           {m.sets || '3 × 10-12'}
                           {m.suggestedKg && m.suggestedKg !== '0' ? ` (${m.suggestedKg} kg)` : ''}
                         </small>
-                        {m.tip && <span className="fx-moveTip">💡 {m.tip}</span>}
+                        {m.tip && <span className="fx-moveTip">{m.tip}</span>}
                       </div>
                     </div>
                   ))}

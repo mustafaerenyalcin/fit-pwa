@@ -88,11 +88,11 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
         <div className="fx-membershipStatusCol">
           <div className="fx-membershipBadgeRow">
             <span className={`fx-membershipBadge ${membership.isPro ? 'pro' : 'free'}`}>
-              {membership.isPro ? '👑 ATELIER BLACK (PRO)' : 'CORE ATHLETE (FREE)'}
+              {membership.isPro ? 'ATELIER BLACK (PRO)' : 'CORE ATHLETE (FREE)'}
             </span>
             {!membership.isPro && (
               <span style={{ fontSize: 11, color: 'var(--fx-muted)' }}>
-                ⚡ {t('header.aiEnergy')}: {quota.remaining}/{quota.max}
+                {t('header.aiEnergy')}: {quota.remaining}/{quota.max}
               </span>
             )}
           </div>
@@ -360,7 +360,7 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
                   rel="noreferrer"
                   className="fx-creditLinkPill"
                 >
-                  CC BY-SA 4.0 Lisans Metni ↗
+                  CC BY-SA 4.0 Lisans Metni
                 </a>
                 <a
                   href="/exercises/ATTRIBUTION.md"
@@ -368,7 +368,7 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
                   rel="noreferrer"
                   className="fx-creditLinkPill"
                 >
-                  Tam Atıf & Kaynak Dosyası ↗
+                  Tam Atıf & Kaynak Dosyası
                 </a>
               </div>
             </div>

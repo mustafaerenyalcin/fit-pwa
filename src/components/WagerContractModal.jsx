@@ -27,7 +27,7 @@ export default function WagerContractModal({ profile, buddy, stake, onClose }) {
   const handleSign = () => {
     sounds.success();
     celebration.confetti({ count: 75 });
-    celebration.floatingBadge({ text: 'DÜELLO BAŞLATILDI! ⚔️', color: '#ff3366', icon: '⚔️' });
+    celebration.floatingBadge({ text: 'DÜELLO BAŞLATILDI!', color: '#ff3366', icon: '⚔️' });
     setSigned(true);
   };
 
@@ -108,7 +108,7 @@ export default function WagerContractModal({ profile, buddy, stake, onClose }) {
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '28px sans-serif';
-      ctx.fillText('🔥 Kararlı & Hazır', 140, 610);
+      ctx.fillText('Kararlı & Hazır', 140, 610);
 
       // VS Badge (Center)
       ctx.fillStyle = '#f5c451';
@@ -134,7 +134,7 @@ export default function WagerContractModal({ profile, buddy, stake, onClose }) {
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '28px sans-serif';
-      ctx.fillText('⚔️ Meydan Okuyan', 610, 610);
+      ctx.fillText('Meydan Okuyan', 610, 610);
 
       // Stake & Penalty Card (Big Middle)
       ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
@@ -160,7 +160,7 @@ export default function WagerContractModal({ profile, buddy, stake, onClose }) {
       // Rules Checklist
       ctx.fillStyle = '#ffffff';
       ctx.font = 'bold 32px sans-serif';
-      ctx.fillText('📋 SÖZLEŞME KURALLARI:', 100, 1310);
+      ctx.fillText('SÖZLEŞME KURALLARI:', 100, 1310);
 
       ctx.fillStyle = '#94a3b8';
       ctx.font = '28px sans-serif';

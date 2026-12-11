@@ -10,10 +10,10 @@ export default function AdonisRatioCalc({ profile }) {
   const [result, setResult] = useState(null);
 
   const getTier = (ratio) => {
-    if (ratio >= 1.58 && ratio <= 1.65) return { label: 'Adonis Zirve Altın Oran 1.618 (Grecian Ideal)', color: '#10b981' };
-    if (ratio >= 1.50) return { label: 'Gelişmiş V-Taper Atletik Form', color: '#00f0ff' };
-    if (ratio >= 1.40) return { label: 'Sağlam Temel Atletik Yapı', color: '#ff4d1c' };
-    return { label: 'Başlangıç V-Taper Fazı', color: '#94a3b8' };
+    if (ratio >= 1.58 && ratio <= 1.65) return { label: 'Adonis Zirve Altın Oran 1.618 (Grecian Ideal)', color: 'var(--dz-up)' };
+    if (ratio >= 1.50) return { label: 'Gelişmiş V-Taper Atletik Form', color: 'var(--dz-text)' };
+    if (ratio >= 1.40) return { label: 'Sağlam Temel Atletik Yapı', color: 'var(--dz-accent)' };
+    return { label: 'Başlangıç V-Taper Fazı', color: 'var(--dz-text-2)' };
   };
 
   const handleCalculate = () => {
@@ -188,7 +188,7 @@ export default function AdonisRatioCalc({ profile }) {
         </div>
         <div className="fx-scienceGrid">
           <div className="fx-scienceCol">
-            <h4>🏛️ Altın Oranı Yaratan 3 Anahtar Kas Grubu</h4>
+            <h4>Altın Oranı Yaratan 3 Anahtar Kas Grubu</h4>
             <p>
               V-Taper silueti sadece kilo vermekle oluşmaz. İllüzyonu yaratan 3 anatomik sütun vardır:
               <b> Lateral Deltoid (Yan Omuz)</b> omuz genişliğini dışa açar, 
@@ -197,7 +197,7 @@ export default function AdonisRatioCalc({ profile }) {
             </p>
           </div>
           <div className="fx-scienceCol">
-            <h4>📐 Steve Reeves 1:1:1 Simetri Kuralı</h4>
+            <h4>Steve Reeves 1:1:1 Simetri Kuralı</h4>
             <p>
               Efsanevi doğal vücut geliştirici Steve Reeves'in klasik proporsiyon kuralına göre:
               <b> Kol Çevresi = Boyun Çevresi = Kalf Çevresi</b> olmalıdır. 

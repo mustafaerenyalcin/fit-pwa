@@ -176,7 +176,7 @@ export default function TabataIntervalTimer() {
     work: 'ÇALIŞ! (WORK)',
     rest: 'DİNLEN (REST)',
     paused: 'DURAKLATILDI',
-    finished: 'SEANS TAMAMLANDI! 🔥'
+    finished: 'SEANS TAMAMLANDI!'
   };
 
   const activeColor = phaseColors[phase] || '#ff4d1c';
@@ -332,7 +332,7 @@ export default function TabataIntervalTimer() {
         </div>
         <div className="fx-scienceGrid">
           <div className="fx-scienceCol">
-            <h4>🔬 Neden 4 Dakika 60 Dakikalık Koşudan Üstündür?</h4>
+            <h4>Neden 4 Dakika 60 Dakikalık Koşudan Üstündür?</h4>
             <p>
               Tokyo Ulusal Fitness ve Spor Enstitüsü'nde Dr. Izumi Tabata tarafından elit sürat patencileri üzerinde yapılan deneyde, 
               <b> %170 VO2max</b> ile uygulanan 20s sprint / 10s dinlenme protokolü; 1 saatlik geleneksel orta tempo kardiyoya göre 
@@ -340,7 +340,7 @@ export default function TabataIntervalTimer() {
             </p>
           </div>
           <div className="fx-scienceCol">
-            <h4>🔥 EPOC (Afterburn) Etkisi Nedir?</h4>
+            <h4>EPOC (Afterburn) Etkisi Nedir?</h4>
             <p>
               Tabata seansında laktat eşiği aşıldığında vücut "Oksijen Borcu"na (EPOC) girer. Kalp ve akciğerler antrenman bittikten sonraki 
               <b> 24 ila 36 saat boyunca</b> bazal metabolizmayı yüksek tutarak dinlenir halde ek kalori ve yağ yakımını sürdürür.

@@ -555,3 +555,468 @@ html body .fx-modernAppShell .fx-yazioIconBadge {
   color: var(--dz-accent) !important;
   box-shadow: none !important;
 }
+
+/* =====================================================================
+   GLOBAL GEÇİŞ KATMANI — eski --fx-* değişkenlerini yeni token'lara bağlar.
+   Eski CSS'teki lacivert tonlar, neon yeşil ve camgöbeği tüm ekranlardan
+   tek yerden kalkar. polish.css değişkenleri !important ile tanımladığı
+   için burada da !important gerekiyor.
+   ===================================================================== */
+:root,
+:root[data-theme='dark'],
+:root[data-theme='light'] {
+  --fx-bg: var(--dz-bg) !important;
+  --fx-surface: var(--dz-surface) !important;
+  --fx-surface-2: var(--dz-surface-2) !important;
+  --fx-surface-3: var(--dz-line) !important;
+  --fx-card: var(--dz-surface) !important;
+  --fx-card2: var(--dz-surface-2) !important;
+  --fx-border: var(--dz-line) !important;
+  --fx-border-strong: var(--dz-line-strong) !important;
+  --fx-ink: var(--dz-text) !important;
+  --fx-text: var(--dz-text) !important;
+  --fx-muted: var(--dz-text-2) !important;
+  --fx-faint: var(--dz-text-3) !important;
+  --fx-accent: var(--dz-accent) !important;
+  --fx-accent-strong: var(--dz-accent) !important;
+  --fx-accent-ink: var(--dz-on-accent) !important;
+  --fx-accent-soft: var(--dz-accent-soft) !important;
+  --fx-track: var(--dz-surface-2) !important;
+  --fx-volt: var(--dz-up) !important;
+  --fx-info: var(--dz-text-2) !important;
+  --fx-warn: var(--dz-warn) !important;
+  --fx-shadow: none !important;
+}
+
+html body {
+  background: var(--dz-bg);
+  color: var(--dz-text);
+  font-family: var(--dz-font);
+}
+
+/* Kartlar ve modüller: düz yüzey, tek ince çizgi, gölge/parıltı yok */
+html body .fx-modernAppShell :is(.fx-card, .fx-glassModule, .fx-quizCard, .fx-scienceGuideBox, .fx-panel) {
+  background: var(--dz-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--dz-line) !important;
+  border-radius: var(--dz-r-lg) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+html body .fx-modernAppShell :is(.fx-card, .fx-glassModule)::before,
+html body .fx-modernAppShell :is(.fx-card, .fx-glassModule)::after {
+  display: none !important;
+}
+
+/* Butonlar: birincil = vurgu dolu, ikincil = çerçeveli, metin = yalın */
+html body :is(.fx-modernAppShell, .fx-modal) .fx-btn {
+  font-family: var(--dz-font);
+  font-weight: 700;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  background-image: none !important;
+  min-height: 44px;
+  transition: background-color 160ms var(--dz-ease), border-color 160ms var(--dz-ease);
+}
+html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-btn--primary, .fx-solarBtn, .fx-neonActionBtn) {
+  background: var(--dz-accent) !important;
+  color: var(--dz-on-accent) !important;
+  border: 1px solid var(--dz-accent) !important;
+  box-shadow: none !important;
+  text-shadow: none !important;
+  background-image: none !important;
+}
+html body :is(.fx-modernAppShell, .fx-modal) .fx-btn--ghost {
+  background: transparent !important;
+  color: var(--dz-text) !important;
+  border: 1px solid var(--dz-line-strong) !important;
+}
+html body :is(.fx-modernAppShell, .fx-modal) .fx-btn--ghost:hover {
+  background: var(--dz-surface-2) !important;
+}
+
+/* Seçim çipleri: pasif = yüzey, aktif = vurgu çerçeve */
+html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-chip, .fx-tag, .fx-cardTag, .fx-statusPill, .fx-zonePill) {
+  background: var(--dz-surface-2) !important;
+  border: 1px solid transparent !important;
+  color: var(--dz-text-2) !important;
+  box-shadow: none !important;
+  font-weight: 600;
+}
+html body :is(.fx-modernAppShell, .fx-modal) .fx-chip {
+  min-height: 40px;
+}
+html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-chip.active, .fx-chip[aria-pressed='true']) {
+  background: var(--dz-accent-soft) !important;
+  border-color: var(--dz-accent) !important;
+  color: var(--dz-accent) !important;
+}
+
+/* Form alanları */
+html body :is(.fx-modernAppShell, .fx-modal) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select) {
+  background: var(--dz-bg) !important;
+  border: 1px solid var(--dz-line-strong) !important;
+  color: var(--dz-text) !important;
+  border-radius: 12px !important;
+  box-shadow: none !important;
+  font-size: 16px;
+}
+html body :is(.fx-modernAppShell, .fx-modal) :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--dz-accent) !important;
+  outline-offset: 1px;
+  border-color: var(--dz-accent) !important;
+}
+
+/* Modallar */
+html body .fx-modalBackdrop {
+  background: rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: none !important;
+}
+html body .fx-modal {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  box-shadow: 0 24px 48px rgba(0, 0, 0, 0.4) !important;
+  color: var(--dz-text);
+}
+
+/* Uyarılar */
+html body .fx-alert {
+  background: var(--dz-surface-2) !important;
+  border: 1px solid var(--dz-line) !important;
+  color: var(--dz-text) !important;
+}
+html body .fx-alert--error {
+  background: var(--dz-accent-soft) !important;
+  border-color: var(--dz-accent) !important;
+}
+
+/* Rakam gösterimleri tek yazı tipinde */
+html body .fx-modernAppShell :is(.fx-monoVal, .fx-statDigits) {
+  font-family: var(--dz-font-display) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+/* Ekran içi alt sekmeler (Günün Antrenmanı / Hazır Programlar ...) */
+html body .fx-modernAppShell :is(.fx-segmented, .fx-subTabs, .fx-trainingTabs, .fx-nutritionTabs) {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  box-shadow: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html body .fx-btn {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Ekran içi segment sekmeleri, gün sekmeleri, plan değiştirici
+   --------------------------------------------------------------------- */
+html body .fx-modernAppShell .fx-segmented {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  border-radius: var(--dz-r) !important;
+  box-shadow: none !important;
+  padding: 4px !important;
+}
+html body .fx-modernAppShell .fx-segmented > button {
+  background: transparent !important;
+  color: var(--dz-text-2) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+  min-height: 40px;
+  font-weight: 700;
+}
+html body .fx-modernAppShell .fx-segmented > button:is(.active, [aria-selected='true'], [aria-pressed='true']) {
+  background: var(--dz-surface-2) !important;
+  color: var(--dz-text) !important;
+}
+html body .fx-modernAppShell :is(.fx-dayTabPill, .planSwitchBtn, .fx-categoryPill) {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  color: var(--dz-text-2) !important;
+  box-shadow: none !important;
+  min-height: 40px;
+  font-weight: 700;
+}
+html body .fx-modernAppShell :is(.fx-dayTabPill, .planSwitchBtn, .fx-categoryPill).active {
+  background: var(--dz-text) !important;
+  border-color: var(--dz-text) !important;
+  color: var(--dz-bg) !important;
+}
+html body .fx-modernAppShell .planSwitcher {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+/* Eski style.css paneli ve birincil buton */
+html body .fx-modernAppShell .panel {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  border-radius: var(--dz-r-lg) !important;
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell :is(.primary, .startLiveBtn) {
+  background: var(--dz-accent) !important;
+  color: var(--dz-on-accent) !important;
+  box-shadow: none !important;
+  min-height: 44px;
+}
+
+/* ---------------------------------------------------------------------
+   Antrenman: hareket satırı mobilde iki satıra düzgün kırılsın
+   --------------------------------------------------------------------- */
+html body .fx-modernAppShell .fx-studioExCard {
+  background: var(--dz-surface-2) !important;
+  border: 0 !important;
+  border-radius: var(--dz-r) !important;
+  box-shadow: none !important;
+  padding: 12px !important;
+  margin-bottom: 8px;
+}
+html body .fx-modernAppShell .fx-studioExCard .exerciseIndex {
+  font-family: var(--dz-font-display);
+  color: var(--dz-text-3) !important;
+}
+html body .fx-modernAppShell .fx-studioExCard .exerciseInfoCol,
+html body .fx-modernAppShell .fx-studioExCard .exTitleRow,
+html body .fx-modernAppShell .fx-studioExCard .exTitleRow b {
+  text-align: left !important;
+  color: var(--dz-text) !important;
+}
+html body .fx-modernAppShell .fx-studioExCard .exerciseSubDesc {
+  color: var(--dz-text-2) !important;
+}
+html body .fx-modernAppShell :is(.fx-exPresetPill, .guideButton, .fx-exCheckPill) {
+  background: transparent !important;
+  border: 1px solid var(--dz-line-strong) !important;
+  color: var(--dz-text) !important;
+  box-shadow: none !important;
+  min-height: 40px;
+  border-radius: 10px !important;
+}
+html body .fx-modernAppShell .fx-exCheckPill:is(.done, .active, [aria-pressed='true']) {
+  background: var(--dz-accent) !important;
+  border-color: var(--dz-accent) !important;
+  color: var(--dz-on-accent) !important;
+}
+@media (max-width: 640px) {
+  html body .fx-modernAppShell .fx-studioExCard .exerciseMainRow {
+    display: grid !important;
+    grid-template-columns: auto 48px minmax(0, 1fr);
+    gap: 10px 12px;
+    align-items: center;
+  }
+  html body .fx-modernAppShell .fx-studioExCard .exerciseInfoCol {
+    width: auto !important;
+    min-width: 0;
+  }
+  html body .fx-modernAppShell .fx-studioExCard .fx-exCardRightCluster {
+    grid-column: 1 / -1;
+    width: 100% !important;
+  }
+  html body .fx-modernAppShell .fx-studioExCard .fx-exActionGroup {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: flex-start !important;
+    width: 100% !important;
+  }
+  html body .fx-modernAppShell .fx-studioExCard .fx-exActionGroup > button {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* ---------------------------------------------------------------------
+   Araçlar: görselli kare kartlar yerine sade liste
+   --------------------------------------------------------------------- */
+html body .fx-modernAppShell :is(.fx-cockpitHeroBar, .fx-atelierHeroBar) {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 4px 0 !important;
+}
+html body .fx-modernAppShell .fx-atelierEyebrow {
+  color: var(--dz-text-3) !important;
+  letter-spacing: 0.08em;
+  font-size: 12px;
+}
+html body .fx-modernAppShell .fx-atelierDisplay {
+  font-family: var(--dz-font-display) !important;
+  font-size: 40px !important;
+  line-height: 1 !important;
+  color: var(--dz-text) !important;
+  background: none !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+html body .fx-modernAppShell .fx-cockpitSub {
+  color: var(--dz-text-2) !important;
+}
+html body .fx-modernAppShell .fx-toolsBentoGrid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+@media (min-width: 760px) {
+  html body .fx-modernAppShell .fx-toolsBentoGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+html body .fx-modernAppShell .fx-squareToolCard {
+  display: grid !important;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-areas: 'icon body go';
+  align-items: center;
+  gap: 12px;
+  min-height: 72px !important;
+  aspect-ratio: auto !important;
+  height: auto !important;
+  padding: 12px 14px !important;
+  background: var(--dz-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--dz-line) !important;
+  border-radius: var(--dz-r) !important;
+  box-shadow: none !important;
+  text-align: left;
+  color: var(--dz-text) !important;
+  transform: none !important;
+}
+html body .fx-modernAppShell .fx-squareToolCard::before,
+html body .fx-modernAppShell .fx-squareToolCard::after {
+  display: none !important;
+}
+html body .fx-modernAppShell .fx-squareToolCard:hover {
+  border-color: var(--dz-line-strong) !important;
+  background: var(--dz-surface-2) !important;
+}
+html body .fx-modernAppShell .fx-squareToolCard:focus-visible {
+  outline: 2px solid var(--dz-accent);
+  outline-offset: 2px;
+}
+html body .fx-modernAppShell .fx-squareToolTop {
+  grid-area: icon;
+  display: block !important;
+  margin: 0 !important;
+}
+html body .fx-modernAppShell .fx-squareToolSymbolBox {
+  width: 44px !important;
+  height: 44px !important;
+  border-radius: 12px !important;
+  display: grid !important;
+  place-items: center;
+  background: var(--dz-surface-2) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--dz-text-2) !important;
+}
+html body .fx-modernAppShell .fx-squareToolBody {
+  grid-area: body;
+  margin: 0 !important;
+  min-width: 0;
+}
+html body .fx-modernAppShell .fx-squareToolTitle {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+  margin: 0 0 2px !important;
+  color: var(--dz-text) !important;
+}
+html body .fx-modernAppShell .fx-squareToolSub {
+  font-size: 13px !important;
+  line-height: 1.4 !important;
+  margin: 0 !important;
+  color: var(--dz-text-3) !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+html body .fx-modernAppShell .fx-squareToolBottom {
+  grid-area: go;
+  margin: 0 !important;
+}
+html body .fx-modernAppShell .fx-openToolLink {
+  font-size: 0 !important;
+  color: var(--dz-text-3) !important;
+}
+html body .fx-modernAppShell .fx-openToolLink svg {
+  width: 18px;
+  height: 18px;
+}
+html body .fx-modernAppShell :is(.fx-miniToolSquare, .fx-bottomDockTile) {
+  background: var(--dz-surface-2) !important;
+  border: 1px solid transparent !important;
+  color: var(--dz-text-2) !important;
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell :is(.fx-miniToolSquare, .fx-bottomDockTile).active {
+  border-color: var(--dz-accent) !important;
+  color: var(--dz-accent) !important;
+}
+
+/* ---------------------------------------------------------------------
+   Koç sohbeti
+   --------------------------------------------------------------------- */
+html body .fx-modernAppShell .chatBubble {
+  font-size: 15px !important;
+  line-height: 1.6 !important;
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell .isCoach .chatBubble,
+html body .fx-modernAppShell .chatBubble.thinking {
+  background: var(--dz-surface-2) !important;
+  border: 0 !important;
+  color: var(--dz-text) !important;
+}
+html body .fx-modernAppShell .isUser .chatBubble {
+  background: var(--dz-accent-soft) !important;
+  border: 1px solid transparent !important;
+  color: var(--dz-text) !important;
+}
+html body .fx-modernAppShell :is(.chatBubbleHeader, .isUser .chatBubbleHeader) {
+  color: var(--dz-text-3) !important;
+}
+html body .fx-modernAppShell .bubbleAvatar {
+  background: var(--dz-surface-2) !important;
+  color: var(--dz-text-2) !important;
+}
+html body .fx-modernAppShell .suggestionPill {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  color: var(--dz-text) !important;
+  min-height: 40px;
+  box-shadow: none !important;
+}
+html body .fx-modernAppShell .suggestionPill:hover {
+  border-color: var(--dz-line-strong) !important;
+}
+
+/* Eski style.css metrik kutuları (Beslenme üst istatistikleri) */
+html body .fx-modernAppShell .metric {
+  background: var(--dz-surface) !important;
+  border: 1px solid var(--dz-line) !important;
+  min-height: 0 !important;
+}
+html body .fx-modernAppShell .metricLabel {
+  color: var(--dz-text-3) !important;
+  font-size: 11px !important;
+  letter-spacing: 0.04em !important;
+  line-height: 1.3;
+}
+html body .fx-modernAppShell .metric strong {
+  font-family: var(--dz-font-display);
+  font-size: 28px !important;
+}
+html body .fx-modernAppShell .metricIcon {
+  color: var(--dz-text-3) !important;
+}
+@media (max-width: 640px) {
+  html body .fx-modernAppShell .metrics.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}

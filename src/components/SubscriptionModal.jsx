@@ -260,7 +260,7 @@ export default function SubscriptionModal({ initialPlan = 'beta', onClose, onSuc
             </div>
 
             {familyMsg && (
-              <div style={{ padding: '9px 12px', borderRadius: 10, background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', color: '#34d399', fontSize: 12 }}>
+              <div style={{ padding: '9px 12px', borderRadius: 10, background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', color: 'var(--dz-up)', fontSize: 12 }}>
                 {familyMsg}
               </div>
             )}

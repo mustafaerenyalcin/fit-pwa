@@ -314,9 +314,9 @@ export default function ActiveWorkoutModal({
     startRestTimer(restDuration);
     if (event && event.currentTarget) {
       const rect = event.currentTarget.getBoundingClientRect();
-      celebration.sparks({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, color: '#ff3b30' });
+      celebration.sparks({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, color: 'var(--dz-accent)' });
     }
-    celebration.floatingBadge({ text: 'EGZERSİZ TAMAMLANDI! 🔥', icon: '⚡' });
+    celebration.floatingBadge({ text: 'EGZERSİZ TAMAMLANDI!', icon: '⚡' });
     sounds.bellDing();
   };
 
@@ -386,11 +386,11 @@ export default function ActiveWorkoutModal({
           const rect = event.currentTarget.getBoundingClientRect();
           const x = rect.left + rect.width / 2;
           const y = rect.top + rect.height / 2;
-          celebration.sparks({ x, y, color: '#ff3b30' });
-          celebration.floatingBadge({ text: 'SET TAMAMLANDI! 🔥', x, y: y - 24, icon: '⚡' });
+          celebration.sparks({ x, y, color: 'var(--dz-accent)' });
+          celebration.floatingBadge({ text: 'SET TAMAMLANDI!', x, y: y - 24, icon: '⚡' });
         } else {
-          celebration.sparks({ color: '#ff3b30' });
-          celebration.floatingBadge({ text: 'SET TAMAMLANDI! 🔥', icon: '⚡' });
+          celebration.sparks({ color: 'var(--dz-accent)' });
+          celebration.floatingBadge({ text: 'SET TAMAMLANDI!', icon: '⚡' });
         }
 
         sounds.bellDing();
@@ -485,7 +485,7 @@ export default function ActiveWorkoutModal({
     } catch {}
 
     celebration.confetti({ count: 95 });
-    celebration.floatingBadge({ text: 'SEANS TAMAMLANDI! 🏆', color: '#ffd700', icon: '🏆' });
+    celebration.floatingBadge({ text: 'SEANS TAMAMLANDI!', color: '#ffd700', icon: '🏆' });
 
     onFinish({
       name: plan.name,
@@ -934,15 +934,15 @@ export default function ActiveWorkoutModal({
                       <span><b>İkincil:</b> {detailedGuide.secondary}</span>
                     </div>
                     <div className="fx-guideBreathPill">
-                      <b>🌬️ Nefes Ritmi:</b> {detailedGuide.breathing}
+                      <b>Nefes Ritmi:</b> {detailedGuide.breathing}
                     </div>
-                    <b>✅ 3 Adımda Kusursuz Form:</b>
+                    <b>3 Adımda Kusursuz Form:</b>
                     <ul className="fx-guideStepList">
                       {detailedGuide.steps.map((st, idx) => (
                         <li key={idx}>{st}</li>
                       ))}
                     </ul>
-                    <b>⚠️ En Sık Yapılan Hatalar:</b>
+                    <b>En Sık Yapılan Hatalar:</b>
                     <ul className="fx-guideMistakeList">
                       {detailedGuide.mistakes.map((ms, idx) => (
                         <li key={idx}>{ms}</li>

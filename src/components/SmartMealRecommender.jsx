@@ -83,7 +83,7 @@ export default function SmartMealRecommender({ totals, target, targetCalories = 
       <Card tone="accent">
         <div className="fx-rowBetween">
           <div>
-            <b>🎯 Günlük protein hedefine ulaştın!</b>
+            <b>Günlük protein hedefine ulaştın!</b>
             <p className="fx-muted fx-small" style={{ margin: '4px 0 0' }}>
               Bugün toplam {totals.protein} g protein aldın. Kas onarımı için harika iş!
             </p>
@@ -106,7 +106,7 @@ export default function SmartMealRecommender({ totals, target, targetCalories = 
               <b>{item.name}</b>
               <small className="fx-muted">{item.desc}</small>
               <div className="fx-comboBadges">
-                <span className="fx-tag" style={{ color: '#7ee0ff' }}>
+                <span className="fx-tag" style={{ color: 'var(--dz-text)' }}>
                   {item.protein} g protein
                 </span>
                 <span className="fx-tag">{item.calories} kcal</span>

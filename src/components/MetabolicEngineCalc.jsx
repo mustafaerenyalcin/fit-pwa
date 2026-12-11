@@ -225,7 +225,7 @@ export default function MetabolicEngineCalc({ profile, onApplyTarget }) {
             </div>
             <div>
               <small>GÜNLÜK TÜKETİM (TDEE)</small>
-              <b className="fx-monoVal" style={{ color: '#00f0ff' }}>{result ? result.tdee : '—'}</b> <span>kcal</span>
+              <b className="fx-monoVal" style={{ color: 'var(--dz-text)' }}>{result ? result.tdee : '—'}</b> <span>kcal</span>
             </div>
           </div>
 
@@ -295,8 +295,8 @@ export default function MetabolicEngineCalc({ profile, onApplyTarget }) {
                 style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--fx-border)', gap: 10 }}
               >
                 <div style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(255, 107, 53, 0.08)', border: '1px solid rgba(255, 107, 53, 0.25)' }}>
-                  <small style={{ display: 'block', fontSize: 10, fontWeight: 700, color: '#ff6b35' }}>
-                    🔥 ANTRENMAN GÜNÜ (+150 KCAL · KARBONHİDRAT ODAKLI)
+                  <small style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'var(--dz-accent)' }}>
+                    ANTRENMAN GÜNÜ (+150 KCAL · KARBONHİDRAT ODAKLI)
                   </small>
                   <b className="fx-monoVal" style={{ fontSize: 16 }}>{result.cycle.training.kcal} kcal</b>
                   <span className="fx-muted" style={{ fontSize: 12, display: 'block' }}>
@@ -304,8 +304,8 @@ export default function MetabolicEngineCalc({ profile, onApplyTarget }) {
                   </span>
                 </div>
                 <div style={{ padding: '10px 12px', borderRadius: 10, background: 'rgba(0, 240, 255, 0.06)', border: '1px solid rgba(0, 240, 255, 0.22)' }}>
-                  <small style={{ display: 'block', fontSize: 10, fontWeight: 700, color: '#00f0ff' }}>
-                    🧊 DİNLENME GÜNÜ (-150 KCAL · DÜŞÜK KARBONHİDRAT)
+                  <small style={{ display: 'block', fontSize: 10, fontWeight: 700, color: 'var(--dz-text)' }}>
+                    DİNLENME GÜNÜ (-150 KCAL · DÜŞÜK KARBONHİDRAT)
                   </small>
                   <b className="fx-monoVal" style={{ fontSize: 16 }}>{result.cycle.rest.kcal} kcal</b>
                   <span className="fx-muted" style={{ fontSize: 12, display: 'block' }}>
@@ -330,7 +330,7 @@ export default function MetabolicEngineCalc({ profile, onApplyTarget }) {
         </div>
         <div className="fx-scienceGrid">
           <div className="fx-scienceCol">
-            <h4>🔬 Mifflin-St Jeor Neden Altın Standart?</h4>
+            <h4>Mifflin-St Jeor Neden Altın Standart?</h4>
             <p>
               Amerikan Diyetetik Derneği (ADA) klinik araştırmalarına göre Mifflin-St Jeor formülü, 
               eski Harris-Benedict formülüne kıyasla <b>%5 daha yüksek doğruluk payına</b> sahiptir. 
@@ -339,7 +339,7 @@ export default function MetabolicEngineCalc({ profile, onApplyTarget }) {
             </p>
           </div>
           <div className="fx-scienceCol">
-            <h4>🛑 "Açlık Modu" Efsanesi &amp; NEAT Enerjisi</h4>
+            <h4>"Açlık Modu" Efsanesi &amp; NEAT Enerjisi</h4>
             <p>
               Metabolizma bir gecede durmaz. Aşırı düşük kalorili diyetlerde yaşanan duraklamanın asıl sebebi 
               metabolizmanın çökmesi değil, vücudun bilinçsizce <b>NEAT (Egzersiz Dışı Aktivite Termogenezi)</b> 

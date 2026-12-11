@@ -223,7 +223,7 @@ export default function AiMealLogger({ profile, onAddMeal }) {
             {total.protein} g protein · {total.carbs} g karb · {total.fat} g yağ
           </span>
         </div>
-        {result.note && <p className="fx-muted fx-small">💬 {result.note}</p>}
+        {result.note && <p className="fx-muted fx-small">{result.note}</p>}
 
         <div className="fx-choiceRow wrap">
           {CATEGORIES.map((c) => (

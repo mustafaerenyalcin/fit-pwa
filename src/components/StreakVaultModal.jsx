@@ -14,7 +14,7 @@ export default function StreakVaultModal({ streak = {}, onClose, onUseShield }) 
     if (shieldsLeft <= 0 || shieldActive) return;
     sounds.success();
     celebration.confetti({ count: 70 });
-    celebration.floatingBadge({ text: 'Kalkan Aktif! 🛡️', icon: '🛡️', color: '#00f0ff' });
+    celebration.floatingBadge({ text: 'Kalkan Aktif!', icon: '🛡️', color: 'var(--dz-text)' });
     setShieldActive(true);
     setShieldsLeft((prev) => Math.max(0, prev - 1));
     setJustActivated(true);
@@ -34,13 +34,13 @@ export default function StreakVaultModal({ streak = {}, onClose, onUseShield }) 
       x = rect.left + rect.width / 2;
       y = rect.top + rect.height / 2;
     }
-    celebration.sparks({ x, y, color: '#ff6600', count: 32 });
+    celebration.sparks({ x, y, color: 'var(--dz-accent)', count: 32 });
     celebration.floatingBadge({
-      text: `${streak.current || 0} Günlük Ateş! 🔥`,
+      text: `${streak.current || 0} Günlük Ateş!`,
       x,
       y: y - 25,
       icon: '🔥',
-      color: '#ff6600'
+      color: 'var(--dz-accent)'
     });
     sounds.xpGain();
   };

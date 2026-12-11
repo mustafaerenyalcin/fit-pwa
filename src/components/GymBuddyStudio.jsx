@@ -1262,7 +1262,7 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}
                       <Utensils size={12} color="#10b981" style={{ verticalAlign: 'middle', marginRight: 4 }} />
                       {b.nutritionPlanName || 'Yüksek Proteinli Beslenme'} ({b.nutritionTargetKcal || 2350} kcal / {b.nutritionTargetProtein || 150}g P)
                     </span>
-                    <b style={{ color: '#10b981' }}>
+                    <b style={{ color: 'var(--dz-up)' }}>
                       {b.nutritionMealsDoneToday ?? 2}/{b.nutritionMealsTotal || 4} Öğün
                       {typeof b.nutritionAdherencePct === 'number' ? ` · %${b.nutritionAdherencePct}` : ''}
                     </b>
@@ -1278,7 +1278,7 @@ export default function GymBuddyStudio({ profile = {}, entries = {}, target = {}
                     <span
                       style={{
                         width: `${Math.min(100, Math.round(((b.nutritionMealsDoneToday ?? 2) / (b.nutritionMealsTotal || 4)) * 100))}%`,
-                        background: '#10b981'
+                        background: 'var(--dz-up)'
                       }}
                     />
                   </div>

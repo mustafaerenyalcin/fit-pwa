@@ -421,7 +421,7 @@ export default function LeapWorkoutCatalog({ entries = {}, onStartWorkout, strea
               <small>{copy.minutes}</small>
             </div>
             <div className="fx-leapStatCell">
-              <b>{streak.current || 0} 🔥</b>
+              <b>{streak.current || 0}</b>
               <small>{t('header.dayShort')}</small>
             </div>
           </div>
@@ -465,9 +465,9 @@ export default function LeapWorkoutCatalog({ entries = {}, onStartWorkout, strea
       <div className="fx-leapFilterRow">
         {[
           ['all', copy.filterAll],
-          [1, `⚡ ${copy.filterBeg}`],
-          [2, `⚡⚡ ${copy.filterInt}`],
-          [3, `⚡⚡⚡ ${copy.filterAdv}`]
+          [1, `${copy.filterBeg}`],
+          [2, `${copy.filterInt}`],
+          [3, `${copy.filterAdv}`]
         ].map(([val, label]) => (
           <button
             key={String(val)}

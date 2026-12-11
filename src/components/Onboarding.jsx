@@ -180,7 +180,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
           <span className="fx-logo">
             FIT<span>.</span>
           </span>
-          <span className="fx-quizTag">HIZLI SPORCU KURULUMU ⚡</span>
+          <span className="fx-quizTag">HIZLI SPORCU KURULUMU</span>
         </div>
 
         <div className="fx-quizProgressWrap">
@@ -200,26 +200,26 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
           title="Hızlı Geç"
           style={{ whiteSpace: 'nowrap' }}
         >
-          ⚡ Hızlı Geç
+          Hızlı Geç
         </button>
       </header>
 
       {/* Canlı Hedef Özeti Şeridi */}
       <div className="fx-quizTelemetryStrip">
         <div className="fx-stripPod">
-          <small>🔥 GÜNLÜK KALORİ</small>
+          <small>GÜNLÜK KALORİ</small>
           <strong>{liveStats.targetKcal} <span className="unit">kcal</span></strong>
         </div>
         <div className="fx-stripPod">
-          <small>🥩 PROTEİN HEDEFİ</small>
-          <strong style={{ color: '#00f0ff' }}>{liveStats.proteinG} <span className="unit">g</span></strong>
+          <small>PROTEİN HEDEFİ</small>
+          <strong style={{ color: 'var(--dz-text)' }}>{liveStats.proteinG} <span className="unit">g</span></strong>
         </div>
         <div className="fx-stripPod">
-          <small>💧 SU HEDEFİ</small>
-          <strong style={{ color: '#c8ff00' }}>{liveStats.waterL} <span className="unit">L</span></strong>
+          <small>SU HEDEFİ</small>
+          <strong style={{ color: 'var(--dz-up)' }}>{liveStats.waterL} <span className="unit">L</span></strong>
         </div>
         <div className="fx-stripPod">
-          <small>🏋️ ANTRENMAN</small>
+          <small>ANTRENMAN</small>
           <strong>{p.trainingFrequency} <span className="unit">gün/hf</span></strong>
         </div>
       </div>
@@ -229,7 +229,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
         {/* ADIM 1: TANIŞALIM (İSİM, BOY, KİLO, YAŞ) */}
         {step === 1 && (
           <div className="fx-quizStep animate-slideUp">
-            <span className="fx-stepBadge">ADIM 1 / 4 · TANIŞALIM 👋</span>
+            <span className="fx-stepBadge">ADIM 1 / 4 · TANIŞALIM</span>
             <h1 className="fx-stepHeadline">Sana özel program için boy ve kilonu girelim!</h1>
             <p className="fx-stepDesc">
               Kalori, protein ve su hedeflerin ile öneri beslenme programın bu bilgilere göre otomatik hesaplanır.
@@ -256,14 +256,14 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                       className={`fx-binaryBtn ${p.sex === 'male' ? 'active' : ''}`}
                       onClick={() => setField('sex', 'male')}
                     >
-                      🙋‍♂️ ERKEK
+                      ERKEK
                     </button>
                     <button
                       type="button"
                       className={`fx-binaryBtn ${p.sex === 'female' ? 'active' : ''}`}
                       onClick={() => setField('sex', 'female')}
                     >
-                      🙋‍♀️ KADIN
+                      KADIN
                     </button>
                   </div>
                 </div>
@@ -283,7 +283,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
 
               <div className="fx-quizGrid3">
                 <label className="fx-quizInputRow">
-                  <span>📏 BOY (CM)</span>
+                  <span>BOY (CM)</span>
                   <input
                     type="number"
                     inputMode="numeric"
@@ -293,7 +293,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 </label>
 
                 <label className="fx-quizInputRow">
-                  <span>⚖️ KİLO (KG)</span>
+                  <span>KİLO (KG)</span>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -304,7 +304,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 </label>
 
                 <label className="fx-quizInputRow">
-                  <span>🎯 HEDEF KİLO (KG)</span>
+                  <span>HEDEF KİLO (KG)</span>
                   <input
                     type="number"
                     inputMode="decimal"
@@ -329,7 +329,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
         {/* ADIM 2: ANA HEDEF & ODAK BÖLGE */}
         {step === 2 && (
           <div className="fx-quizStep animate-slideUp">
-            <span className="fx-stepBadge">ADIM 2 / 4 · HEDEFİNİ SEÇ 🎯</span>
+            <span className="fx-stepBadge">ADIM 2 / 4 · HEDEFİNİ SEÇ</span>
             <h1 className="fx-stepHeadline">En büyük spor hedefin hangisi?</h1>
             <p className="fx-stepDesc">
               Seçtiğin hedefe göre antrenman temposu ve beslenme kalorisi otomatik ayarlanır.
@@ -341,8 +341,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.goal === 'recomp' ? 'selected' : ''}`}
                 onClick={() => setField('goal', 'recomp')}
               >
-                <div className="fx-cardTag">⚡ EN POPÜLER</div>
-                <div className="fx-cardIconBox" style={{ color: '#00f0ff' }}>
+                <div className="fx-cardTag">EN POPÜLER</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-text)' }}>
                   <TrendingUp size={26} />
                 </div>
                 <h3>Fit & Atletik Vücut (Recomp)</h3>
@@ -355,8 +355,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.goal === 'cut' ? 'selected' : ''}`}
                 onClick={() => setField('goal', 'cut')}
               >
-                <div className="fx-cardTag">🔥 -450 KCAL</div>
-                <div className="fx-cardIconBox" style={{ color: '#ff4d1c' }}>
+                <div className="fx-cardTag">-450 KCAL</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-accent)' }}>
                   <Flame size={26} />
                 </div>
                 <h3>Hızlı Yağ Yakımı & Definasyon</h3>
@@ -369,8 +369,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.goal === 'gain' ? 'selected' : ''}`}
                 onClick={() => setField('goal', 'gain')}
               >
-                <div className="fx-cardTag">💪 +350 KCAL</div>
-                <div className="fx-cardIconBox" style={{ color: '#c8ff00' }}>
+                <div className="fx-cardTag">+350 KCAL</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-up)' }}>
                   <Dumbbell size={26} />
                 </div>
                 <h3>Kas Yap & Hacimlen (Bulk)</h3>
@@ -383,8 +383,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.goal === 'strength' ? 'selected' : ''}`}
                 onClick={() => setField('goal', 'strength')}
               >
-                <div className="fx-cardTag">🏆 MAKSİMUM GÜÇ</div>
-                <div className="fx-cardIconBox" style={{ color: '#a855f7' }}>
+                <div className="fx-cardTag">MAKSİMUM GÜÇ</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-text-2)' }}>
                   <Trophy size={26} />
                 </div>
                 <h3>Saf Kuvvet & Kondisyon</h3>
@@ -397,10 +397,10 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
               <span className="fx-subLabel">ÖNCELİKLİ GELİŞTİRMEK İSTEDİĞİN BÖLGE:</span>
               <div className="fx-frequencySelector">
                 {[
-                  ['shoulders-abs', '🏋️ Omuz & Karın', 'Geniş Omuz · Six-Pack'],
-                  ['upper', '💪 Göğüs & Kol', 'Üst Vücut Hacmi'],
-                  ['sixpack', '🍫 Sıkı Karın & Bel', 'Core & Yağ Yakımı'],
-                  ['balanced', '⚡ Tüm Vücut', 'Dengeli Gelişim']
+                  ['shoulders-abs', 'Omuz & Karın', 'Geniş Omuz · Six-Pack'],
+                  ['upper', 'Göğüs & Kol', 'Üst Vücut Hacmi'],
+                  ['sixpack', 'Sıkı Karın & Bel', 'Core & Yağ Yakımı'],
+                  ['balanced', 'Tüm Vücut', 'Dengeli Gelişim']
                 ].map(([key, label, sub]) => (
                   <button
                     key={key}
@@ -420,7 +420,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
         {/* ADIM 3: SPOR YERİ, GÜN SAYISI & BESLENME TARZI */}
         {step === 3 && (
           <div className="fx-quizStep animate-slideUp">
-            <span className="fx-stepBadge">ADIM 3 / 4 · ANTRENMAN & BESLENME 🏋️🥗</span>
+            <span className="fx-stepBadge">ADIM 3 / 4 · ANTRENMAN & BESLENME</span>
             <h1 className="fx-stepHeadline">Nerede spor yapıyorsun ve nasıl beslenirsin?</h1>
             <p className="fx-stepDesc">
               Sana sadece elindeki imkanlarla yapabileceğin hareketleri ve sevdiğin yemekleri önereceğiz.
@@ -432,8 +432,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.training === 'home' ? 'selected' : ''}`}
                 onClick={() => setField('training', 'home')}
               >
-                <div className="fx-cardTag">🏠 EVDE SPOR</div>
-                <div className="fx-cardIconBox" style={{ color: '#c8ff00' }}>
+                <div className="fx-cardTag">EVDE SPOR</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-up)' }}>
                   <Dumbbell size={26} />
                 </div>
                 <h3>Evde Dambıl ile</h3>
@@ -446,8 +446,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.training === 'gym' ? 'selected' : ''}`}
                 onClick={() => setField('training', 'gym')}
               >
-                <div className="fx-cardTag">🏟️ SPOR SALONU</div>
-                <div className="fx-cardIconBox" style={{ color: '#00f0ff' }}>
+                <div className="fx-cardTag">SPOR SALONU</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-text)' }}>
                   <Layers size={26} />
                 </div>
                 <h3>Spor Salonu (Gym)</h3>
@@ -460,8 +460,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.training === 'calisthenics' ? 'selected' : ''}`}
                 onClick={() => setField('training', 'calisthenics')}
               >
-                <div className="fx-cardTag">🤸 EKİPMANSIZ</div>
-                <div className="fx-cardIconBox" style={{ color: '#ff4d1c' }}>
+                <div className="fx-cardTag">EKİPMANSIZ</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-accent)' }}>
                   <HeartPulse size={26} />
                 </div>
                 <h3>Vücut Ağırlığı</h3>
@@ -474,8 +474,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 className={`fx-quizCard ${p.training === 'hiit' ? 'selected' : ''}`}
                 onClick={() => setField('training', 'hiit')}
               >
-                <div className="fx-cardTag">⏱️ HIZLI & YOĞUN</div>
-                <div className="fx-cardIconBox" style={{ color: '#a855f7' }}>
+                <div className="fx-cardTag">HIZLI & YOĞUN</div>
+                <div className="fx-cardIconBox" style={{ color: 'var(--dz-text-2)' }}>
                   <Clock size={26} />
                 </div>
                 <h3>30 Dk Hızlı Antrenman</h3>
@@ -507,10 +507,10 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
               <span className="fx-subLabel">SEVİYEN VE BESLENME TARZIN:</span>
               <div className="fx-frequencySelector">
                 {[
-                  ['turkish', '🥘 Türk Mutfağı', 'Yumurta, Tavuk, Pilav, Yoğurt'],
-                  ['fasting', '⏳ Aralıklı Oruç', '16:8 Yağ Yakım Modu'],
-                  ['lowcarb', '🥩 Düşük Karb', 'Bol Protein & Hızlı Definasyon'],
-                  ['balanced', '🍽️ Esnek Liste', 'Her Şeyden Dengeli Makro']
+                  ['turkish', 'Türk Mutfağı', 'Yumurta, Tavuk, Pilav, Yoğurt'],
+                  ['fasting', 'Aralıklı Oruç', '16:8 Yağ Yakım Modu'],
+                  ['lowcarb', 'Düşük Karb', 'Bol Protein & Hızlı Definasyon'],
+                  ['balanced', 'Esnek Liste', 'Her Şeyden Dengeli Makro']
                 ].map(([key, label, sub]) => (
                   <button
                     key={key}
@@ -532,7 +532,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
           <div className="fx-quizStep animate-slideUp">
             <div className="fx-blueprintHero">
               <span className="fx-blueprintEyebrow">
-                <Sparkles size={14} /> HER ŞEY HAZIR // BAŞLIYORUZ 🚀
+                <Sparkles size={14} /> HER ŞEY HAZIR // BAŞLIYORUZ
               </span>
               <h1 className="fx-blueprintTitle">
                 Harika {p.name || 'Şampiyon'}! Kişisel Spor & Beslenme Planın Hazır!
@@ -544,22 +544,22 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
 
             <div className="fx-blueprintMatrixTable">
               <div className="fx-matrixCol fx-matrixCol--accent">
-                <small>🔥 GÜNLÜK KALORİ HEDEFİN</small>
-                <strong style={{ color: '#ff4d1c' }}>{liveStats.targetKcal} <span className="unit">kcal</span></strong>
+                <small>GÜNLÜK KALORİ HEDEFİN</small>
+                <strong style={{ color: 'var(--dz-accent)' }}>{liveStats.targetKcal} <span className="unit">kcal</span></strong>
                 <span>{p.goal === 'cut' ? 'Yağ Yakım Odaklı' : p.goal === 'gain' ? 'Kas Hacmi Odaklı' : 'Fit & Atletik Dengeli'}</span>
               </div>
               <div className="fx-matrixCol">
-                <small>🥩 GÜNLÜK PROTEİN</small>
-                <strong style={{ color: '#00f0ff' }}>{liveStats.proteinG} <span className="unit">g</span></strong>
+                <small>GÜNLÜK PROTEİN</small>
+                <strong style={{ color: 'var(--dz-text)' }}>{liveStats.proteinG} <span className="unit">g</span></strong>
                 <span>Kas gelişimi için ideal miktar</span>
               </div>
               <div className="fx-matrixCol">
-                <small>💧 GÜNLÜK SU HEDEFİN</small>
-                <strong style={{ color: '#c8ff00' }}>{liveStats.waterL} <span className="unit">Litre</span></strong>
+                <small>GÜNLÜK SU HEDEFİN</small>
+                <strong style={{ color: 'var(--dz-up)' }}>{liveStats.waterL} <span className="unit">Litre</span></strong>
                 <span>Maksimum enerji ve toparlanma</span>
               </div>
               <div className="fx-matrixCol">
-                <small>🏋️ HAFTALIK ANTRENMAN</small>
+                <small>HAFTALIK ANTRENMAN</small>
                 <strong>{p.trainingFrequency} <span className="unit">Gün</span></strong>
                 <span>{p.training === 'gym' ? 'Spor Salonu Programı' : 'Ev / Dambıl Programı'}</span>
               </div>
@@ -586,7 +586,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
               onClick={handleNext}
               disabled={!stepValid || busy}
             >
-              <span>{step === TOTAL_STEPS - 1 ? 'Planımı Göster 🚀' : 'Devam Et'}</span>
+              <span>{step === TOTAL_STEPS - 1 ? 'Planımı Göster' : 'Devam Et'}</span>
               <ArrowRight size={17} />
             </button>
           ) : (
@@ -598,7 +598,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 disabled={busy}
               >
                 <Zap size={18} />
-                <span>🚀 Hemen Uygulamaya Başla!</span>
+                <span>Hemen Uygulamaya Başla!</span>
               </button>
 
               <button
@@ -608,7 +608,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
                 disabled={busy}
               >
                 {busy ? <Loader2 size={18} className="fx-spin" /> : <Sparkles size={18} />}
-                <span>{busy ? 'AI Programın Üretiliyor…' : '🤖 AI ile Özel Program Üretip Başla'}</span>
+                <span>{busy ? 'AI Programın Üretiliyor…' : 'AI ile Özel Program Üretip Başla'}</span>
               </button>
             </div>
           )}

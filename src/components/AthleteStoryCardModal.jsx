@@ -98,13 +98,13 @@ export default function AthleteStoryCardModal({
 
       ctx.fillStyle = '#00f0ff';
       ctx.font = '32px sans-serif';
-      ctx.fillText('⚡ Kas glukojen depoları ve nöral adaptasyon maksimumda.', 140, 710);
+      ctx.fillText('Kas glukojen depoları ve nöral adaptasyon maksimumda.', 140, 710);
 
       // 3-Metric Horizontal Row
       const metrics = [
-        { label: 'SÜRE', val: `${durationMins} DK`, color: '#c8ff00' },
-        { label: 'SERİ', val: `${streakDays} GÜN`, color: '#ff4d1c' },
-        { label: 'HAZIRLIK', val: `%${readinessScore}`, color: '#00f0ff' }
+        { label: 'SÜRE', val: `${durationMins} DK`, color: 'var(--dz-up)' },
+        { label: 'SERİ', val: `${streakDays} GÜN`, color: 'var(--dz-accent)' },
+        { label: 'HAZIRLIK', val: `%${readinessScore}`, color: 'var(--dz-text)' }
       ];
 
       metrics.forEach((m, idx) => {
@@ -178,7 +178,7 @@ export default function AthleteStoryCardModal({
         try {
           await shareOrDownloadBlob(blob, `fit-story-${Date.now()}.png`, {
             title: 'Fit. Seans Raporu',
-            text: `${userName} bugün ${volumeKg} kg hacim kaldırdı! 🔥`
+            text: `${userName} bugün ${volumeKg} kg hacim kaldırdı!`
           });
         } catch (err) {
           console.warn('Story share error:', err);
@@ -234,15 +234,15 @@ export default function AthleteStoryCardModal({
             <div className="fx-storyTrioRow">
               <div className="fx-storyTrioBox">
                 <small>SÜRE</small>
-                <b style={{ color: '#c8ff00' }}>{durationMins} dk</b>
+                <b style={{ color: 'var(--dz-up)' }}>{durationMins} dk</b>
               </div>
               <div className="fx-storyTrioBox">
                 <small>SERİ</small>
-                <b style={{ color: '#ff4d1c' }}>{streakDays} gün</b>
+                <b style={{ color: 'var(--dz-accent)' }}>{streakDays} gün</b>
               </div>
               <div className="fx-storyTrioBox">
                 <small>HAZIRLIK</small>
-                <b style={{ color: '#00f0ff' }}>%{readinessScore}</b>
+                <b style={{ color: 'var(--dz-text)' }}>%{readinessScore}</b>
               </div>
             </div>
 

@@ -71,7 +71,7 @@ export default function DailyQuestsCard({
     setDayState(nextState);
     if (nextDone) {
       sounds.success();
-      celebration.sparks({ color: '#ff6b35', count: 16 });
+      celebration.sparks({ color: 'var(--dz-accent)', count: 16 });
     } else {
       sounds.tap();
     }
