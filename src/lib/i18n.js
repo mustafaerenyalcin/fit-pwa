@@ -209,7 +209,7 @@ const DICT = {
 
     // HeroWorkoutCard
     'hero.restTitle': 'DİNLENME & TOPARLANMA GÜNÜ',
-    'hero.workoutTitle': 'BUGÜNKÜ ANTRENMANIN',
+    'hero.workoutTitle': 'BUGÜNKÜ ANTRENMAN',
     'hero.readyPct': '%{score} Hazır',
     'hero.tierPeak': 'Tam hazır',
     'hero.tierOptimal': 'Hazır',

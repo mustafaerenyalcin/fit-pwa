@@ -117,50 +117,37 @@ export default function DailyQuestsCard({
   );
 
   return (
-    <section id="daily-quests-card" className="fx-questsCard animate-fade-in">
-      <div className="fx-questsHead">
-        <div className="fx-questsTitleWrap">
-          <div className="fx-questsEyebrowRow">
-            <span className="fx-questsEyebrow">
-              <Target size={14} color="#ff6b35" /> {t('quests.eyebrow')}
-            </span>
-            <span className={`fx-questsCountBadge ${summary.comboUnlocked ? 'complete' : ''}`}>
-              {t('quests.doneCount', { done: summary.totalCompleted, total: summary.totalQuests })}
-            </span>
-          </div>
-          <p className="fx-questsSub">
-            {summary.comboUnlocked
-              ? t('quests.subActive', { xp: summary.comboBonusXp })
-              : t('quests.subIdle', { xp: summary.comboBonusXp })}
-          </p>
-        </div>
+    <section id="daily-quests-card" className="dz-card dz-quests">
+      <header className="dz-cardHead">
+        <span className="dz-eyebrow">
+          <Target size={14} aria-hidden="true" /> {t('quests.eyebrow')}
+        </span>
+        <span className={`dz-chip ${summary.comboUnlocked ? 'dz-chip--up' : ''}`}>
+          <Zap size={13} aria-hidden="true" /> +{summary.earnedXp} / {summary.possibleXp} XP
+        </span>
+      </header>
 
-        <div className={`fx-questsXpBox ${summary.comboUnlocked ? 'complete' : ''}`}>
-          <span className="fx-questsXpVal">
-            <Zap size={13} color={summary.comboUnlocked ? '#10b981' : '#f5c451'} /> +{summary.earnedXp} XP
-          </span>
-          <small className="fx-questsXpMax">/ {summary.possibleXp} XP</small>
-        </div>
-      </div>
-
-      {/* İlerleme Çubuğu + Combo Rozeti */}
-      <div className="fx-questsBarRow">
-        <div className="fx-questsBarTrack" aria-label={`${summary.completionPct}%`}>
-          <div
-            className={`fx-questsBarFill ${summary.comboUnlocked ? 'complete' : ''}`}
-            style={{ width: `${summary.completionPct}%` }}
-          />
-        </div>
-        <span className={`fx-questsComboPill ${summary.comboUnlocked ? 'active' : ''}`}>
-          <Award size={12} />{' '}
+      <div className="dz-questsSummary">
+        <p>
+          <b className="dz-num">
+            {summary.totalCompleted}/{summary.totalQuests}
+          </b>{' '}
+          {summary.comboUnlocked
+            ? t('quests.subActive', { xp: summary.comboBonusXp })
+            : t('quests.subIdle', { xp: summary.comboBonusXp })}
+        </p>
+        <span className={`dz-bar ${summary.comboUnlocked ? 'dz-bar--up' : ''}`} aria-label={`%${summary.completionPct}`}>
+          <span style={{ width: `${summary.completionPct}%` }} />
+        </span>
+        <small>
+          <Award size={13} aria-hidden="true" />{' '}
           {summary.comboUnlocked
             ? t('quests.comboUnlocked', { xp: summary.comboBonusXp })
             : t('quests.comboProgress', { done: summary.coreCompleted, total: summary.coreTotal })}
-        </span>
+        </small>
       </div>
 
-      {/* Görev Listesi */}
-      <div className="fx-questsList">
+      <ul className="dz-questList">
         {summary.quests.map((q) => {
           const isToggleable = q.actionType === 'toggle';
           const IconComponent =
@@ -171,145 +158,104 @@ export default function DailyQuestsCard({
                 : q.actionType === 'water'
                   ? Droplets
                   : Sparkles;
-
+          const showProgress = !q.done && q.progressPct > 0 && q.progressPct < 100;
+          const statusIcon = q.done ? (
+            <CheckCircle2 size={20} aria-hidden="true" />
+          ) : isToggleable ? (
+            <Circle size={20} aria-hidden="true" />
+          ) : (
+            <IconComponent size={18} aria-hidden="true" />
+          );
           return (
-            <div key={q.id} className={`fx-questRow ${q.done ? 'done' : ''}`}>
+            <li key={q.id} className={`dz-quest ${q.done ? 'is-done' : ''}`}>
               {isToggleable ? (
                 <button
                   type="button"
-                  className="fx-questToggleBtn"
+                  className="dz-questStatus"
                   onClick={() => handleToggleQuest(q)}
                   aria-pressed={q.done}
                   aria-label={`${q.title} ${q.done ? 'tamamlandı' : 'tamamla'}`}
                 >
-                  {q.done ? (
-                    <CheckCircle2 size={19} color="#10b981" />
-                  ) : (
-                    <Circle size={19} color="var(--fx-muted)" />
-                  )}
+                  {statusIcon}
                 </button>
               ) : (
-                <div className="fx-questToggleBtn static" aria-hidden="true">
-                  {q.done ? (
-                    <CheckCircle2 size={19} color="#10b981" />
-                  ) : (
-                    <IconComponent size={17} color="#ff6b35" />
-                  )}
-                </div>
+                <span className="dz-questStatus">{statusIcon}</span>
               )}
-
-              <div
-                className="fx-questBody"
-                onClick={() => isToggleable && handleToggleQuest(q)}
-                style={{ cursor: isToggleable ? 'pointer' : 'default' }}
-              >
-                <div className="fx-questTitleLine">
-                  <span className="fx-questTitle">{q.title}</span>
-                  <span className={`fx-questXpBadge ${q.done ? 'done' : ''}`}>
-                    +{q.xp} XP
-                  </span>
-                </div>
-                <div className="fx-questMetaLine">
-                  <small>{q.hint}</small>
-                  {!q.done && q.progressPct > 0 && q.progressPct < 100 && (
-                    <span className="fx-questPctText">%{q.progressPct}</span>
-                  )}
-                </div>
-                {!q.done && q.progressPct > 0 && q.progressPct < 100 && (
-                  <div className="fx-questMiniBar">
+              <span className="dz-questBody">
+                <b>{q.title}</b>
+                <small>
+                  {q.hint} · +{q.xp} XP
+                </small>
+                {showProgress && (
+                  <span className="dz-bar dz-bar--thin" aria-label={`%${q.progressPct}`}>
                     <span style={{ width: `${q.progressPct}%` }} />
-                  </div>
+                  </span>
                 )}
-              </div>
-
-              <div className="fx-questRightActions">
-                {!isToggleable && !q.done && (
-                  <button
-                    type="button"
-                    className="fx-questActionBtn"
-                    onClick={() => handleAction(q)}
-                  >
-                    {q.ctaLabel}
-                  </button>
-                )}
-                {isToggleable && !q.done && q.kind === 'toggle' && (
-                  <button
-                    type="button"
-                    className="fx-questActionBtn subtle"
-                    onClick={() => handleToggleQuest(q)}
-                  >
-                    {q.ctaLabel}
-                  </button>
-                )}
-                {q.kind === 'custom' && (
-                  <button
-                    type="button"
-                    className="fx-iconBtn"
-                    onClick={() => handleRemoveCustom(q.id)}
-                    aria-label={t('quests.deleteAria')}
-                    title={t('quests.deleteTitle')}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                )}
-              </div>
-            </div>
+              </span>
+              {!q.done && !isToggleable && (
+                <button type="button" className="dz-questCta" onClick={() => handleAction(q)}>
+                  {q.ctaLabel}
+                </button>
+              )}
+              {!q.done && isToggleable && q.kind === 'toggle' && (
+                <button type="button" className="dz-questCta" onClick={() => handleToggleQuest(q)}>
+                  {q.ctaLabel}
+                </button>
+              )}
+              {q.kind === 'custom' && (
+                <button
+                  type="button"
+                  className="dz-iconBtn"
+                  onClick={() => handleRemoveCustom(q.id)}
+                  aria-label={t('quests.deleteAria')}
+                  title={t('quests.deleteTitle')}
+                >
+                  <Trash2 size={16} aria-hidden="true" />
+                </button>
+              )}
+            </li>
           );
         })}
-      </div>
+      </ul>
 
-      {/* Özel Günlük Görev Ekleme (Açılır/Kapanır) */}
-      <div style={{ marginTop: 10 }}>
-        <button
-          type="button"
-          className="fx-btn fx-btn--ghost fx-btn--sm"
-          onClick={() => {
-            sounds.tap();
-            setShowCustomForm((v) => !v);
-          }}
-        >
-          <Plus size={14} /> {showCustomForm ? 'Özel Görev Panelini Gizle' : 'Kendi Görevini Ekle (+25 XP)'}
-        </button>
-
-        {showCustomForm && (
-          <div className="animate-fade-in" style={{ marginTop: 10 }}>
-            <form onSubmit={handleAddCustom} className="fx-questAddForm">
-              <input
-                type="text"
-                value={customTitle}
-                onChange={(e) => setCustomTitle(e.target.value)}
-                placeholder={t('quests.placeholder')}
-                maxLength={80}
-                aria-label={t('quests.placeholder')}
-              />
-              <button
-                type="submit"
-                className="fx-btn fx-btn--sm fx-solarBtn"
-                disabled={!customTitle.trim()}
-              >
-                <Plus size={14} /> {t('quests.addBtn')}
-              </button>
-            </form>
-
-            {errMsg && <p className="fx-questErr">{errMsg}</p>}
-
-            {availablePresets.length > 0 && (
-              <div className="fx-questPresetRow">
-                {availablePresets.map((preset) => (
-                  <button
-                    key={preset}
-                    type="button"
-                    className="fx-questPresetChip"
-                    onClick={() => handleAddCustom(null, preset)}
-                  >
-                    + {preset}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      <button
+        type="button"
+        className="dz-linkBtn dz-questAddToggle"
+        aria-expanded={showCustomForm}
+        onClick={() => {
+          sounds.tap();
+          setShowCustomForm((v) => !v);
+        }}
+      >
+        <Plus size={15} aria-hidden="true" /> {showCustomForm ? 'Vazgeç' : 'Kendi görevini ekle · +25 XP'}
+      </button>
+      {showCustomForm && (
+        <div className="dz-questAdd">
+          <form onSubmit={handleAddCustom} className="dz-inlineForm">
+            <input
+              type="text"
+              value={customTitle}
+              onChange={(e) => setCustomTitle(e.target.value)}
+              placeholder={t('quests.placeholder')}
+              maxLength={80}
+              aria-label={t('quests.placeholder')}
+            />
+            <button type="submit" className="fx-btn fx-btn--primary" disabled={!customTitle.trim()}>
+              {t('quests.addBtn')}
+            </button>
+          </form>
+          {errMsg && <p className="dz-formError">{errMsg}</p>}
+          {availablePresets.length > 0 && (
+            <div className="dz-pills">
+              {availablePresets.map((preset) => (
+                <button key={preset} type="button" className="dz-pill" onClick={() => handleAddCustom(null, preset)}>
+                  + {preset}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
     </section>
   );
 }

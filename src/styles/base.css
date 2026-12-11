@@ -1615,7 +1615,6 @@ select {
 .fx-field { display: flex; flex-direction: column; gap: 8px; margin: 14px 0; }
 .fx-field > span { font-size: 13px; font-weight: 700; color: var(--fx-muted); }
 .fx-field input,
-.fx-noteInput,
 .fx-mealInputRow textarea {
   width: 100%;
   min-height: 48px;
@@ -1628,7 +1627,6 @@ select {
   transition: border-color 0.15s;
 }
 .fx-field input:focus,
-.fx-noteInput:focus,
 .fx-mealInputRow textarea:focus { border-color: var(--fx-accent); }
 
 /* ---------- Seçim kartları ---------- */
@@ -4617,7 +4615,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
 }
 
 [data-theme="light"] .fx-atelierLogo,
-[data-theme="light"] .fx-zenHeroTitle,
 [data-theme="light"] .fx-cockpitGreeting,
 [data-theme="light"] h1,
 [data-theme="light"] h2,
@@ -4652,7 +4649,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
   background: rgba(255, 59, 48, 0.1) !important;
 }
 
-[data-theme="light"] .fx-zenHeroCard,
 [data-theme="light"] .fx-card,
 [data-theme="light"] .fx-squareToolCard,
 [data-theme="light"] .fx-membershipCard,
@@ -4663,7 +4659,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
   color: #0f172a !important;
 }
 
-[data-theme="light"] .fx-zenFactorCell,
 [data-theme="light"] .fx-dateNav--spatial,
 [data-theme="light"] .fx-spatialUserPod,
 [data-theme="light"] .fx-iconBtn {
@@ -4672,8 +4667,7 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
   border-color: rgba(15, 23, 42, 0.09) !important;
 }
 
-[data-theme="light"] .fx-solarBtn,
-[data-theme="light"] .fx-neonActionBtn {
+[data-theme="light"] .fx-solarBtn {
   background: linear-gradient(135deg, #ff3b30 0%, #ff6b35 100%) !important;
   color: #ffffff !important;
   box-shadow: 0 8px 22px rgba(255, 59, 48, 0.3) !important;
@@ -4719,7 +4713,6 @@ h1, h2, h3, .fx-logo, .fx-monoVal, .fx-corpHeadline {
   background: #f0fdf7;
 }
 
-:root[data-theme="light"] .fx-homeNutPlanCta,
 :root[data-theme="light"] .fx-squadNutImportForm {
   background: rgba(15, 23, 42, 0.03);
 }
@@ -5597,7 +5590,6 @@ a {
 [data-theme='light'] .recipeWizardCard b {
   color: #0369a1 !important;
 }
-[data-theme='light'] .fx-questsXpMax,
 [data-theme='light'] .metric small,
 [data-theme='light'] .fx-atelierShell p {
   color: #55657d !important;
@@ -5922,8 +5914,6 @@ body:has(.fx-modalBackdrop) {
 
 /* 2. Kartların Köşe Yuvarlaklığı, Nefes Alan Boşlukları ve Yumuşak Gölgeleri */
 
-.fx-zenHeroCard,
-.fx-questsCard,
 .panel,
 .fx-card {
   border-radius: 22px !important;

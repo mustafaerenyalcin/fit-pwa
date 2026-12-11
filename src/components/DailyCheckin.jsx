@@ -6,10 +6,10 @@ import { sounds } from '../lib/audio.js';
 import { celebration } from '../lib/celebration.js';
 
 const ENERGY = [
-  { id: 'high', icon: '🔥', label: 'Zindeyim' },
-  { id: 'normal', icon: '🙂', label: 'Normal' },
-  { id: 'low', icon: '🥱', label: 'Yorgunum' },
-  { id: 'stressed', icon: '😵‍💫', label: 'Stresliyim' }
+  { id: 'high', label: 'Zindeyim' },
+  { id: 'normal', label: 'Normal' },
+  { id: 'low', label: 'Yorgunum' },
+  { id: 'stressed', label: 'Stresliyim' }
 ];
 const SLEEP = [
   { id: 5, label: '≤5 sa' },
@@ -132,65 +132,72 @@ Günlük protein hedefim: ${target?.protein || '?'} g.`;
 
   /* ---------- Sonuç ---------- */
   if (plan) {
-    const readinessColor = plan.readiness >= 75 ? 'var(--fx-accent)' : plan.readiness >= 50 ? '#f5c451' : '#ff8a65';
+    const readinessColor =
+      plan.readiness >= 75 ? 'var(--dz-up)' : plan.readiness >= 50 ? 'var(--dz-warn)' : 'var(--dz-accent)';
     return (
-      <section className="fx-card fx-plan fx-zenPlanCard animate-fade-in">
-        <div className="fx-planHead">
-          <Ring value={plan.readiness} size={68} stroke={7} color={readinessColor}>
-            <b>{plan.readiness}</b>
-            <small>hazır</small>
+      <div className="dz-checkin">
+        <div className="dz-planHead">
+          <Ring value={plan.readiness} size={64} stroke={6} color={readinessColor}>
+            <b className="dz-num">{plan.readiness}</b>
           </Ring>
-          <div className="fx-planTitle">
-            <span className="fx-eyebrow">
-              <Sparkles size={12} /> BUGÜNÜN PLANI
-            </span>
-            <h2>{plan.headline}</h2>
+          <div>
+            <span className="dz-eyebrow">Bugünün planı</span>
+            <h3>{plan.headline}</h3>
             {plan.message && <p>{plan.message}</p>}
           </div>
         </div>
 
         {plan.workout ? (
-          <div className="fx-planWorkout">
-            <div className="fx-planWorkoutHead">
-              <div>
+          <div className="dz-planWorkout">
+            <div className="dz-sectionHead">
+              <span>
                 <b>{plan.workout.name}</b>
                 <small>
-                  <Clock size={12} /> ~{plan.workout.durationMin || 30} dk · {plan.workout.moves.length} hareket
+                  <Clock size={13} aria-hidden="true" /> ~{plan.workout.durationMin || 30} dk ·{' '}
+                  {plan.workout.moves.length} hareket
                 </small>
-              </div>
+              </span>
               <button type="button" className="fx-btn fx-btn--primary" onClick={startAiWorkout}>
-                <Play size={16} fill="currentColor" /> Başla
+                <Play size={16} fill="currentColor" aria-hidden="true" /> Başla
               </button>
             </div>
-            <ol className="fx-moveList">
+            <ol className="dz-moves">
               {plan.workout.moves.map((m, i) => (
-                <li key={i}>
-                  <span>{m.name}</span>
-                  <small>
-                    {m.sets}
-                    {m.suggestedKg && m.suggestedKg !== '0' ? ` · ${m.suggestedKg} kg` : ''}
-                  </small>
+                <li key={i} className="dz-move">
+                  <span className="dz-moveIndex">{i + 1}</span>
+                  <span className="dz-moveText">
+                    <b>{m.name}</b>
+                    <small>
+                      {m.sets}
+                      {m.suggestedKg && m.suggestedKg !== '0' ? ` · ${m.suggestedKg} kg` : ''}
+                    </small>
+                  </span>
                 </li>
               ))}
             </ol>
           </div>
         ) : (
-          <div className="fx-alert fx-alert--info">Bugün toparlanma günü. Hafif yürüyüş ve esneme yeterli.</div>
+          <p className="dz-note">Bugün toparlanma günü. Hafif yürüyüş ve esneme yeterli.</p>
         )}
 
         {plan.meals?.length > 0 && (
-          <div className="fx-planSection">
-            <button type="button" className="fx-collapse" onClick={() => setShowMeals((v) => !v)}>
-              <Utensils size={15} /> Bugünün öğün önerileri
-              {showMeals ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          <div>
+            <button
+              type="button"
+              className="dz-linkBtn"
+              aria-expanded={showMeals}
+              onClick={() => setShowMeals((v) => !v)}
+            >
+              <Utensils size={15} aria-hidden="true" /> Öğün önerileri
+              {showMeals ? <ChevronUp size={15} aria-hidden="true" /> : <ChevronDown size={15} aria-hidden="true" />}
             </button>
             {showMeals && (
-              <ul className="fx-mealIdeas">
+              <ul className="dz-ideas">
                 {plan.meals.map((m, i) => (
                   <li key={i}>
                     <b>{m.title}</b>
                     <span>{m.idea}</span>
-                    {m.protein ? <em>{m.protein} g protein</em> : null}
+                    {m.protein ? <small>{m.protein} g protein</small> : null}
                   </li>
                 ))}
               </ul>
@@ -199,92 +206,76 @@ Günlük protein hedefim: ${target?.protein || '?'} g.`;
         )}
 
         {plan.tips?.length > 0 && (
-          <ul className="fx-tips">
-            {plan.tips.map((t, i) => (
+          <ul className="dz-tips">
+            {plan.tips.map((tip, i) => (
               <li key={i}>
-                <Lightbulb size={14} /> {t}
+                <Lightbulb size={15} aria-hidden="true" /> {tip}
               </li>
             ))}
           </ul>
         )}
 
-        <button type="button" className="fx-btn fx-btn--text fx-btn--sm" onClick={() => onRemove(existing.id)}>
-          <RotateCcw size={14} /> Check-in'i yenile
+        <button type="button" className="dz-linkBtn" onClick={() => onRemove(existing.id)}>
+          <RotateCcw size={14} aria-hidden="true" /> Check-in'i yenile
         </button>
-      </section>
+      </div>
     );
   }
 
   /* ---------- Sorular ---------- */
-  return (
-    <section className="fx-card fx-checkin fx-zenCheckinCard animate-fade-in">
-      <div className="fx-checkinHead">
-        <span className="fx-eyebrow">
-          <Sparkles size={12} /> GÜNLÜK CHECK-IN · 20 SANİYE
-        </span>
-        <h2>Bugün nasılsın, {profile.name || 'şampiyon'}?</h2>
-        <p className="fx-muted">Cevaplarına göre bugünkü antrenmanını ve öğünlerini anında uyarlayacağım.</p>
-      </div>
+  const questions = [
+    ['Enerjin', ENERGY.map((o) => [o.id, o.label, energy === o.id, () => setEnergy(o.id)])],
+    ['Dün gece uyku', SLEEP.map((o) => [o.id, o.label, sleep === o.id, () => setSleep(o.id)])],
+    ['Ağrı ya da yorgunluk', SORE.map(([id, label]) => [id, label, sore.includes(id), () => toggleSore(id)])],
+    ['Bugün ne kadar vaktin var?', TIME.map((o) => [o.id, o.label, time === o.id, () => setTime(o.id)])]
+  ];
 
+  return (
+    <div className="dz-checkin">
+      <div className="dz-checkinHead">
+        <h3>Bugün nasılsın, {profile.name || 'sporcu'}?</h3>
+        <p>Cevaplarına göre bugünkü antrenmanı ve öğünleri uyarlarım. 20 saniye sürer.</p>
+      </div>
       {busy ? (
-        <div className="fx-thinking">
-          <Loader2 size={20} className="fx-spin" />
-          <span>Verilerini inceliyorum ve planını hazırlıyorum…</span>
+        <div className="dz-thinking" role="status">
+          <Loader2 size={20} className="fx-spin" aria-hidden="true" />
+          <span>Planın hazırlanıyor…</span>
           <Skeleton lines={4} />
         </div>
       ) : (
         <>
-          <div className="fx-q">
-            <span className="fx-qLabel">Enerjin</span>
-            <div className="fx-choiceRow wrap">
-              {ENERGY.map((o) => (
-                <Choice key={o.id} compact active={energy === o.id} onClick={() => setEnergy(o.id)} icon={o.icon} title={o.label} />
-              ))}
-            </div>
-          </div>
-
-          <div className="fx-q">
-            <span className="fx-qLabel">Dün gece uyku</span>
-            <div className="fx-choiceRow wrap">
-              {SLEEP.map((o) => (
-                <Choice key={o.id} compact active={sleep === o.id} onClick={() => setSleep(o.id)} title={o.label} />
-              ))}
-            </div>
-          </div>
-
-          <div className="fx-q">
-            <span className="fx-qLabel">Ağrı / yorgunluk</span>
-            <div className="fx-choiceRow wrap">
-              {SORE.map(([id, label]) => (
-                <Choice key={id} compact active={sore.includes(id)} onClick={() => toggleSore(id)} title={label} />
-              ))}
-            </div>
-          </div>
-
-          <div className="fx-q">
-            <span className="fx-qLabel">Bugün ne kadar vaktin var?</span>
-            <div className="fx-choiceRow wrap">
-              {TIME.map((o) => (
-                <Choice key={o.id} compact active={time === o.id} onClick={() => setTime(o.id)} title={o.label} />
-              ))}
-            </div>
-          </div>
-
+          {questions.map(([label, options]) => (
+            <fieldset key={label} className="dz-question">
+              <legend>{label}</legend>
+              <div className="dz-pills">
+                {options.map(([id, text, active, onClick]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`dz-pill ${active ? 'is-active' : ''}`}
+                    aria-pressed={active}
+                    onClick={onClick}
+                  >
+                    {text}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ))}
           <input
-            className="fx-noteInput"
+            className="dz-input"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Eklemek istediğin bir şey var mı? (opsiyonel)"
+            placeholder="Eklemek istediğin bir şey var mı? (isteğe bağlı)"
+            aria-label="Not"
             maxLength={200}
           />
-
           {error && <div className="fx-alert fx-alert--error">{error}</div>}
-
           <button type="button" className="fx-btn fx-btn--primary fx-btn--block fx-btn--lg" onClick={analyze}>
-            <Sparkles size={18} /> Günümü planla
+            Günümü planla
           </button>
         </>
       )}
-    </section>
+    </div>
   );
 }

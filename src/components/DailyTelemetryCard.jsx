@@ -123,119 +123,97 @@ export default function DailyTelemetryCard({
     setNutritionProgram(newPlan);
   };
 
+  const macros = [
+    ['Protein', totals.protein || 0, targetProtein, proPct],
+    ['Karbonhidrat', totals.carbs || 0, targetCarbs, carbPct],
+    ['Yağ', totals.fat || 0, targetFat, fatPct]
+  ];
+
   return (
-    <section className="fx-yazioCard">
-      {/* 1. ÜST BAŞLIK */}
-      <div className="fx-yazioHead">
-        <div className="fx-yazioTitleGroup">
-          <span className="fx-yazioIconBadge"><Flame size={18} aria-hidden="true" /></span>
-          <div>
-            <h3>Günlük Beslenme & Kalori</h3>
-            <small>Hedef: {targetCalories} kcal · {targetProtein}g Protein</small>
-          </div>
-        </div>
+    <section className="dz-card dz-fuel">
+      <header className="dz-cardHead">
+        <span className="dz-eyebrow">
+          <Flame size={14} aria-hidden="true" /> Beslenme
+        </span>
         <button
           type="button"
-          className="fx-yazioLinkBtn"
+          className="dz-linkBtn"
           onClick={() => {
             sounds.tap();
             onNavigate('nutrition');
           }}
         >
-          <span>Beslenmeye Git</span>
-          <ChevronRight size={15} />
+          Detay <ChevronRight size={15} aria-hidden="true" />
         </button>
+      </header>
+
+      <div className="dz-fuelMain">
+        <div className="dz-fuelRing">
+          <Ring value={totals.calories || 0} max={targetCalories} size={112} stroke={10} color="var(--dz-accent)">
+            <strong className="dz-num">{remCalories}</strong>
+            <small>{t('telemetry.remaining')} kcal</small>
+          </Ring>
+          <p className="dz-fuelRingFoot">
+            <b>{totals.calories || 0}</b> / {targetCalories} kcal
+          </p>
+        </div>
+        <ul className="dz-macros">
+          {macros.map(([label, val, goal, pct]) => (
+            <li key={label}>
+              <span className="dz-macroLabel">
+                <span>{label}</span>
+                <b>
+                  {val} <small>/ {goal} g</small>
+                </b>
+              </span>
+              <span className="dz-bar" aria-hidden="true">
+                <span style={{ width: `${pct}%` }} />
+              </span>
+            </li>
+          ))}
+        </ul>
       </div>
 
-      {/* 2. YAZIO TARZI ANA HALKA + 3 YATAY MAKRO ÇUBUĞU */}
-      <div className="fx-yazioMainGrid">
-        <div className="fx-yazioRingCol">
-          <div className="fx-yazioRingBox">
-            <Ring value={totals.calories || 0} max={targetCalories} size={114} stroke={11} color="#ff5722" />
-            <div className="fx-yazioRingCenter">
-              <strong>{remCalories}</strong>
-              <small>{t('telemetry.remaining')} kcal</small>
-            </div>
-          </div>
-          <div className="fx-yazioRingFoot">
-            <span>Alınan: <b>{totals.calories || 0}</b> kcal</span>
-            <b>%{calPct}</b>
-          </div>
-        </div>
-
-        <div className="fx-yazioMacroBarsCol">
-          <div className="fx-yazioMacroRow">
-            <div className="fx-yazioMacroLabel">
-              <span>Protein</span>
-              <b>{totals.protein || 0} / {targetProtein}g</b>
-            </div>
-            <div className="fx-yazioBarTrack">
-              <span className="fx-yazioBarFill pro" style={{ width: `${proPct}%` }} />
-            </div>
-          </div>
-
-          <div className="fx-yazioMacroRow">
-            <div className="fx-yazioMacroLabel">
-              <span>Karb.</span>
-              <b>{totals.carbs || 0} / {targetCarbs}g</b>
-            </div>
-            <div className="fx-yazioBarTrack">
-              <span className="fx-yazioBarFill carb" style={{ width: `${carbPct}%` }} />
-            </div>
-          </div>
-
-          <div className="fx-yazioMacroRow">
-            <div className="fx-yazioMacroLabel">
-              <span>Yağ</span>
-              <b>{totals.fat || 0} / {targetFat}g</b>
-            </div>
-            <div className="fx-yazioBarTrack">
-              <span className="fx-yazioBarFill fat" style={{ width: `${fatPct}%` }} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* 3. GÜNLÜK 4 ÖĞÜN PROGRAMI LİSTESİ (KAHVALTI, ÖĞLE, ARA ÖĞÜN, AKŞAM) */}
-      <div className="fx-yazioMealsSection">
-        <div className="fx-yazioSubHead">
-          <span>Bugünkü Öğün Programın</span>
+      <div className="dz-fuelSection">
+        <div className="dz-sectionHead">
+          <h3>Bugünkü öğünler</h3>
           {planTrack ? (
-            <b className="fx-yazioAdherenceTag">
-              %{planTrack.adherencePct} Uyum ({planTrack.coveredSlots}/{planTrack.totalSlots})
-            </b>
+            <span className="dz-chip">
+              %{planTrack.adherencePct} uyum · {planTrack.coveredSlots}/{planTrack.totalSlots}
+            </span>
           ) : (
-            <button
-              type="button"
-              className="fx-yazioMiniCreateBtn"
-              onClick={handleInstantCreatePlan}
-            >
-              Program Çıkar
+            <button type="button" className="dz-linkBtn" onClick={handleInstantCreatePlan}>
+              Program çıkar
             </button>
           )}
         </div>
-
         {planTrack ? (
-          <div className="fx-yazioMealSlotsGrid">
+          <ul className="dz-meals">
             {planTrack.slots.map((slot) => {
               const isDone = slot.status !== 'pending';
               const MealIcon = MEAL_ICONS[slot.category] || UtensilsCrossed;
               return (
-                <div key={slot.slotId} className={`fx-yazioMealSlot ${isDone ? 'done' : ''}`}>
-                  <div className="fx-yazioMealSlotLeft">
-                    <span className="fx-yazioMealEmoji"><MealIcon size={18} aria-hidden="true" /></span>
-                    <div className="fx-yazioMealText">
-                      <small>{slot.category} · {slot.time}</small>
-                      <strong>{slot.title}</strong>
-                      <span>{slot.calories} kcal · {slot.protein}g Protein</span>
-                    </div>
-                  </div>
+                <li key={slot.slotId} className={`dz-meal ${isDone ? 'is-done' : ''}`}>
+                  <span className="dz-mealIcon" aria-hidden="true">
+                    <MealIcon size={18} />
+                  </span>
+                  <span className="dz-mealText">
+                    <small>
+                      {slot.category} · {slot.time}
+                    </small>
+                    <b>{slot.title}</b>
+                    <small>
+                      {slot.calories} kcal · {slot.protein} g protein
+                    </small>
+                  </span>
                   {isDone ? (
-                    <span className="fx-yazioMealDonePill">✓ Yenildi</span>
+                    <span className="dz-mealDone">
+                      <Check size={14} aria-hidden="true" /> Yenildi
+                    </span>
                   ) : (
                     <button
                       type="button"
-                      className="fx-yazioMealLogBtn"
+                      className="dz-mealLog"
                       onClick={() => {
                         sounds.xpGain();
                         if (onQuickMealAdd) {
@@ -253,84 +231,77 @@ export default function DailyTelemetryCard({
                         }
                       }}
                     >
-                      <Check size={13} /> Yedim
+                      <Check size={14} aria-hidden="true" /> Yedim
                     </button>
                   )}
-                </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         ) : (
           <button
             type="button"
-            className="fx-homeNutPlanCta"
+            className="dz-rowLink"
             onClick={() => {
               sounds.tap();
               onNavigate('nutrition');
             }}
           >
-            <span>Boy ve kilona göre kişisel beslenme programı çıkar</span>
-            <ChevronRight size={15} />
+            <span>Boy ve kilona göre beslenme programı çıkar</span>
+            <ChevronRight size={16} aria-hidden="true" />
           </button>
         )}
       </div>
 
-      {/* 4. İNTERAKTİF BARDAK SU TAKİBİ (WATERLAMA / YAZIO TARZI) */}
-      <div className="fx-yazioWaterBox">
-        <div className="fx-yazioWaterHead">
-          <div>
-            <strong>Su Takibi ({(water / 1000).toFixed(2)} / {(targetWater / 1000).toFixed(1)} Litre)</strong>
-            <small>Bardaklara dokunarak su iç (+250ml)</small>
-          </div>
-          <span className="fx-yazioWaterPct">%{waterPct}</span>
+      <div className="dz-fuelSection">
+        <div className="dz-sectionHead">
+          <h3>Su</h3>
+          <span className="dz-waterAmount">
+            <b className="dz-num">{(water / 1000).toFixed(2)}</b> / {(targetWater / 1000).toFixed(1)} L
+          </span>
         </div>
-
-        <div className="fx-yazioGlassesRow">
+        <div className="dz-glasses">
           {Array.from({ length: totalGlasses }).map((_, idx) => {
             const isFilled = idx < filledGlasses;
             return (
               <button
                 key={idx}
                 type="button"
-                className={`fx-waterGlassBtn ${isFilled ? 'filled' : ''}`}
+                className={`dz-glass ${isFilled ? 'is-filled' : ''}`}
                 onClick={(e) => handleAddWater(250, e)}
-                title="+250ml Su Ekle"
+                aria-label="250 ml su ekle"
               >
                 <GlassWater size={18} strokeWidth={isFilled ? 2.4 : 1.6} aria-hidden="true" />
               </button>
             );
           })}
         </div>
-
-        <div className="fx-yazioQuickBar">
-          <button type="button" className="fx-yazioQuickPill water" onClick={(e) => handleAddWater(250, e)}>
-            +1 Bardak (250ml)
+        <div className="dz-pills">
+          <button type="button" className="dz-pill" onClick={(e) => handleAddWater(500, e)}>
+            +500 ml
           </button>
-          <button type="button" className="fx-yazioQuickPill water" onClick={(e) => handleAddWater(500, e)}>
-            +1 Şişe (500ml)
-          </button>
-          <button type="button" className="fx-yazioQuickPill whey" onClick={handleAddWhey}>
-            +26g Protein
+          <button type="button" className="dz-pill" onClick={handleAddWhey}>
+            +26 g protein
           </button>
           <button
             type="button"
-            className="fx-yazioQuickPill barcode"
+            className="dz-pill"
             onClick={() => {
               sounds.tap();
               if (onOpenBarcode) onOpenBarcode();
             }}
           >
-            <Scan size={13} /> Barkod
+            <Scan size={14} aria-hidden="true" /> Barkod
           </button>
           <button
             type="button"
-            className="fx-yazioQuickPill meal"
+            className="dz-pill"
             onClick={() => {
               sounds.tap();
               onNavigate('nutrition');
             }}
           >
-            <Plus size={13} /> Öğün Ekle
+            <Plus size={14} aria-hidden="true" /> Öğün ekle
           </button>
         </div>
       </div>

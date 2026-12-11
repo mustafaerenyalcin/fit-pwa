@@ -75,216 +75,145 @@ export default function HeroWorkoutCard({
     setShowReadinessDetails((prev) => !prev);
   };
 
-  return (
-    <section className="fx-zenHeroCard">
-      {/* KART BAŞLIĞI: KATEGORİ & HAZIRLIK PİLL */}
-      <div className="fx-zenHeroTopRow">
-        <div className="fx-zenHeroBadge">
-          <Dumbbell size={13} color="#ff4d1c" />
-          <span>{isRest ? t('hero.restTitle') : t('hero.workoutTitle')}</span>
-        </div>
+  const tierKey = readiness.tier === 'PEAK' ? 'peak' : readiness.tier === 'OPTIMAL' ? 'optimal' : 'recovery';
+  const tierLabel = tierKey === 'peak' ? t('hero.tierPeak') : tierKey === 'optimal' ? t('hero.tierOptimal') : t('hero.tierRecovery');
+  const factors = [
+    [Moon, t('hero.sleep'), readiness.factors.sleep.val],
+    [Utensils, t('hero.protein'), readiness.factors.nutrition.val],
+    [Flame, t('hero.load'), readiness.factors.fatigue.val],
+    [Droplets, t('hero.hydration'), readiness.factors.hydration.val]
+  ];
 
-        {/* HAZIRLIK SKORU PİLLİ */}
+  return (
+    <section className="dz-card dz-workout">
+      <header className="dz-cardHead">
+        <span className="dz-eyebrow">
+          <Dumbbell size={14} aria-hidden="true" />
+          {isRest ? t('hero.restTitle') : t('hero.workoutTitle')}
+        </span>
         <button
           type="button"
-          className="fx-zenReadinessPill"
+          className={`dz-ready dz-ready--${tierKey}`}
           onClick={toggleReadiness}
-          title={t('hero.readyPct', { score: readiness.score })}
-          style={{ borderColor: readiness.color }}
+          aria-expanded={showReadinessDetails}
         >
-          <Activity size={12} color={readiness.color} />
-          <b style={{ color: readiness.color }}>{t('hero.readyPct', { score: readiness.score })}</b>
-          <span className="fx-zenDotSep">·</span>
-          <span className="fx-zenReadinessTier">
-            {readiness.tier === 'PEAK' ? t('hero.tierPeak') : readiness.tier === 'OPTIMAL' ? t('hero.tierOptimal') : t('hero.tierRecovery')}
-          </span>
-          {showReadinessDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          <Activity size={14} aria-hidden="true" />
+          <b>%{readiness.score}</b>
+          <span>{tierLabel}</span>
+          {showReadinessDetails ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
         </button>
-      </div>
+      </header>
 
-      {/* DETAYLI HAZIRLIK DRAWER'I (İSTEĞE BAĞLI AÇILIR) */}
       {showReadinessDetails && (
-        <div className="fx-zenReadinessDrawer animate-fade-in">
-          <div className="fx-zenReadinessGrid">
-            <div className="fx-zenFactorCell">
-              <Moon size={13} color="#6366f1" />
-              <div>
-                <small>{t('hero.sleep')}</small>
-                <b>{readiness.factors.sleep.val}</b>
-              </div>
-            </div>
-            <div className="fx-zenFactorCell">
-              <Utensils size={13} color="#ff4d1c" />
-              <div>
-                <small>{t('hero.protein')}</small>
-                <b>{readiness.factors.nutrition.val}</b>
-              </div>
-            </div>
-            <div className="fx-zenFactorCell">
-              <Flame size={13} color="#f59e0b" />
-              <div>
-                <small>{t('hero.load')}</small>
-                <b>{readiness.factors.fatigue.val}</b>
-              </div>
-            </div>
-            <div className="fx-zenFactorCell">
-              <Droplets size={13} color="#00b4d8" />
-              <div>
-                <small>{t('hero.hydration')}</small>
-                <b>{readiness.factors.hydration.val}</b>
-              </div>
-            </div>
-          </div>
-          <p className="fx-zenReadinessAdvice">
-            <Sparkles size={12} color={readiness.color} />
-            <span>{readiness.advice}</span>
-          </p>
+        <div className="dz-readyPanel">
+          <ul className="dz-readyFactors">
+            {factors.map(([Icon, label, val]) => (
+              <li key={label}>
+                <Icon size={16} aria-hidden="true" />
+                <span>
+                  <small>{label}</small>
+                  <b>{val}</b>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="dz-readyAdvice">{readiness.advice}</p>
         </div>
       )}
 
-      {/* KART GÖVDESİ: ANTRENMAN İSMİ & METADATA */}
-      <div className="fx-zenHeroBody">
-        <div className="fx-heroRewardPills">
-          <span className="fx-heroRewardPill fx-heroRewardPill--xp">+150 XP</span>
-          {!isRest && (
-            <>
-              <span className="fx-heroRewardPill">~{profile?.sessionDuration || 40} dk</span>
-              <span className="fx-heroRewardPill">~{Math.max(220, moveCount * 55)} kcal</span>
-            </>
-          )}
-        </div>
-        <h2 className="fx-zenHeroTitle">{workoutName}</h2>
-        <p className="fx-zenHeroSub">
-          {workoutDone ? (
-            <span className="fx-zenDoneText">
-              <CheckCircle2 size={15} color="#10b981" /> {t('hero.doneText')}
-            </span>
-          ) : isRest ? (
-            plan?.tips?.[0] || t('hero.restDefaultSub')
-          ) : (
-            t('hero.movesMeta', { count: moveCount })
-          )}
-        </p>
-
-        {/* RESİMLİ HAREKET KARTLARI ÖNİZLEMESİ (HEVY / NIKE TRAINING TARZI) */}
-        {!workoutDone && !isRest && plan?.moves?.length > 0 && (
-          <div className="fx-zenMovesWrap">
-            <div className="fx-hevyMovesScroller">
-              {plan.moves.map((m, idx) => (
-                <button
-                  key={m.name || idx}
-                  type="button"
-                  className="fx-hevyMovePill"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    sounds.tap();
-                    setShowAllMoves((prev) => !prev);
-                  }}
-                >
-                  <span className="fx-hevyMoveIndex">{idx + 1}</span>
-                  <div className="fx-hevyMoveInfo">
-                    <b>{m.name}</b>
-                    <small>{m.sets || '3 × 10-12'}{m.muscle ? ` · ${m.muscle}` : ''}</small>
-                  </div>
-                </button>
-              ))}
-            </div>
-
-            {/* TÜM HAREKETLER LİSTESİ ÇEKMECESİ */}
-            {showAllMoves && (
-              <div className="fx-zenAllMovesDrawer animate-scale-in">
-                <div className="fx-allMovesHead">
-                  <span>{t('hero.allMovesHead', { count: plan.moves.length })}</span>
-                  <button
-                    type="button"
-                    className="fx-closeMovesBtn"
-                    onClick={() => setShowAllMoves(false)}
-                    aria-label="Close"
-                  >
-                    ✕
-                  </button>
-                </div>
-                <div className="fx-allMovesList">
-                  {plan.moves.map((m, idx) => (
-                    <div key={m.name || idx} className="fx-moveDetailRow">
-                      <span className="fx-moveNum">{idx + 1}</span>
-                      <div className="fx-moveMeta">
-                        <b>{m.name}</b>
-                        <small>
-                          {m.muscle ? `${m.muscle} · ` : ''}
-                          {m.sets || '3 × 10-12'}
-                          {m.suggestedKg && m.suggestedKg !== '0' ? ` (${m.suggestedKg} kg)` : ''}
-                        </small>
-                        {m.tip && <span className="fx-moveTip">{m.tip}</span>}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+      <div className="dz-chips">
+        <span className="dz-chip dz-chip--accent">+150 XP</span>
+        {!isRest && (
+          <>
+            <span className="dz-chip">~{profile?.sessionDuration || 40} dk</span>
+            <span className="dz-chip">~{Math.max(220, moveCount * 55)} kcal</span>
+          </>
         )}
       </div>
 
-      {/* KART AKSİYONU (TEK, BELİRGİN VE OTORİTER BUTON) */}
-      <div className="fx-zenHeroActions">
+      <h2 className="dz-workoutTitle">{workoutName}</h2>
+      <p className="dz-workoutSub">
+        {workoutDone ? (
+          <span className="dz-workoutDone">
+            <CheckCircle2 size={16} aria-hidden="true" /> {t('hero.doneText')}
+          </span>
+        ) : isRest ? (
+          plan?.tips?.[0] || t('hero.restDefaultSub')
+        ) : (
+          t('hero.movesMeta', { count: moveCount })
+        )}
+      </p>
+
+      {!workoutDone && !isRest && moveCount > 0 && (
+        <ol className={`dz-moves ${showAllMoves ? 'is-open' : ''}`}>
+          {plan.moves.map((m, idx) => (
+            <li key={m.name || idx} className="dz-move">
+              <span className="dz-moveIndex">{idx + 1}</span>
+              <span className="dz-moveText">
+                <b>{m.name}</b>
+                <small>
+                  {m.sets || '3 × 10-12'}
+                  {m.muscle ? ` · ${m.muscle}` : ''}
+                  {showAllMoves && m.suggestedKg && m.suggestedKg !== '0' ? ` · ${m.suggestedKg} kg` : ''}
+                </small>
+                {showAllMoves && m.tip && <em>{m.tip}</em>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      <div className="dz-workoutActions">
         {!workoutDone && !isRest ? (
-          <div className="fx-heroPrimaryActionCol">
-            <button
-              type="button"
-              className="fx-neonActionBtn fx-solarBtn fx-btn--block"
-              onClick={handleStart}
-            >
-              <Play size={18} fill="currentColor" /> {t('hero.startBtn')}
+          <>
+            <button type="button" className="fx-btn fx-btn--primary fx-btn--block fx-btn--lg" onClick={handleStart}>
+              <Play size={18} fill="currentColor" aria-hidden="true" /> {t('hero.startBtn')}
             </button>
-            <div className="fx-heroSubActionRow">
+            <div className="dz-actionPair">
               <button
                 type="button"
-                className="fx-btn fx-btn--ghost fx-btn--sm"
+                className="fx-btn fx-btn--ghost"
+                aria-expanded={showAllMoves}
                 onClick={() => {
                   sounds.tap();
                   setShowAllMoves((prev) => !prev);
                 }}
               >
-                {showAllMoves ? 'Hareketleri Gizle' : `Hareketleri Gör (${moveCount})`}
+                {showAllMoves ? 'Detayları gizle' : 'Set ve ipuçları'}
               </button>
               <button
                 type="button"
-                className="fx-btn fx-btn--ghost fx-btn--sm"
+                className="fx-btn fx-btn--ghost"
                 onClick={() => {
                   sounds.tap();
                   onNavigate('training');
                 }}
               >
-                Başka Antrenman Seç
+                Başka antrenman
               </button>
             </div>
-          </div>
+          </>
         ) : workoutDone ? (
-          <div className="fx-zenDoneButtonRow">
-            <span className="fx-zenCompletedBadge">
-              <CheckCircle2 size={16} /> {t('hero.completedBtn')}
+          <div className="dz-actionPair">
+            <span className="dz-doneBadge">
+              <CheckCircle2 size={16} aria-hidden="true" /> {t('hero.completedBtn')}
             </span>
             {onOpenStoryCard && (
               <button
                 type="button"
-                className="fx-btn fx-btn--ghost fx-zenStoryBtn"
+                className="fx-btn fx-btn--ghost"
                 onClick={() => {
                   sounds.tap();
                   onOpenStoryCard();
                 }}
               >
-                <Share2 size={15} /> {t('hero.shareStory')}
+                <Share2 size={15} aria-hidden="true" /> {t('hero.shareStory')}
               </button>
             )}
           </div>
         ) : (
-          <button
-            type="button"
-            className="fx-btn fx-solarBtn fx-btn--block"
-            onClick={() => onNavigate('training')}
-          >
-            <Dumbbell size={15} /> {t('hero.restDetailsBtn')}
+          <button type="button" className="fx-btn fx-btn--ghost fx-btn--block" onClick={() => onNavigate('training')}>
+            <Dumbbell size={15} aria-hidden="true" /> {t('hero.restDetailsBtn')}
           </button>
         )}
       </div>

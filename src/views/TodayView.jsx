@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sparkles, Users, ScanBarcode, Timer, Bot } from 'lucide-react';
+import { Sparkles, Users, ScanBarcode, Timer, Bot, ChevronDown } from 'lucide-react';
 import DisciplineHero from '../components/DisciplineHero.jsx';
 import PerformancePanel from '../components/PerformancePanel.jsx';
 import HeroWorkoutCard from '../components/HeroWorkoutCard.jsx';
@@ -42,7 +42,7 @@ export default function TodayView({
   React.useEffect(() => {
     const handleOpenCheckin = () => {
       setBiometricTab('checkin');
-      const el = document.querySelector('.fx-zenRecoverySection');
+      const el = document.querySelector('.dz-checkinCard');
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     window.addEventListener('fit-open-checkin', handleOpenCheckin);
@@ -85,7 +85,7 @@ export default function TodayView({
   );
 
   return (
-    <div className="fx-zenTodayContainer fx-cleanDashboard animate-fade-in">
+    <div className="dz-today">
       {/* 1. DİSİPLİN: seri, yolculuk günü, haftalık şerit */}
       <DisciplineHero
         name={profile?.name || t('today.champ')}
@@ -175,45 +175,41 @@ export default function TodayView({
 
       {/* 6. İSTEĞE BAĞLI GÜNLÜK ENERJİ CHECK-IN (AÇILIR KUTU) */}
       {isToday && (
-        <div className="fx-zenRecoverySection">
-          <div className="fx-biometricTabHeader">
-            <div className="fx-biometricTabGroup">
-              <button
-                type="button"
-                className={`fx-biometricTabBtn ${biometricTab === 'checkin' ? 'active' : ''}`}
-                onClick={() => {
-                  sounds.tap();
-                  setBiometricTab(biometricTab === 'checkin' ? 'recovery' : 'checkin');
-                }}
-              >
-                <Sparkles size={14} />
-                <span>
-                  {biometricTab === 'checkin'
-                    ? 'Check-in kapat'
-                    : 'Sabah check-in: enerji ve uyku'}
-                </span>
-              </button>
-            </div>
-          </div>
-
+        <section className="dz-card dz-checkinCard">
+          <button
+            type="button"
+            className="dz-disclosure"
+            aria-expanded={biometricTab === 'checkin'}
+            onClick={() => {
+              sounds.tap();
+              setBiometricTab(biometricTab === 'checkin' ? 'recovery' : 'checkin');
+            }}
+          >
+            <span className="dz-actionIcon" aria-hidden="true">
+              <Sparkles size={18} />
+            </span>
+            <span>
+              <strong>Sabah check-in</strong>
+              <small>Enerji, uyku ve ağrıya göre günü planla</small>
+            </span>
+            <ChevronDown size={18} aria-hidden="true" className="dz-disclosureIcon" />
+          </button>
           {biometricTab === 'checkin' && (
-            <div className="fx-biometricTabContent animate-fade-in">
-              <DailyCheckin
-                day={day}
-                profile={profile}
-                entries={entries}
-                target={target}
-                todayPlan={plan}
-                onStartWorkout={onStartWorkout}
-                onSave={(payload) => {
-                  onSaveCheckin(payload);
-                  setBiometricTab('recovery');
-                }}
-                onRemove={onRemoveCheckin}
-              />
-            </div>
+            <DailyCheckin
+              day={day}
+              profile={profile}
+              entries={entries}
+              target={target}
+              todayPlan={plan}
+              onStartWorkout={onStartWorkout}
+              onSave={(payload) => {
+                onSaveCheckin(payload);
+                setBiometricTab('recovery');
+              }}
+              onRemove={onRemoveCheckin}
+            />
           )}
-        </div>
+        </section>
       )}
 
       {/* MODALLAR */}
