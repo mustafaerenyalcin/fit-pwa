@@ -19,6 +19,9 @@ import { calculateReadiness } from '../lib/readinessEngine.js';
 import { buildDailyQuests } from '../lib/dailyQuests.js';
 import { useI18n } from '../lib/i18n.js';
 
+export const tierLabelKey = (tier) =>
+  ({ PEAK: 'hero.tierPeak', OPTIMAL: 'hero.tierOptimal', RECOVERY: 'hero.tierRecovery' })[tier] || 'hero.tierUnknown';
+
 export default function HeroWorkoutCard({
   day,
   plan,
@@ -75,13 +78,13 @@ export default function HeroWorkoutCard({
     setShowReadinessDetails((prev) => !prev);
   };
 
-  const tierKey = readiness.tier === 'PEAK' ? 'peak' : readiness.tier === 'OPTIMAL' ? 'optimal' : 'recovery';
-  const tierLabel = tierKey === 'peak' ? t('hero.tierPeak') : tierKey === 'optimal' ? t('hero.tierOptimal') : t('hero.tierRecovery');
+  const tierKey = readiness.tier === 'PEAK' ? 'peak' : readiness.tier === 'RECOVERY' ? 'recovery' : 'optimal';
+  const tierLabel = t(tierLabelKey(readiness.tier));
   const factors = [
-    [Moon, t('hero.sleep'), readiness.factors.sleep.val],
-    [Utensils, t('hero.protein'), readiness.factors.nutrition.val],
-    [Flame, t('hero.load'), readiness.factors.fatigue.val],
-    [Droplets, t('hero.hydration'), readiness.factors.hydration.val]
+    [Moon, t('hero.sleep'), readiness.factors.sleep || '—'],
+    [Utensils, t('hero.protein'), readiness.factors.protein || '—'],
+    [Flame, t('hero.load'), `${readiness.factors.streak} ${t('dz.days')}`],
+    [Droplets, t('hero.hydration'), readiness.factors.water || '—']
   ];
 
   return (
@@ -98,8 +101,8 @@ export default function HeroWorkoutCard({
           aria-expanded={showReadinessDetails}
         >
           <Activity size={14} aria-hidden="true" />
-          <b>%{readiness.score}</b>
-          <span>{tierLabel}</span>
+          {readiness.score !== null && <b>%{readiness.score}</b>}
+          <span className={readiness.score === null ? 'is-always' : ''}>{tierLabel}</span>
           {showReadinessDetails ? <ChevronUp size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
         </button>
       </header>
@@ -121,15 +124,12 @@ export default function HeroWorkoutCard({
         </div>
       )}
 
-      <div className="dz-chips">
-        <span className="dz-chip dz-chip--accent">+150 XP</span>
-        {!isRest && (
-          <>
-            <span className="dz-chip">~{profile?.sessionDuration || 40} dk</span>
-            <span className="dz-chip">~{Math.max(220, moveCount * 55)} kcal</span>
-          </>
-        )}
-      </div>
+      {!isRest && (
+        <div className="dz-chips">
+          <span className="dz-chip">~{profile?.sessionDuration || 40} dk</span>
+          <span className="dz-chip">{moveCount} hareket</span>
+        </div>
+      )}
 
       <h2 className="dz-workoutTitle">{workoutName}</h2>
       <p className="dz-workoutSub">

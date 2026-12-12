@@ -9,10 +9,10 @@ const jsonResp = (status, body, headers = {}) =>
   });
 
 /**
- * Sahte ağ: Supabase auth, kota RPC'si, eski ai_usage uçları ve DeepSeek.
+ * Sahte ağ: Supabase auth, kota RPC'si ve DeepSeek.
  * rpc: RPC yanıtını üreten fonksiyon; calls: çağrılan URL'ler.
  */
-function mockNetwork({ rpc, usageCount = 0, user = { id: 'u1' } } = {}) {
+function mockNetwork({ rpc, user = { id: 'u1' } } = {}) {
   const calls = [];
   globalThis.fetch = vi.fn(async (url, init = {}) => {
     const u = String(url);
@@ -20,10 +20,6 @@ function mockNetwork({ rpc, usageCount = 0, user = { id: 'u1' } } = {}) {
     calls.push(`${method} ${u}`);
     if (u.endsWith('/auth/v1/user')) return jsonResp(200, user);
     if (u.endsWith('/rest/v1/rpc/consume_ai_credit')) return rpc();
-    if (u.includes('/rest/v1/ai_usage') && method === 'HEAD') {
-      return new Response(null, { status: 200, headers: { 'content-range': `0-0/${usageCount}` } });
-    }
-    if (u.includes('/rest/v1/ai_usage') && method === 'POST') return new Response(null, { status: 201 });
     if (u.startsWith('https://api.deepseek.com')) {
       return jsonResp(200, { choices: [{ message: { content: 'Merhaba!' } }] });
     }
@@ -79,24 +75,22 @@ describe('fit-coach: atomik kota', () => {
     expect(calls.some((c) => c.includes('api.deepseek.com'))).toBe(false);
   });
 
-  it('RPC kurulu değilse (404 / PGRST202) eski sayım + kayıt yoluna düşer', async () => {
-    const calls = mockNetwork({
-      rpc: () => jsonResp(404, { code: 'PGRST202', message: 'Could not find the function' }),
-      usageCount: 5
-    });
+  it.each([
+    ['kurulu değilse', () => jsonResp(404, { code: 'PGRST202' })],
+    ['çakışma dönerse', () => jsonResp(409, { code: '23505' })],
+    ['ağ hatası verirse', () => Promise.reject(new Error('ağ'))]
+  ])('kota RPC %s istek reddedilir ve AI çağrılmaz', async (_, rpc) => {
+    const calls = mockNetwork({ rpc });
     const res = await handler(chatEvent());
-    expect(res.statusCode).toBe(200);
-    const body = JSON.parse(res.body);
-    expect(body).toMatchObject({ remaining: 34, limit: 40, tier: 'free' });
-    expect(calls.some((c) => c.startsWith('HEAD') && c.includes('/rest/v1/ai_usage'))).toBe(true);
-    expect(calls.some((c) => c.startsWith('POST') && c.includes('/rest/v1/ai_usage'))).toBe(true);
+    expect(res.statusCode).toBe(503);
+    expect(JSON.parse(res.body).code).toBe('QUOTA_UNAVAILABLE');
+    expect(calls.some((c) => c.includes('api.deepseek.com'))).toBe(false);
   });
 
-  it('eski yolda limit dolmuşsa 429 döner', async () => {
-    mockNetwork({ rpc: () => jsonResp(404, { code: 'PGRST202' }), usageCount: 40 });
-    const res = await handler(chatEvent());
-    expect(res.statusCode).toBe(429);
-    expect(JSON.parse(res.body).code).toBe('QUOTA');
+  it('gövde nesne değilse 400 döner', async () => {
+    mockNetwork();
+    const res = await handler({ ...chatEvent(), body: 'null' });
+    expect(res.statusCode).toBe(400);
   });
 });
 

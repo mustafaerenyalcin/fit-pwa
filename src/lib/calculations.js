@@ -67,18 +67,26 @@ export function getWeekDates(dateString) {
 /**
  * Calculates primary nutritional and habit targets for a user profile
  * @param {object} profile
- * @returns {{ protein: number, proteinMin: number, proteinMax: number, fat: number, water: number, steps: number }}
+ * @returns {{ protein: number, proteinMin: number, proteinMax: number, fat: number, calories?: number, carbs?: number, water: number, steps: number }}
  */
 export function targets(profile = {}) {
   const weight = Number(profile.weight) || 77;
   const water = Number(profile.water) || 2500;
   const steps = Number(profile.steps) || 8000;
 
+  const protein = Math.round(weight * 1.8);
+  const fat = Math.round(weight * 0.8);
+  // Yaş veya cinsiyet eksikse kalori hesaplanamaz; alanlar hiç eklenmez ki çağıranların varsayılanı ezilmesin
+  const calories = calculateCalories(profile);
+
   return {
-    protein: Math.round(weight * 1.8),
+    protein,
     proteinMin: Math.round(weight * 1.6),
     proteinMax: Math.round(weight * 2.0),
-    fat: Math.round(weight * 0.8),
+    fat,
+    ...(calories
+      ? { calories, carbs: Math.max(50, Math.round((calories - (protein * 4 + fat * 9)) / 4)) }
+      : {}),
     water,
     steps
   };
@@ -201,8 +209,8 @@ export function calculateBMI(weight, height) {
   const bmi = Math.round((w / (hM * hM)) * 10) / 10;
   let label = 'Normal';
   if (bmi < 18.5) label = 'Zayıf';
-  else if (bmi < 25) label = 'Normal (İdeal)';
-  else if (bmi < 30) label = 'Hafif Kilolu (Kas kütlesi yüksek olabilir)';
+  else if (bmi < 25) label = 'Normal';
+  else if (bmi < 30) label = 'Hafif kilolu';
   else label = 'Yüksek';
 
   return { bmi, label };
@@ -225,16 +233,16 @@ export function calculateWaistToHeightRatio(waist, height) {
   let score = 80;
 
   if (ratio < 0.43) {
-    status = 'Oldukça İnce / Definasyon';
+    status = 'Oldukça ince';
     score = 95;
   } else if (ratio <= 0.48) {
-    status = 'Atletik / Karın Kasları Belirgin';
+    status = 'Atletik';
     score = 90;
   } else if (ratio <= 0.52) {
-    status = 'Dengeli / Sağlıklı Aralık';
+    status = 'Sağlıklı aralık';
     score = 75;
   } else {
-    status = 'Dikkat / Yağ Kontrolü Önerilir';
+    status = 'Yüksek';
     score = 60;
   }
 
@@ -454,4 +462,69 @@ export function calculateWilksScore(liftedKg, bodyWeightKg, sex = 'male') {
   const denom = evalPoly(coeffs, bw);
   if (!denom || denom <= 0) return 0;
   return Math.round((total * (500 / denom)) * 100) / 100;
+}
+
+/**
+ * Kayıtlardan gerçek enerji harcaması: ortalama alım − (kilo değişimi × 7700 kcal / gün sayısı).
+ * En az 4 günlük kayıt ve aralarında en az 7 gün olan iki tartı gerekir; yoksa formül kullanılır.
+ * Yalnızca iki tartı arasındaki günlerin öğünleri sayılır.
+ */
+export function estimateAdaptiveTdee({ profile = {}, meals = [], weights = [], maxDays = 28 } = {}) {
+  const formulaTdee = calculateTDEE(profile) || 2350;
+  const goal = calculateCalories(profile) || 2200;
+  const daysBetween = (a, b) => Math.round((Date.parse(`${a}T12:00:00Z`) - Date.parse(`${b}T12:00:00Z`)) / 86400000);
+
+  const points = weights
+    .filter((w) => w.day && Number(w.payload?.weight) > 0)
+    .sort((a, b) => (a.day < b.day ? 1 : -1));
+  const latest = points[0];
+  const older = latest && points.filter((w) => daysBetween(latest.day, w.day) <= maxDays).pop();
+  const spanDays = latest && older ? daysBetween(latest.day, older.day) : 0;
+  const hasSpan = spanDays >= 7;
+
+  const byDay = {};
+  for (const m of meals) {
+    if (!m.day) continue;
+    if (hasSpan && (m.day > latest.day || m.day < older.day)) continue;
+    byDay[m.day] = (byDay[m.day] || 0) + Number(m.payload?.calories || 0);
+  }
+  // 900 kcal altı günler büyük olasılıkla eksik kayıttır
+  const full = Object.entries(byDay)
+    .filter(([, kcal]) => kcal >= 900)
+    .sort(([a], [b]) => (a < b ? 1 : -1))
+    .slice(0, maxDays);
+  const loggedDays = full.length;
+  const avgIntake = loggedDays ? Math.round(full.reduce((sum, [, kcal]) => sum + kcal, 0) / loggedDays) : null;
+
+  const calibrated = hasSpan && loggedDays >= 4;
+  let tdee = formulaTdee;
+  if (calibrated) {
+    const diffKg = Number(latest.payload.weight) - Number(older.payload.weight);
+    tdee = Math.round(Math.max(1400, Math.min(4200, avgIntake - (diffKg * 7700) / spanDays)));
+  }
+  return { tdee, target: goal, avgIntake, loggedDays, spanDays, calibrated };
+}
+
+/**
+ * Doğal kas potansiyeli (Casey Butt regresyonu). Formüller inç ve pound ile çalışır.
+ * Ölçüler yarışma formundaki doğal sporcuların üst sınırına dayanır; kişisel kesin sınır değildir.
+ */
+export function estimateNaturalPotential({ heightCm, wristCm, ankleCm, bodyFat = 10 } = {}) {
+  const h = Number(heightCm) / 2.54;
+  const w = Number(wristCm) / 2.54;
+  const a = Number(ankleCm) / 2.54;
+  const bf = Number(bodyFat);
+  if (!(h > 0 && w > 0 && a > 0 && bf > 0 && bf < 60)) return null;
+
+  const round = (n) => Math.round(n * 10) / 10;
+  const leanLbs = Math.pow(h, 1.5) * (Math.sqrt(w) / 22.667 + Math.sqrt(a) / 17.0104) * (bf / 224 + 1);
+  const leanKg = leanLbs * 0.45359237;
+  return {
+    leanKg: round(leanKg),
+    weightKg: round(leanKg / (1 - bf / 100)),
+    armCm: round((1.2033 * w + 0.1236 * h) * 2.54),
+    chestCm: round((1.6817 * w + 1.3759 * a + 0.3314 * h) * 2.54),
+    thighCm: round((1.3868 * a + 0.1805 * h) * 2.54),
+    calfCm: round((0.9298 * a + 0.121 * h) * 2.54)
+  };
 }

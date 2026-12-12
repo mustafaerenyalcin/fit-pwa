@@ -74,8 +74,10 @@ export async function shareOrDownloadBlob(blob, filename, { title = 'Fit.', text
  * Metin / bağlantı paylaşımı (davet linkleri vb.).
  * @returns {Promise<'shared'|'copied'|'cancelled'|'failed'>}
  */
-export async function shareText({ title = 'Fit.', text = '', url = '' } = {}) {
-  if (isNative()) {
+export async function shareText({ title = 'Fit.', text = '', url = '', copyOnly = false } = {}) {
+  if (copyOnly) {
+    // Doğrudan panoya
+  } else if (isNative()) {
     try {
       const { Share } = await import('@capacitor/share');
       await Share.share({ title, text, url: url || undefined, dialogTitle: title });

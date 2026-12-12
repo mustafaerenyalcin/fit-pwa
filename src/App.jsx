@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef, lazy, Suspense } from 'react';
+import { createPortal } from 'react-dom';
 import Layout from './components/Layout.jsx';
-import AuthScreen from './components/AuthScreen.jsx';
+import AuthScreen, { NewPasswordScreen } from './components/AuthScreen.jsx';
 import Onboarding from './components/Onboarding.jsx';
 import { Segmented, Skeleton } from './components/ui.jsx';
 import TodayView from './views/TodayView.jsx';
@@ -29,11 +30,12 @@ const HabitsView = lazy(() => import('./views/HabitsView.jsx'));
 const CoachView = lazy(() => import('./views/CoachView.jsx'));
 const SettingsView = lazy(() => import('./views/SettingsView.jsx'));
 
+import { DEFAULT_PLAN_NAME, clearSession, loadDraft } from './lib/workoutSession.js';
 import { targets, today, calculateCalories } from './lib/calculations.js';
 import { calculateStreak } from './lib/streaks.js';
 import { DEFAULT_PROFILE } from './lib/constants.js';
 import { getSetting, setSetting, list, add, remove, subscribe } from './lib/store.js';
-import { scheduleSync, getAuthState, getSyncState } from './lib/supabase.js';
+import { scheduleSync, getAuthState, getSyncState, finishPasswordRecovery } from './lib/supabase.js';
 import { getCustomProgram, getWorkoutForDay } from './lib/workoutPlans.js';
 import { initTheme } from './lib/notifications.js';
 import { setQuotaUserScope } from './lib/aiQuota.js';
@@ -46,6 +48,7 @@ import {
   capturePendingBuddyNutritionFromUrl,
   getPendingBuddyNutrition
 } from './lib/nutritionPlan.js';
+import { useNutritionShare } from './lib/useNutritionShare.js';
 import { useI18n } from './lib/i18n.js';
 import { sounds } from './lib/audio.js';
 
@@ -73,7 +76,7 @@ export default function App() {
     const h = () => {
       const next = getAuthState();
       setAuth(next);
-      setQuotaUserScope(next?.user?.id || null);
+      setQuotaUserScope(next?.user?.id || null, { guest: Boolean(next?.user?.isLocal || next?.user?.is_anonymous) });
     };
     window.addEventListener('fit-sync-change', h);
     h();
@@ -82,6 +85,7 @@ export default function App() {
 
   if (!auth.ready) return <Splash />;
   if (!auth.user) return <AuthScreen />;
+  if (auth.passwordRecovery) return <NewPasswordScreen onDone={finishPasswordRecovery} />;
   return <MainApp key={auth.user.id} />;
 }
 
@@ -139,7 +143,13 @@ function MainApp() {
     typeof window !== 'undefined' &&
     (window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true);
 
-  const [activeWorkoutPlan, setActiveWorkoutPlan] = useState(null);
+  // Yarım kalan antrenman varsa uygulama açılınca küçük çubuk olarak geri gelir
+  const [activeWorkoutPlan, setActiveWorkoutPlan] = useState(() => {
+    const draft = loadDraft();
+    return draft ? { name: draft.planName } : null;
+  });
+  const [workoutRun, setWorkoutRun] = useState(0); // 0: açılışta geri gelen taslak
+  const [profileRun, setProfileRun] = useState(0);
   const [showOnboardingModal, setShowOnboardingModal] = useState(false);
   const [activeToolId, setActiveToolId] = useState(null);
 
@@ -149,6 +159,36 @@ function MainApp() {
     setToast(msg);
     clearTimeout(toastTimer.current);
     if (msg) toastTimer.current = setTimeout(() => setToast(''), ms);
+  }, []);
+
+  const startWorkout = (plan) => {
+    const draft = loadDraft();
+    const other = draft && draft.planName !== (plan?.name || DEFAULT_PLAN_NAME);
+    if (other && !window.confirm(`"${draft.planName}" antrenmanın yarım duruyor. Silip yenisine başlansın mı?`)) {
+      plan = { name: draft.planName };
+    } else if (other) {
+      clearSession();
+    }
+    setActiveWorkoutPlan(plan || {});
+    setWorkoutRun((n) => n + 1);
+  };
+
+  // Uygulama gece açık kaldıysa seçili gün yeni güne geçer; geçmişe bakan kullanıcıya dokunulmaz
+  const lastToday = useRef(today());
+  useEffect(() => {
+    const roll = () => {
+      const previous = lastToday.current;
+      const current = today();
+      if (current === previous) return;
+      lastToday.current = current;
+      setDay((d) => (d === previous ? current : d));
+    };
+    const id = setInterval(roll, 30000);
+    document.addEventListener('visibilitychange', roll);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', roll);
+    };
   }, []);
 
   const setTab = useCallback((t, subFeature = null) => {
@@ -202,31 +242,13 @@ function MainApp() {
     window.addEventListener('hashchange', onHash);
     document.addEventListener('visibilitychange', onVisible);
 
-    // Android donanım geri tuşu ve Esc tuşu ile açık modalları zarifçe kapatma (App Store / Play Store native standardı)
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
-        const topClose = document.querySelector('.fx-modalBackdrop .fx-modalClose, .fx-modalBackdrop .fx-closeBtn');
-        if (topClose) topClose.click();
-      }
-    };
-    const handleBackButton = (e) => {
-      const topClose = document.querySelector('.fx-modalBackdrop .fx-modalClose, .fx-modalBackdrop .fx-closeBtn');
-      if (topClose) {
-        if (e.preventDefault) e.preventDefault();
-        topClose.click();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('backbutton', handleBackButton);
-
     // Android donanım geri tuşu: önce açık pencereyi kapat, sonra Ana Sayfa'ya dön, en son uygulamayı arka plana al
     let nativeBackHandle = null;
     import('@capacitor/app')
       .then(({ App: CapApp }) =>
         CapApp.addListener('backButton', () => {
-          const topClose = document.querySelector(
-            '.fx-modalBackdrop .fx-modalClose, .fx-modalBackdrop .fx-closeBtn, [aria-modal="true"] [aria-label="Kapat"], [aria-modal="true"] .fx-modalClose'
-          );
+          // En üstteki pencere DOM'da en sonda durur
+          const topClose = [...document.querySelectorAll('[aria-modal="true"] .fx-modalClose')].pop();
           if (topClose) {
             topClose.click();
             return;
@@ -254,8 +276,6 @@ function MainApp() {
       window.removeEventListener('offline', onOffline);
       window.removeEventListener('hashchange', onHash);
       document.removeEventListener('visibilitychange', onVisible);
-      window.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('backbutton', handleBackButton);
       if (nativeBackHandle) nativeBackHandle.remove();
       clearTimeout(timer);
     };
@@ -266,15 +286,14 @@ function MainApp() {
     let cancelled = false;
     const currentUser = getAuthState()?.user;
     if (!currentUser?.id) return () => {};
-    setQuotaUserScope(currentUser.id);
 
     const processFamily = async () => {
       const pendingCode = capturePendingFamilyInviteFromUrl() || getPendingFamilyInvite();
       if (pendingCode) {
         // Güvenlik: davet bağlantısı ASLA otomatik katılım yapmaz. Kod bekletilir; kullanıcı
-        // Üyelik ekranında grup sahibini görüp onaylayarak katılır (confirmAndJoinFamily).
+        // Ayarlar'daki Aile grubu kartında kuran kişiyi görüp onaylayarak katılır (confirmAndJoinFamily).
         if (!cancelled) {
-          showToast(`👪 Aile Planı davetin var (${pendingCode}). Katılmak için Ayarlar'daki üyelik bölümünden onayla.`, 4800);
+          showToast(`Aile grubu davetin var (${pendingCode}). Katılmak için Ayarlar'daki Aile grubu bölümünü aç.`, 4800);
         }
         if (typeof window !== 'undefined' && window.location.search.includes('family=')) {
           const url = new URL(window.location.href);
@@ -301,8 +320,16 @@ function MainApp() {
     };
   }, [showToast, storedProfile?.name, setTab]);
 
+  const [barcodeRequested, setBarcodeRequested] = useState(false);
+  const openBarcode = useCallback(() => {
+    setBarcodeRequested(true);
+    setTab('nutrition', 'log');
+  }, [setTab]);
+  const clearBarcodeRequest = useCallback(() => setBarcodeRequested(false), []);
+
   const target = useMemo(() => targets(profile), [profile]);
   const streak = useMemo(() => calculateStreak(entries), [entries]);
+  useNutritionShare({ user: getAuthState()?.user, entries, profile, target });
   const todayMeals = useMemo(() => entries.meal.filter((x) => x.day === day), [entries.meal, day]);
   const totals = useMemo(
     () =>
@@ -365,10 +392,16 @@ function MainApp() {
     showToast(`+${amount} ml su · toplam ${newWater} ml`);
   };
 
+  // Günde tek alışkanlık kaydı tutulur; yeni kayıt o günün eski kayıtlarının yerine geçer
+  const handleSaveHabit = (payload) => {
+    entries.habit.filter((e) => e.day === day).forEach((e) => remove(e.id));
+    handleAddEntry('habit', payload);
+  };
+
   const handleSaveCheckin = (payload) => {
     const existing = entries.checkin.find((c) => c.day === day);
     if (existing) remove(existing.id);
-    handleAddEntry('checkin', payload, today(), true);
+    handleAddEntry('checkin', payload, day, true);
   };
 
   const handleSaveReport = (payload) => {
@@ -376,14 +409,17 @@ function MainApp() {
     showToast('Haftalık raporun hazır.');
   };
 
-  const handleFinishActiveWorkout = (workoutResult) => {
-    handleAddEntry('workout', workoutResult, null, true);
+  // Kayıt başarısızsa false döner; antrenman ekranı ve taslak açık kalır
+  const handleFinishActiveWorkout = (workoutResult, workoutDay) => {
+    if (!handleAddEntry('workout', workoutResult, workoutDay, true)) return false;
+    clearSession();
     setActiveWorkoutPlan(null);
     sounds.haptic([20, 40, 20]);
-    showToast(`💪 ${workoutResult.name} tamamlandı!`, 4000);
+    showToast(`${workoutResult.name} tamamlandı.`, 4000);
     import('./lib/appReview.js')
       .then(({ maybeRequestReview }) => maybeRequestReview((entries.workout?.length || 0) + 1))
       .catch(() => {});
+    return true;
   };
 
   /* ---------------- Onboarding kapısı ---------------- */
@@ -405,7 +441,7 @@ function MainApp() {
 
   return (
     <Layout tab={tab} setTab={setTab} day={day} setDay={setDay} profile={profile} online={online}>
-      <Suspense fallback={<div className="fx-card"><Skeleton lines={5} /></div>}>
+      <Suspense fallback={<div className="dz-card"><Skeleton lines={5} /></div>}>
       {tab === 'today' && (
         <TodayView
           day={day}
@@ -413,7 +449,7 @@ function MainApp() {
           entries={entries}
           target={target}
           totals={totals}
-          onStartWorkout={(plan) => setActiveWorkoutPlan(plan)}
+          onStartWorkout={startWorkout}
           onNavigate={setTab}
           onQuickWaterAdd={handleQuickWaterAdd}
           onQuickMealAdd={(payload) => {
@@ -443,7 +479,7 @@ function MainApp() {
               day={day}
               profile={profile}
               entries={entries}
-              onStartActiveWorkout={(plan) => setActiveWorkoutPlan(plan)}
+              onStartActiveWorkout={startWorkout}
               onAddWorkout={(payload) => handleAddEntry('workout', payload)}
               onRemoveWorkout={(id) => handleRemoveEntry(id)}
             />
@@ -452,7 +488,7 @@ function MainApp() {
             <LeapWorkoutCatalog
               entries={entries}
               streak={streak}
-              onStartWorkout={(plan) => setActiveWorkoutPlan(plan)}
+              onStartWorkout={startWorkout}
             />
           )}
           {trainingSection === 'builder' && (
@@ -466,9 +502,9 @@ function MainApp() {
                 ]}
               />
               {builderMode === 'ai' ? (
-                <ProgramGenerator profile={profile} program={program} onDone={() => showToast('✓')} />
+                <ProgramGenerator profile={profile} program={program} onDone={() => showToast('Programın hazır.')} />
               ) : (
-                <CustomWorkoutBuilder onStartWorkout={(plan) => setActiveWorkoutPlan(plan)} />
+                <CustomWorkoutBuilder onStartWorkout={startWorkout} />
               )}
             </div>
           )}
@@ -506,6 +542,8 @@ function MainApp() {
               onRemoveMeal={(id) => handleRemoveEntry(id)}
               onAddSupplement={(payload) => handleAddEntry('supplement', payload)}
               onRemoveSupplement={(id) => handleRemoveEntry(id)}
+              openBarcode={barcodeRequested}
+              onBarcodeOpened={clearBarcodeRequest}
             />
           )}
           {nutritionSection === 'ai' && (
@@ -532,8 +570,10 @@ function MainApp() {
           target={target}
           initialToolId={activeToolId}
           onClearInitialTool={() => setActiveToolId(null)}
-          onStartWorkout={(plan) => setActiveWorkoutPlan(plan)}
+          day={day}
           onNavigate={setTab}
+          onQuickWaterAdd={handleQuickWaterAdd}
+          onSaveProfile={handleSaveProfile}
         />
       )}
 
@@ -566,8 +606,7 @@ function MainApp() {
               />
               <button
                 type="button"
-                className="fx-btn fx-btn-ghost"
-                style={{ alignSelf: 'flex-start' }}
+                className="dz-rowLink"
                 onClick={() => setTab('tools', 'body')}
               >
                 {t('tools.bodyStudioCta')}
@@ -582,7 +621,7 @@ function MainApp() {
                 profile={profile}
                 entries={entries}
                 target={target}
-                onAddHabit={(payload) => handleAddEntry('habit', payload)}
+                onAddHabit={handleSaveHabit}
                 onRemoveHabit={(id) => handleRemoveEntry(id)}
                 onQuickWaterAdd={handleQuickWaterAdd}
               />
@@ -593,8 +632,8 @@ function MainApp() {
 
       {tab === 'settings' && (
         <div className="fx-stack">
-          <SmartReminders totals={totals} target={target} setMessage={showToast} />
           <SettingsView
+            profileKey={profileRun}
             profile={profile}
             onSaveProfile={handleSaveProfile}
             installed={installed}
@@ -605,46 +644,53 @@ function MainApp() {
       )}
       </Suspense>
 
-      {showOnboardingModal && (
+      {showOnboardingModal && createPortal(
         <Onboarding
           initialProfile={profile}
           onComplete={async (updatedProfile) => {
-            await handleSaveProfile(updatedProfile);
+            if (!(await handleSaveProfile(updatedProfile))) return;
+            setProfileRun((n) => n + 1);
             setShowOnboardingModal(false);
-            showToast('🎯 Biyometrik kalibrasyonun başarıyla güncellendi.');
+            showToast('Profilin güncellendi.');
           }}
           onCancel={() => setShowOnboardingModal(false)}
-        />
+        />,
+        document.body
       )}
 
-      {activeWorkoutPlan && (
+      {activeWorkoutPlan && createPortal(
         <Suspense fallback={null}>
           <ActiveWorkoutModal
+            key={workoutRun}
             plan={activeWorkoutPlan}
-            previousWorkout={entries.workout.find((e) => e.payload?.name === activeWorkoutPlan.name)}
+            day={day}
+            startMinimized={workoutRun === 0}
             allWorkouts={entries.workout}
             profile={profile}
-            streak={streak}
+            streak={streak.current}
             onFinish={handleFinishActiveWorkout}
             onClose={() => setActiveWorkoutPlan(null)}
           />
-        </Suspense>
+        </Suspense>,
+        document.body
       )}
 
-      {toast && (
-        <div className="fx-toast" role="status" onClick={() => setToast('')}>
-          {toast}
-        </div>
-      )}
+      <div role="status">
+        {toast && (
+          <div className="fx-toast" onClick={() => setToast('')}>
+            {toast}
+          </div>
+        )}
+      </div>
 
       {/* YÜZEN ERGONOMİK HIZLI EYLEM DOCK'I (SPEED DIAL) */}
-      {!activeWorkoutPlan && !showOnboardingModal && (
+      {tab === 'today' && !activeWorkoutPlan && !showOnboardingModal && (
         <QuickActionDock
           onQuickWaterAdd={handleQuickWaterAdd}
           onStartWorkout={(plan) => {
             const dayIdx = (new Date(day + 'T12:00:00').getDay() + 6) % 7;
             const targetPlan = plan || getWorkoutForDay(profile.training || 'home', dayIdx);
-            setActiveWorkoutPlan(targetPlan);
+            startWorkout(targetPlan);
           }}
           onOpenCheckin={() => {
             setTab('today');
@@ -652,31 +698,20 @@ function MainApp() {
               window.dispatchEvent(new CustomEvent('fit-open-checkin'));
             }, 60);
           }}
-          onOpenBarcode={() => {
-            setTab('nutrition', 'ai');
-          }}
+          onOpenBarcode={openBarcode}
           todayPlan={getWorkoutForDay(profile.training || 'home', (new Date(day + 'T12:00:00').getDay() + 6) % 7)}
         />
       )}
 
       {/* HIZLI KOMUT & ARAÇ SPOTLIGHT PALETİ (Ctrl+K / ⌘K) */}
       <CommandSpotlight
-        onNavigate={(nextTab, toolId) => {
-          if (nextTab === 'tools' && toolId) {
-            setActiveToolId(toolId);
-          }
-          setTab(nextTab);
-        }}
+        onNavigate={setTab}
         onQuickWater={handleQuickWaterAdd}
         onStartWorkout={() => {
           const dayIdx = (new Date(day + 'T12:00:00').getDay() + 6) % 7;
-          setActiveWorkoutPlan(getWorkoutForDay(profile.training || 'home', dayIdx));
+          startWorkout(getWorkoutForDay(profile.training || 'home', dayIdx));
         }}
-        onOpenBarcode={() => setTab('nutrition', 'ai')}
-        onOpenSubscription={() => {
-          setTab('settings');
-          showToast('✓ Açık Beta erişimi aktif');
-        }}
+        onOpenBarcode={openBarcode}
       />
     </Layout>
   );

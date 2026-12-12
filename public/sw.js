@@ -1,10 +1,10 @@
 /**
- * Fit PWA Service Worker v2.2.0 (FIT. ATELIER - ELITE ATHLETE & SQUAD WAGERS)
- * Offline-first caching with stale-while-revalidate for static assets
- * and immediate network-first for document navigation.
+ * FIT service worker: sayfa önce ağdan, diğer dosyalar önce önbellekten gelir.
+ * BUILD ve BUILD_ASSETS derleme sırasında vite.config.js tarafından doldurulur.
  */
-
-const CACHE_NAME = 'fit-atelier-v5.1.0';
+const BUILD = 'dev';
+const BUILD_ASSETS = [];
+const CACHE_NAME = `fit-${BUILD}`;
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -14,9 +14,6 @@ const STATIC_ASSETS = [
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/icon-maskable-512.png',
-  '/images/workout-bg.jpg',
-  '/images/nutrition-bg.jpg',
-  '/images/recovery-bg.jpg',
   '/images/programs/abs-beginner.jpg',
   '/images/programs/abs-intermediate.jpg',
   '/images/programs/abs-advanced.jpg',
@@ -29,18 +26,6 @@ const STATIC_ASSETS = [
   '/images/programs/leg-advanced.jpg',
   '/images/programs/back-beginner.jpg',
   '/images/programs/back-advanced.jpg',
-  '/images/tools/fasting-v2.jpg',
-  '/images/tools/hydration.jpg',
-  '/images/tools/buddy-squad.svg',
-  '/images/tools/1rm-plates.svg',
-  '/images/tools/tabata-hiit.svg',
-  '/images/tools/adonis-ratio.svg',
-  '/images/tools/metabolic-tdee.svg',
-  '/images/tools/recovery-hrv.svg',
-  '/images/tools/body-morph.svg',
-  '/images/tools/form-biomech.svg',
-  '/images/tools/genetic-ceiling.svg',
-  '/images/tools/coach-ai.svg'
 ];
 
 // Install: Cache critical application shell resiliently & skip waiting immediately
@@ -48,7 +33,7 @@ self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) =>
-      Promise.allSettled(STATIC_ASSETS.map((asset) => cache.add(asset)))
+      Promise.allSettled([...STATIC_ASSETS, ...BUILD_ASSETS].map((asset) => cache.add(asset)))
     )
   );
 });
@@ -113,7 +98,7 @@ self.addEventListener('fetch', (event) => {
           }
           return networkResponse;
         })
-        .catch(() => null);
+        .catch(() => Response.error());
 
       return cachedResponse || fetchPromise;
     })

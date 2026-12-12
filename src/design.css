@@ -11,11 +11,13 @@
   --dz-surface-2: #1a1e25;
   --dz-line: #252a33;
   --dz-line-strong: #343a45;
+  /* Alan ve anahtar sınırı: zemine göre en az 3:1 */
+  --dz-control: #69717f;
 
   /* Metin */
   --dz-text: #f2f4f7;
   --dz-text-2: #a3abb8;
-  --dz-text-3: #6b7380;
+  --dz-text-3: #868e9c;
 
   /* Vurgu + anlam renkleri */
   --dz-accent: #ff4d3b;
@@ -51,16 +53,17 @@
   --dz-surface-2: #eef0f3;
   --dz-line: #e3e6eb;
   --dz-line-strong: #cfd4dc;
+  --dz-control: #7f8794;
   --dz-text: #0e1116;
   --dz-text-2: #4a5260;
-  --dz-text-3: #6b7380;
-  --dz-accent: #d9301f;
-  --dz-accent-soft: rgba(217, 48, 31, 0.1);
+  --dz-text-3: #626a76;
+  --dz-accent: #c92a1a;
+  --dz-accent-soft: rgba(201, 42, 26, 0.1);
   --dz-on-accent: #ffffff;
-  --dz-up: #11875a;
-  --dz-up-soft: rgba(17, 135, 90, 0.1);
-  --dz-warn: #a86400;
-  --dz-warn-soft: rgba(168, 100, 0, 0.1);
+  --dz-up: #0c7049;
+  --dz-up-soft: rgba(12, 112, 73, 0.1);
+  --dz-warn: #925600;
+  --dz-warn-soft: rgba(146, 86, 0, 0.1);
 }
 
 /* ---------------------------------------------------------------------
@@ -200,7 +203,7 @@ html body {
 /* Kartlar ve modüller: düz yüzey, tek ince çizgi, gölge/parıltı yok */
 
 /* Butonlar: birincil = vurgu dolu, ikincil = çerçeveli, metin = yalın */
-html body :is(.fx-modernAppShell, .fx-modal) .fx-btn {
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) .fx-btn {
   font-family: var(--dz-font);
   font-weight: 700;
   border-radius: 12px !important;
@@ -210,20 +213,20 @@ html body :is(.fx-modernAppShell, .fx-modal) .fx-btn {
   min-height: 44px;
   transition: background-color 160ms var(--dz-ease), border-color 160ms var(--dz-ease);
 }
-html body :is(.fx-modernAppShell, .fx-modal) .fx-btn--ghost {
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) .fx-btn--ghost {
   background: transparent !important;
   color: var(--dz-text) !important;
   border: 1px solid var(--dz-line-strong) !important;
 }
-html body :is(.fx-modernAppShell, .fx-modal) .fx-btn--ghost:hover {
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) .fx-btn--ghost:hover {
   background: var(--dz-surface-2) !important;
 }
 
 /* Seçim çipleri: pasif = yüzey, aktif = vurgu çerçeve */
-html body :is(.fx-modernAppShell, .fx-modal) .fx-chip {
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) .fx-chip {
   min-height: 40px;
 }
-html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-chip.active, .fx-chip[aria-pressed='true']) {
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) :is(.fx-chip.active, .fx-chip[aria-pressed='true']) {
   background: var(--dz-accent-soft) !important;
   border-color: var(--dz-accent) !important;
   color: var(--dz-accent) !important;
@@ -231,15 +234,15 @@ html body :is(.fx-modernAppShell, .fx-modal) :is(.fx-chip.active, .fx-chip[aria-
 
 /* Form alanları */
 /* dz-* bileşenlerindeki alanlar kendi stilini taşır; bu geçiş kuralı onlara dokunmaz */
-html body :is(.fx-modernAppShell, .fx-modal) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select):not(.dz-input, .dz-stepperCtrl input, .dz-inlineForm input) {
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) :is(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select):not(.dz-input, .dz-stepperCtrl input, .dz-inlineForm input) {
   background: var(--dz-bg) !important;
-  border: 1px solid var(--dz-line-strong) !important;
+  border: 1px solid var(--dz-control) !important;
   color: var(--dz-text) !important;
   border-radius: 12px !important;
   box-shadow: none !important;
   font-size: 16px;
 }
-html body :is(.fx-modernAppShell, .fx-modal) :is(input, textarea, select):focus-visible {
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) :is(input, textarea, select):focus-visible {
   outline: 2px solid var(--dz-accent) !important;
   outline-offset: 1px;
   border-color: var(--dz-accent) !important;
@@ -286,14 +289,14 @@ html body .fx-modernAppShell :is(.fx-segmented, .fx-subTabs, .fx-trainingTabs, .
 /* ---------------------------------------------------------------------
    Ekran içi segment sekmeleri, gün sekmeleri, plan değiştirici
    --------------------------------------------------------------------- */
-html body .fx-modernAppShell .fx-segmented {
+html body :is(.fx-modernAppShell, .dz-page) .fx-segmented {
   background: var(--dz-surface) !important;
   border: 1px solid var(--dz-line) !important;
   border-radius: var(--dz-r) !important;
   box-shadow: none !important;
   padding: 4px !important;
 }
-html body .fx-modernAppShell .fx-segmented > button {
+html body :is(.fx-modernAppShell, .dz-page) .fx-segmented > button {
   background: transparent !important;
   color: var(--dz-text-2) !important;
   border: 0 !important;
@@ -302,7 +305,7 @@ html body .fx-modernAppShell .fx-segmented > button {
   min-height: 40px;
   font-weight: 700;
 }
-html body .fx-modernAppShell .fx-segmented > button:is(.active, [aria-selected='true'], [aria-pressed='true']) {
+html body :is(.fx-modernAppShell, .dz-page) .fx-segmented > button:is(.active, [aria-selected='true'], [aria-pressed='true']) {
   background: var(--dz-surface-2) !important;
   color: var(--dz-text) !important;
 }
@@ -534,7 +537,7 @@ html body .fx-modernAppShell .metricIcon {
   width: 100%;
   min-height: 48px;
   padding: 0 var(--dz-s4);
-  border: 1px solid var(--dz-line);
+  border: 1px solid var(--dz-control);
   border-radius: var(--dz-r);
   background: var(--dz-surface-2);
   color: var(--dz-text);
@@ -564,3 +567,468 @@ html body .fx-modernAppShell .metricIcon {
   font-variant-numeric: tabular-nums;
 }
 
+
+/* --- Ekranların paylaştığı düzen -------------------------------------- */
+.dz-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dz-s4);
+}
+.dz-stack--tight {
+  gap: var(--dz-s2);
+}
+.dz-card--accent {
+  border-color: var(--dz-up);
+  background: var(--dz-up-soft);
+}
+.dz-cardTop {
+  flex-wrap: wrap;
+}
+.dz-cardTop > div:first-child {
+  flex: 1 1 200px;
+  min-width: 0;
+}
+.dz-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dz-s4);
+  align-items: start;
+}
+@media (min-width: 960px) {
+  .dz-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dz-divider {
+  height: 1px;
+  margin: 0;
+  border: 0;
+  background: var(--dz-line);
+}
+.dz-sub {
+  margin: 0;
+  color: var(--dz-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dz-h4 {
+  margin: 0;
+  color: var(--dz-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Yan yana butonlar: sığmazsa alt satıra iner, satırı doldurur */
+.dz-btnRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dz-s2);
+}
+.dz-btnRow > .fx-btn {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+html body :is(.fx-modernAppShell, .fx-modal, .dz-page) .fx-btn {
+  max-width: 100%;
+  white-space: normal;
+}
+.dz-pills--scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0 calc(var(--dz-s4) * -1);
+  padding: 2px var(--dz-s4);
+}
+.dz-pills--scroll::-webkit-scrollbar {
+  display: none;
+}
+.dz-pills--scroll > * {
+  flex-shrink: 0;
+}
+
+/* Form */
+.dz-formGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dz-s3);
+  align-items: end;
+}
+.dz-field--wide {
+  grid-column: 1 / -1;
+}
+.dz-field small {
+  color: var(--dz-text-3);
+  font-size: 12px;
+  font-weight: 400;
+}
+textarea.dz-input {
+  padding: var(--dz-s3) var(--dz-s4);
+  line-height: 1.5;
+  resize: vertical;
+}
+.dz-input::placeholder {
+  color: var(--dz-text-3);
+  opacity: 1;
+}
+
+/* Sonuç kutucukları */
+.dz-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  margin: 0;
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-r);
+  background: var(--dz-line);
+  overflow: hidden;
+}
+.dz-tile {
+  flex: 1 1 136px;
+  padding: var(--dz-s4);
+  background: var(--dz-surface);
+}
+.dz-tile dt {
+  margin-bottom: var(--dz-s2);
+  color: var(--dz-text-2);
+  font-size: 13px;
+}
+.dz-tile dd {
+  margin: 0;
+}
+.dz-tile .dz-num {
+  font-size: 28px;
+  line-height: 1.05;
+}
+.dz-tile .dz-tileSub {
+  margin-top: 6px;
+  color: var(--dz-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.dz-tile--accent .dz-num {
+  color: var(--dz-accent);
+}
+.dz-tile--up .dz-num {
+  color: var(--dz-up);
+}
+
+/* Liste satırı: solda metin, sağda eylem */
+.dz-rows {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dz-row {
+  display: flex;
+  align-items: center;
+  gap: var(--dz-s3);
+  min-height: 56px;
+  padding: var(--dz-s2) 0;
+  border-top: 1px solid var(--dz-line);
+}
+.dz-row:first-child {
+  border-top: 0;
+}
+.dz-rowText {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.dz-rowText b {
+  color: var(--dz-text);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.dz-rowText small {
+  color: var(--dz-text-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.dz-row > svg:first-child {
+  flex-shrink: 0;
+  color: var(--dz-text-3);
+}
+
+/* Mesaj kutuları */
+.dz-msg {
+  margin: 0;
+  padding: var(--dz-s3) var(--dz-s4);
+  border-radius: var(--dz-r);
+  background: var(--dz-surface-2);
+  color: var(--dz-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.dz-msg--up {
+  background: var(--dz-up-soft);
+}
+.dz-msg--warn {
+  background: var(--dz-warn-soft);
+}
+.dz-msg--error {
+  background: var(--dz-accent-soft);
+}
+
+.dz-empty {
+  display: grid;
+  justify-items: center;
+  gap: var(--dz-s2);
+  padding: var(--dz-s5) var(--dz-s4);
+  color: var(--dz-text-2);
+  text-align: center;
+}
+.dz-empty svg {
+  color: var(--dz-text-3);
+}
+.dz-empty b {
+  color: var(--dz-text);
+  font-size: 15px;
+}
+.dz-empty p {
+  max-width: 36ch;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Açılır bilgi */
+.dz-facts {
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-r);
+}
+.dz-facts summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 var(--dz-s4);
+  color: var(--dz-text-2);
+  font: 600 14px var(--dz-font);
+  cursor: pointer;
+}
+.dz-facts summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 18px;
+}
+.dz-facts[open] summary::after {
+  content: '–';
+}
+.dz-facts dl {
+  display: grid;
+  gap: var(--dz-s3);
+  margin: 0;
+  padding: 0 var(--dz-s4) var(--dz-s4);
+}
+.dz-facts dt {
+  color: var(--dz-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+.dz-facts dd {
+  margin: 4px 0 0;
+  color: var(--dz-text-2);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* Aç/kapa anahtarı (role="switch") */
+.dz-switch {
+  position: relative;
+  flex-shrink: 0;
+  width: 48px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--dz-control);
+  transition: background-color 160ms var(--dz-ease);
+}
+.dz-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 160ms var(--dz-ease);
+}
+[aria-checked='true'] > .dz-switch {
+  background: var(--dz-up);
+}
+[aria-checked='true'] > .dz-switch::after {
+  transform: translateX(20px);
+}
+button.dz-row {
+  width: 100%;
+  border-width: 1px 0 0;
+  background: none;
+  color: inherit;
+  font-family: var(--dz-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+/* --- Pencere ----------------------------------------------------------- */
+html body .fx-modalBackdrop > .dz-modal {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--dz-r-lg);
+  font-family: var(--dz-font);
+  outline: none;
+}
+.dz-modalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+  padding: var(--dz-s4) var(--dz-s2) var(--dz-s3) var(--dz-s4);
+  border-bottom: 1px solid var(--dz-line);
+}
+.dz-modalHead > div {
+  min-width: 0;
+  padding-top: var(--dz-s2);
+}
+.dz-modalHead h3 {
+  margin: 0;
+  font: 700 24px/1.1 var(--dz-font-display);
+  color: var(--dz-text);
+}
+.dz-modalHead p {
+  margin: var(--dz-s1) 0 0;
+  color: var(--dz-text-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+html body .fx-modal .dz-modalClose {
+  position: static;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  background: none;
+  color: var(--dz-text-2);
+}
+.dz-modalBody {
+  flex: 1;
+  align-content: start;
+  min-height: 0;
+  padding: var(--dz-s4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.dz-modalFoot {
+  padding: var(--dz-s3) var(--dz-s4);
+  border-top: 1px solid var(--dz-line);
+}
+@media (max-width: 640px) {
+  html body .fx-modalBackdrop > .dz-modal {
+    border-radius: var(--dz-r-lg) var(--dz-r-lg) 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+}
+
+/* Davet kodu ve benzeri kopyalanacak metin */
+.dz-code {
+  display: block;
+  padding: var(--dz-s3) var(--dz-s4);
+  border-radius: var(--dz-r);
+  background: var(--dz-surface-2);
+  color: var(--dz-text);
+  font: 700 20px/1.2 var(--dz-font-display);
+  letter-spacing: 0.08em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.dz-spin {
+  animation: dzSpin 0.9s linear infinite;
+}
+@keyframes dzSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dz-spin {
+    animation-duration: 3s;
+  }
+}
+
+.dz-consent {
+  z-index: 1000;
+}
+.dz-textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--dz-accent);
+  font: 600 14px var(--dz-font);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.dz-joinRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--dz-s2);
+  align-items: end;
+}
+.dz-joinRow .fx-btn {
+  min-height: 48px !important;
+}
+
+/* Yalnızca kodla odaklanan başlıklar; klavyeyle ulaşılmaz, çerçeve gerekmez */
+html body .dz-focusTarget:focus-visible,
+html body .dz-authTitle:focus-visible,
+html body .fx-modal:focus-visible,
+html body .dz-live:focus-visible,
+html body .dz-setup:focus-visible {
+  outline: none !important;
+}
+
+/* Pencere açıkken üst bar onun altında kalır */
+html body:has(.fx-modalBackdrop) .fx-modernAppShell .fx-spatialHeaderWrap {
+  z-index: 0 !important;
+}
+
+/* Üst bar: dokunma alanları en az 44px */
+html body .fx-modernAppShell .fx-spatialHeader :is(.fx-dateNav button, .fx-spatialOrbBtn, .fx-spatialUserPod) {
+  min-width: 44px;
+  min-height: 44px;
+  justify-content: center;
+}
+html body .fx-modernAppShell .fx-spatialHeader .fx-dateNav button.fx-dateLabel {
+  padding-inline: 0;
+}
+html body .fx-modernAppShell .fx-spatialHeader .fx-dateNav {
+  padding: 0;
+  gap: 0;
+}
+html body .fx-modernAppShell .fx-spatialHeader .fx-spatialControls {
+  gap: var(--dz-s1);
+}
+@media (max-width: 359px) {
+  /* Tema Ayarlar'dan da değişir */
+  html body .fx-modernAppShell .fx-spatialHeader .fx-spatialOrbBtn {
+    display: none;
+  }
+}
+.dz-ready span.is-always {
+  display: inline !important;
+}
+html body .fx-modernAppShell .fx-spatialLogoBtn {
+  min-height: 44px;
+}
+/* Yalnızca ekran okuyucuya */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

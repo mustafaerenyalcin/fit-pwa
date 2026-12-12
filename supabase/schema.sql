@@ -1,7 +1,8 @@
 -- =====================================================================
 -- Fit - Supabase şeması
 -- Supabase panelinde: SQL Editor -> New query -> bu dosyanın tamamını yapıştır -> Run
--- Tekrar çalıştırmak güvenlidir (if not exists / drop policy if exists).
+-- Sıra: schema -> family_migration -> security_hardening -> family_privacy -> ai_quota_v2 -> release_hardening
+-- Bu dosyayı yeniden çalıştırırsan sonrakilerin hepsini de sırayla yeniden çalıştır.
 -- =====================================================================
 
 -- 1) Kullanıcı verileri (senkronizasyon)
@@ -25,7 +26,7 @@ create policy "Fit user can update own rows" on public.fit_data for update to au
 create policy "Fit user can delete own rows" on public.fit_data for delete to authenticated using (auth.uid() = user_id);
 
 -- 2) AI kullanım kotası (kullanıcı başına günlük limit)
---    Kullanıcı kendi satırlarını okuyabilir ve ekleyebilir; silemez/güncelleyemez.
+--    Kullanıcı kendi satırlarını yalnızca okuyabilir; kayıt consume_ai_credit() ile yapılır.
 create table if not exists public.ai_usage (
   id bigserial primary key,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
@@ -38,7 +39,6 @@ alter table public.ai_usage enable row level security;
 drop policy if exists "AI usage read own" on public.ai_usage;
 drop policy if exists "AI usage insert own" on public.ai_usage;
 create policy "AI usage read own" on public.ai_usage for select to authenticated using (auth.uid() = user_id);
-create policy "AI usage insert own" on public.ai_usage for insert to authenticated with check (auth.uid() = user_id);
 
 -- 3) Hesap silme (App Store zorunluluğu)
 --    Kullanıcı yalnızca KENDİ hesabını silebilir. fit_data ve ai_usage "on delete cascade" ile silinir.

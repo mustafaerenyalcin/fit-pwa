@@ -1,1302 +1,435 @@
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  X,
-  Play,
-  Pause,
-  Check,
-  Clock,
-  Dumbbell,
-  TimerReset,
-  Award,
-  Plus,
-  Volume2,
-  VolumeX,
-  HelpCircle,
-  TrendingUp,
-  RefreshCw,
-  Trash2,
-  Activity,
-  Zap,
-  Minus,
-  SlidersHorizontal
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, ChevronDown, Minus, Pause, Play, Plus, TimerReset, Volume2, VolumeX } from 'lucide-react';
 import ExerciseVisual from './ExerciseVisual.jsx';
 import WorkoutSummaryCard from './WorkoutSummaryCard.jsx';
-import AthleteStoryCardModal from './AthleteStoryCardModal.jsx';
-import { getProgressiveOverloadAdvice, getSmartExerciseDefaults } from '../lib/exerciseStats.js';
-import { resolveExerciseMedia } from '../lib/exerciseMedia.js';
+import { Bar, Field, Pills, useDialog } from './ui.jsx';
+import { getProgressiveOverloadAdvice } from '../lib/exerciseStats.js';
 import { getDetailedExerciseGuide } from '../lib/exerciseGuide.js';
+import { calculatePlateLoadout, convertWeight } from '../lib/calculations.js';
 import {
-  calculateOneRepMax,
-  calculatePlateLoadout,
-  getExerciseRecord,
-  convertWeight
-} from '../lib/calculations.js';
+  SET_TYPES,
+  addSet,
+  addWarmup,
+  clearSession,
+  createSession,
+  elapsedSeconds,
+  loadSession,
+  removeLastSet,
+  saveSession,
+  sessionStats,
+  swapExercise,
+  toWorkoutEntry,
+  toggleDouble,
+  togglePause,
+  toggleSet,
+  updateSet
+} from '../lib/workoutSession.js';
 import { sounds } from '../lib/audio.js';
-import { celebration } from '../lib/celebration.js';
+import { useWakeLock } from '../lib/useWakeLock.js';
 import { useI18n } from '../lib/i18n.js';
 import { scheduleRestEndNotification, cancelRestEndNotification } from '../lib/notifications.js';
 
-const ACTIVE_WORKOUT_KEY = 'fit-active-session-v1';
+const REST_OPTIONS = [45, 60, 90, 120, 180];
+const TYPE_LABELS = { normal: 'normal set', warmup: 'ısınma seti', drop: 'drop set' };
+const TYPE_SHORT = { warmup: 'I', drop: 'D' };
 
-export default function ActiveWorkoutModal({
-  plan,
-  previousWorkout,
-  allWorkouts = [],
-  profile,
-  streak,
-  onFinish,
-  onClose
-}) {
+const clock = (secs) => {
+  const h = Math.floor(secs / 3600);
+  const mmss = `${String(Math.floor((secs % 3600) / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`;
+  return h ? `${h}:${mmss}` : mmss;
+};
+
+const setText = (p, time) => (p.kg > 0 ? `${p.kg} kg × ${p.reps}` : `${p.reps} ${time ? 'sn' : 'tekrar'}`);
+
+export default function ActiveWorkoutModal({ plan, day, startMinimized = false, allWorkouts = [], profile, streak, onFinish, onClose }) {
   const { t } = useI18n();
-  // Session restore from localStorage if ongoing
-  const [sessionData, setSessionData] = useState(() => {
-    try {
-      const saved = localStorage.getItem(ACTIVE_WORKOUT_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.planName === plan.name) {
-          return parsed;
-        }
-      }
-    } catch {}
+  const [session, setSession] = useState(() => loadSession(plan.name) || createSession(plan, allWorkouts, Date.now(), day));
+  const [exIndex, setExIndex] = useState(0);
+  const [now, setNow] = useState(Date.now);
+  const [view, setView] = useState('sets'); // 'sets' | 'summary'
+  const [minimized, setMinimized] = useState(startMinimized);
+  const [restLength, setRestLength] = useState(90);
+  const [restEndsAt, setRestEndsAt] = useState(null);
+  const [restOver, setRestOver] = useState(false);
+  const [soundOn, setSoundOn] = useState(true);
+  const [barKg, setBarKg] = useState(20);
 
-    const fallbackMobilityMoves = [
-      ['Doorway Chest Stretch (Göğüs Açma)', '2x30 sn', 'Chest', 'Omuzları geriye açarak postürü rahatlat.'],
-      ['Glute Bridge (Kalça Köprüsü)', '2x15', 'Glutes', 'Tepe noktada kalçayı 1 sn sıkarak beli koru.'],
-      ['Forearm Plank', '2x30 sn', 'Core', 'Kalçayı düşürmeden karın duvarını aktif tut.']
-    ];
-    const sourceMoves = Array.isArray(plan?.moves) && plan.moves.length > 0
-      ? plan.moves
-      : fallbackMobilityMoves;
-
-    const initialExercises = sourceMoves.map((move) => {
-      const name = move.name || move[0];
-      const reps = move.sets || move[1];
-      const muscle = move.muscle || move[2] || 'Kas';
-      const tip = move.tip || move[3] || '';
-      const alternatives = move.alternatives || [];
-
-      const prev = previousWorkout?.payload?.sets?.[name];
-      const media = resolveExerciseMedia(name);
-      const defaults = getSmartExerciseDefaults(move, prev, media.equipmentTr);
-      const startKg = String(defaults.kg);
-      const startReps = String(defaults.reps);
-      const setCount = defaults.sets;
-      return {
-        name,
-        targetReps: reps,
-        muscle,
-        tip,
-        alternatives,
-        isBodyweight: defaults.isBodyweight,
-        isTimeBased: defaults.isTimeBased,
-        previousKg: prev?.kg !== undefined ? prev.kg : '',
-        previousReps: prev?.reps || '',
-        sets: Array.from({ length: setCount }, () => ({
-          type: 'normal',
-          kg: startKg,
-          reps: startReps,
-          rpe: 8,
-          done: false
-        }))
-      };
-    });
-
-    return {
-      planName: plan?.name || 'Aktif Dinlenme & Mobilite',
-      planFocus: plan?.focus || 'Toparlanma & Esneklik',
-      startTime: Date.now(),
-      elapsedSeconds: 0,
-      exercises: initialExercises,
-      note: ''
-    };
-  });
-
-  const [activeExIndex, setActiveExIndex] = useState(0);
-  const [elapsed, setElapsed] = useState(sessionData.elapsedSeconds || 0);
-  const [minimized, setMinimized] = useState(false);
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
-
-  // Rest timer
-  const [restSeconds, setRestSeconds] = useState(90);
-  const [restDuration, setRestDuration] = useState(90);
-  const [restActive, setRestActive] = useState(false);
-  const [soundEnabled, setSoundEnabled] = useState(true);
-
-  // Modals & Popovers
-  const [showSummary, setShowSummary] = useState(false);
-  const [showGuide, setShowGuide] = useState(false);
-  const [showReplaceModal, setShowReplaceModal] = useState(false);
-  const [showStoryModal, setShowStoryModal] = useState(false);
-  const [showRpeCol, setShowRpeCol] = useState(false);
-  const [showPlateMath, setShowPlateMath] = useState(false);
-  const [barWeightKg, setBarWeightKg] = useState(20);
-  const restEndsAtRef = useRef(null);
-
-  // Hipertrofi Tempo Metronomu (3-1-1-0) & 40Hz Nöral Odak
-  const [tempoActive, setTempoActive] = useState(false);
-  const [tempoSec, setTempoSec] = useState(3);
-  const [tempoPhase, setTempoPhase] = useState('down');
-  const [neuralPrimingActive, setNeuralPrimingActive] = useState(false);
+  useWakeLock(!minimized && view === 'sets');
+  useEffect(() => saveSession(session), [session]);
 
   useEffect(() => {
-    let t = null;
-    if (tempoActive) {
-      t = setInterval(() => {
-        setTempoSec((prev) => {
-          if (prev <= 1) {
-            setTempoPhase((ph) => {
-              if (ph === 'down') {
-                sounds.tempoTick('pause');
-                return 'pause';
-              }
-              if (ph === 'pause') {
-                sounds.tempoTick('up');
-                return 'up';
-              }
-              sounds.tempoTick('down');
-              return 'down';
-            });
-            return 3;
-          }
-          sounds.tempoTick('down');
-          return prev - 1;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(t);
-  }, [tempoActive]);
-
-  const handleTriggerNeuralPrime = () => {
-    sounds.neuralPulse(4);
-    setNeuralPrimingActive(true);
-    setTimeout(() => setNeuralPrimingActive(false), 4500);
-  };
-
-  // Workout duration counter
-  useEffect(() => {
-    let interval = null;
-    if (isTimerRunning && !showSummary) {
-      interval = setInterval(() => {
-        setElapsed((sec) => {
-          const next = sec + 1;
-          setSessionData((prev) => {
-            const updated = { ...prev, elapsedSeconds: next };
-            try {
-              localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-            } catch {}
-            return updated;
-          });
-          return next;
-        });
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isTimerRunning, showSummary]);
-
-  // Wall-clock bazlı sıfır kaymalı dinlenme sayacı + ses/titreşim/bildirim uyarısı
-  const startRestTimer = (secs = restDuration) => {
-    const cleanSecs = Math.max(1, Number(secs) || restDuration);
-    restEndsAtRef.current = Date.now() + cleanSecs * 1000;
-    setRestSeconds(cleanSecs);
-    setRestActive(true);
-  };
-
-  useEffect(() => {
-    if (!restActive) {
-      restEndsAtRef.current = null;
-      return;
-    }
-
-    if (!restEndsAtRef.current) {
-      restEndsAtRef.current = Date.now() + (restSeconds || restDuration) * 1000;
-    }
-
-    const syncClock = () => {
-      if (!restEndsAtRef.current) return;
-      const rem = Math.max(0, Math.ceil((restEndsAtRef.current - Date.now()) / 1000));
-      setRestSeconds(rem);
-      if (rem <= 0) {
-        restEndsAtRef.current = null;
-        setRestActive(false);
-        try {
-          sounds.haptic([200, 100, 200]);
-          if ('Notification' in window && Notification.permission === 'granted' && document.hidden) {
-            new Notification('FIT. ATELIER', { body: 'Dinlenme bitti — sıradaki sete hazır ol!' });
-          }
-        } catch {}
-        if (soundEnabled) {
-          sounds.chime();
-          sounds.speak(t('wm.voiceRestDone'));
-        }
-      }
-    };
-
-    // Telefon kilitliyken / uygulama arka plandayken dinlenme bitişini yerel bildirimle haber ver
-    scheduleRestEndNotification(restEndsAtRef.current);
-
-    const timer = setInterval(syncClock, 250);
-    document.addEventListener('visibilitychange', syncClock);
+    const tick = () => setNow(Date.now());
+    const id = setInterval(tick, 500);
+    document.addEventListener('visibilitychange', tick);
     return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', syncClock);
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
+  }, []);
+
+  // Telefon kilitliyken de haber verebilmek için dinlenme bitişi yerel bildirim olarak planlanır
+  useEffect(() => {
+    if (!restEndsAt) return undefined;
+    scheduleRestEndNotification(restEndsAt);
+    return () => {
       cancelRestEndNotification();
     };
-  }, [restActive, soundEnabled]);
+  }, [restEndsAt]);
 
-  const formatTime = (secs) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    if (m >= 60) {
-      const h = Math.floor(m / 60);
-      const remM = m % 60;
-      return `${h}:${String(remM).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  const restLeft = restEndsAt ? Math.max(0, Math.ceil((restEndsAt - now) / 1000)) : 0;
+  const restDone = Boolean(restEndsAt) && restLeft === 0;
+  useEffect(() => {
+    if (!restDone) return;
+    setRestEndsAt(null);
+    setRestOver(true);
+    sounds.haptic([200, 100, 200]);
+    if (soundOn) {
+      sounds.chime();
+      sounds.speak(t('wm.voiceRestDone'));
     }
-    return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+  }, [restDone]);
+
+  const seconds = elapsedSeconds(session, now);
+  const { done, total } = sessionStats(session);
+  const ex = session.exercises[exIndex] || session.exercises[0];
+  const advice = ex.previous ? getProgressiveOverloadAdvice(ex.previous, ex.targetReps) : null;
+  const guide = getDetailedExerciseGuide(ex.name, ex.muscle, ex.tip);
+  const plateKg = Number((ex.sets.find((s) => !s.done && Number(s.kg) > 0) || ex.sets.find((s) => Number(s.kg) > 0))?.kg) || 0;
+  const plates = calculatePlateLoadout(plateKg, barKg).perSide;
+  const isLast = exIndex === session.exercises.length - 1;
+  const imperial = profile?.unitSystem === 'imperial';
+
+  const startRest = (secs) => {
+    const at = Date.now();
+    setNow(at);
+    setRestOver(false);
+    setRestEndsAt(at + secs * 1000);
   };
-
-  // Live total volume / tonnage calculation (with 2x dumbbell multiplier)
-  const liveTotalVolume = sessionData.exercises.reduce((total, ex) => {
-    const mult = ex.isDoubleDumbbell ? 2 : 1;
-    return (
-      total +
-      ex.sets.reduce((exTotal, s) => {
-        if (s.done && s.kg && s.reps) {
-          return exTotal + Number(s.kg) * mult * Number(s.reps);
-        }
-        return exTotal;
-      }, 0)
-    );
-  }, 0);
-
-  // Set field updater (1. sette kg veya tekrar değişince henüz yapılmamış eşleşen setlere otomatik yansıt)
-  const handleSetChange = (exIdx, setIdx, field, val) => {
-    setSessionData((prev) => {
-      const nextExercises = [...prev.exercises];
-      const ex = { ...nextExercises[exIdx] };
-      const prevSetZeroVal = ex.sets[0]?.[field];
-      const sets = ex.sets.map((s, idx) => {
-        if (idx === setIdx) return { ...s, [field]: val };
-        if (
-          setIdx === 0 &&
-          (field === 'kg' || field === 'reps') &&
-          !s.done &&
-          String(s[field] ?? '') === String(prevSetZeroVal ?? '')
-        ) {
-          return { ...s, [field]: val };
-        }
-        return s;
-      });
-      ex.sets = sets;
-      nextExercises[exIdx] = ex;
-      const updated = { ...prev, exercises: nextExercises };
-      try {
-        localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-  };
-
-  // Tek tıkla egzersizin kalan tüm setlerini tamamla
-  const completeAllSetsForExercise = (exIdx, event = null) => {
-    setSessionData((prev) => {
-      const nextExercises = [...prev.exercises];
-      const ex = { ...nextExercises[exIdx] };
-      ex.sets = ex.sets.map((s) => ({ ...s, done: true }));
-      nextExercises[exIdx] = ex;
-      const updated = { ...prev, exercises: nextExercises };
-      try {
-        localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-    startRestTimer(restDuration);
-    if (event && event.currentTarget) {
-      const rect = event.currentTarget.getBoundingClientRect();
-      celebration.sparks({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, color: 'var(--dz-accent)' });
+  const markSet = (i) => {
+    const willBeDone = !ex.sets[i].done;
+    setSession((s) => toggleSet(s, exIndex, i));
+    if (willBeDone) {
+      sounds.haptic([30]);
+      startRest(restLength);
     }
-    celebration.floatingBadge({ text: 'EGZERSİZ TAMAMLANDI!', icon: '⚡' });
-    sounds.bellDing();
   };
-
-  // Add set
-  const addSetToExercise = (exIdx) => {
-    sounds.tap();
-    setSessionData((prev) => {
-      const nextExercises = [...prev.exercises];
-      const ex = { ...nextExercises[exIdx] };
-      const lastSet = ex.sets[ex.sets.length - 1];
-      ex.sets = [
-        ...ex.sets,
-        {
-          type: 'normal',
-          kg: lastSet?.kg || '',
-          reps: lastSet?.reps || '',
-          rpe: lastSet?.rpe || 8,
-          done: false
-        }
-      ];
-      nextExercises[exIdx] = ex;
-      const updated = { ...prev, exercises: nextExercises };
-      try {
-        localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
+  const discard = () => {
+    if (done && !window.confirm('İşaretlediğin setler silinsin mi?')) return;
+    clearSession();
+    onClose();
   };
-
-  // Remove set
-  const removeSetFromExercise = (exIdx, setIdx) => {
-    sounds.tap();
-    setSessionData((prev) => {
-      const nextExercises = [...prev.exercises];
-      const ex = { ...nextExercises[exIdx] };
-      if (ex.sets.length <= 1) return prev;
-      ex.sets = ex.sets.filter((_, i) => i !== setIdx);
-      nextExercises[exIdx] = ex;
-      const updated = { ...prev, exercises: nextExercises };
-      try {
-        localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-  };
-
-  // Toggle set done + Auto Rest Timer + Spark & Haptic Delight
-  const toggleSetDone = (exIdx, setIdx, event = null) => {
-    setSessionData((prev) => {
-      const nextExercises = [...prev.exercises];
-      const ex = { ...nextExercises[exIdx] };
-      const sets = [...ex.sets];
-      const willBeDone = !sets[setIdx].done;
-      sets[setIdx] = { ...sets[setIdx], done: willBeDone };
-      ex.sets = sets;
-      nextExercises[exIdx] = ex;
-      const updated = { ...prev, exercises: nextExercises };
-      try {
-        localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-      } catch {}
-
-      if (willBeDone) {
-        startRestTimer(restDuration);
-
-        // Dopamin artırıcı görsel ve işitsel kutlama
-        if (event && event.currentTarget) {
-          const rect = event.currentTarget.getBoundingClientRect();
-          const x = rect.left + rect.width / 2;
-          const y = rect.top + rect.height / 2;
-          celebration.sparks({ x, y, color: 'var(--dz-accent)' });
-          celebration.floatingBadge({ text: 'SET TAMAMLANDI!', x, y: y - 24, icon: '⚡' });
-        } else {
-          celebration.sparks({ color: 'var(--dz-accent)' });
-          celebration.floatingBadge({ text: 'SET TAMAMLANDI!', icon: '⚡' });
-        }
-
-        sounds.bellDing();
-      } else {
-        sounds.tap();
-      }
-      return updated;
-    });
-  };
-
-  // Swap / Replace exercise with an alternative
-  const handleSwapExercise = (alternativeName) => {
-    sounds.tap();
-    setSessionData((prev) => {
-      const nextExercises = [...prev.exercises];
-      const ex = { ...nextExercises[activeExIndex] };
-      ex.name = alternativeName;
-      nextExercises[activeExIndex] = ex;
-      const updated = { ...prev, exercises: nextExercises };
-      try {
-        localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-    setShowReplaceModal(false);
-  };
-
-  // Otomatik Bilimsel Isınma Piramidi Setleri Ekle (%45x10, %70x5, %85x2)
-  const handleAddWarmupSets = (exIdx) => {
-    sounds.tap();
-    setSessionData((prev) => {
-      const nextExercises = [...prev.exercises];
-      const ex = { ...nextExercises[exIdx] };
-      const targetKg = Number(ex.sets.find((s) => s.type === 'normal' && s.kg)?.kg) || Number(ex.previousKg) || 50;
-
-      const warmup1 = {
-        type: 'warmup',
-        kg: String(Math.max(10, Math.round(targetKg * 0.45))),
-        reps: 10,
-        rpe: 6,
-        done: false
-      };
-      const warmup2 = {
-        type: 'warmup',
-        kg: String(Math.max(15, Math.round(targetKg * 0.70))),
-        reps: 5,
-        rpe: 7,
-        done: false
-      };
-      const warmup3 = {
-        type: 'warmup',
-        kg: String(Math.max(20, Math.round(targetKg * 0.85))),
-        reps: 2,
-        rpe: 8,
-        done: false
-      };
-
-      const normalSets = ex.sets.filter((s) => s.type !== 'warmup');
-      ex.sets = [warmup1, warmup2, warmup3, ...normalSets];
-      nextExercises[exIdx] = ex;
-      const updated = { ...prev, exercises: nextExercises };
-      try {
-        localStorage.setItem(ACTIVE_WORKOUT_KEY, JSON.stringify(updated));
-      } catch {}
-      return updated;
-    });
-  };
-
-  const handleCompleteWorkout = () => {
-    sounds.success();
-    setShowSummary(true);
-    setIsTimerRunning(false);
-    setRestActive(false);
-  };
-
-  const handleSaveAndClose = () => {
-    const finalSets = {};
-    sessionData.exercises.forEach((ex) => {
-      const completedSets = ex.sets.filter((s) => s.done || (s.kg && s.reps));
-      if (completedSets.length > 0) {
-        const last = completedSets[completedSets.length - 1];
-        finalSets[ex.name] = {
-          kg: Number(last.kg) || 0,
-          reps: Number(last.reps) || 0,
-          sets: completedSets.length
-        };
-      }
-    });
-
-    try {
-      localStorage.removeItem(ACTIVE_WORKOUT_KEY);
-    } catch {}
-
-    celebration.confetti({ count: 95 });
-    celebration.floatingBadge({ text: 'SEANS TAMAMLANDI!', color: '#ffd700', icon: '🏆' });
-
-    onFinish({
-      name: plan.name,
-      durationSeconds: elapsed,
-      sets: finalSets,
-      totalVolume: liveTotalVolume,
-      note: sessionData.note
-    });
-  };
-
-  const currentExercise = sessionData.exercises[activeExIndex] || sessionData.exercises[0];
-  const totalCompletedSets = sessionData.exercises.reduce(
-    (acc, ex) => acc + ex.sets.filter((s) => s.done).length,
-    0
-  );
-
-  const prevData = previousWorkout?.payload?.sets?.[currentExercise?.name];
-  const overloadAdvice = prevData
-    ? getProgressiveOverloadAdvice(prevData, currentExercise?.targetReps)
-    : null;
-  const detailedGuide = getDetailedExerciseGuide(
-    currentExercise?.name,
-    currentExercise?.muscle,
-    currentExercise?.tip
-  );
-
-  // Kişisel Rekor (PR) & Plaka Dağılımı Hesaplamaları
-  const exerciseRecord = getExerciseRecord(allWorkouts, currentExercise?.name);
-  const currentBest1RM = (currentExercise?.sets || []).reduce((best, s) => {
-    if (!s.done) return best;
-    const est = calculateOneRepMax(Number(s.kg) || 0, Number(s.reps) || 0);
-    return est > best ? est : best;
-  }, 0);
-  const isLivePR = Boolean(exerciseRecord?.best1RM > 0 && currentBest1RM > exerciseRecord.best1RM);
-  const activePlateKg =
-    Number(
-      currentExercise?.sets?.find((s) => !s.done && Number(s.kg) > 0)?.kg ??
-        currentExercise?.sets?.find((s) => Number(s.kg) > 0)?.kg
-    ) || 0;
-  const plateLoadout = calculatePlateLoadout(activePlateKg, barWeightKg);
-  const isImperial = profile?.unitSystem === 'imperial';
+  const dialog = useDialog(() => setMinimized(true), !minimized);
+  const firstView = useRef(true);
+  useEffect(() => {
+    if (firstView.current) firstView.current = false;
+    else dialog.ref.current?.focus();
+  }, [view]);
 
   if (minimized) {
     return (
-      <div className="fx-miniWorkoutBar" onClick={() => setMinimized(false)} role="button" tabIndex={0}>
-        <div className="fx-miniWorkoutLeft">
-          <span className="liveDot" />
-          <div>
-            <b>{plan.name}</b>
-            <small>
-              {formatTime(elapsed)} · {totalCompletedSets} set tamamlandı
-              {restActive && restSeconds > 0 ? ` · Dinlenme: ${restSeconds}s` : ''}
-            </small>
-          </div>
-        </div>
-        <button type="button" className="fx-btn fx-btn--primary fx-btn--sm">
-          Antrenmana Dön
-        </button>
-      </div>
+      <button type="button" className="dz-liveMini" autoFocus={!startMinimized} lang="tr" onClick={() => setMinimized(false)}>
+        <span className="dz-rowText">
+          <b>{session.planName}</b>
+          <small>
+            {clock(seconds)} · {done}/{total} set{restLeft > 0 ? ` · dinlenme ${restLeft} sn` : ''}
+          </small>
+        </span>
+        Devam et
+      </button>
     );
   }
 
   return (
-    <div className="activeWorkoutOverlay">
-      <div className="activeWorkoutModal">
-        {/* Top Header */}
-        <div className="activeModalHeader">
-          <div className="headerLeft">
-            <span className="liveBadge">
-              <span className="liveDot" /> CANLI ANTRENMAN
-            </span>
-            <h3>{plan.name}</h3>
-          </div>
-
-          <div className="headerCenter">
-            <div className="timerDisplay">
-              <Clock size={16} />
-              <span>{formatTime(elapsed)}</span>
-              <button
-                type="button"
-                className="iconBtnSmall"
-                onClick={() => setIsTimerRunning((v) => !v)}
-                title={isTimerRunning ? 'Duraklat' : 'Devam et'}
-              >
-                {isTimerRunning ? <Pause size={14} /> : <Play size={14} />}
-              </button>
-            </div>
-
-            {liveTotalVolume > 0 && (
-              <span className="liveVolumePill" title="Şu ana kadar kaldırılan toplam hacim">
-                <Activity size={13} /> {liveTotalVolume.toLocaleString('tr-TR')} kg
-              </span>
-            )}
-          </div>
-
-          <div className="headerRight">
-            <button
-              type="button"
-              className="secondary finishBtnTop"
-              onClick={() => setMinimized(true)}
-              title="Antrenmanı küçült ve uygulamada gezin"
-            >
-              Küçült
-            </button>
-            <button
-              type="button"
-              className="primary finishBtnTop"
-              onClick={handleCompleteWorkout}
-            >
-              <Check size={16} /> Bitir
-            </button>
-            <button
-              type="button"
-              className="iconBtnClose"
-              onClick={onClose}
-              title="Kapat (Oturum kaydedilir, veriler kaybolmaz)"
-            >
-              <X size={20} />
-            </button>
-          </div>
+    <div className="dz-live dz-page" role="dialog" aria-modal="true" aria-label={session.planName} lang="tr" {...dialog}>
+      <p className="sr-only" role="status">{restOver ? 'Dinlenme bitti' : ''}</p>
+      <header className="dz-liveHead">
+        <button type="button" className="dz-iconBtn fx-modalClose" onClick={() => setMinimized(true)} aria-label="Antrenmanı küçült">
+          <ChevronDown size={22} aria-hidden="true" />
+        </button>
+        <div className="dz-liveTitle">
+          <b>{session.planName}</b>
+          <span className="dz-num">{clock(seconds)}</span>
         </div>
+        <button
+          type="button"
+          className="dz-iconBtn"
+          onClick={() => setSession((s) => togglePause(s))}
+          aria-label={session.pausedAt ? 'Süreyi devam ettir' : 'Süreyi duraklat'}
+        >
+          {session.pausedAt ? <Play size={20} aria-hidden="true" /> : <Pause size={20} aria-hidden="true" />}
+        </button>
+        {view === 'sets' && (
+          <button type="button" className="fx-btn fx-btn--ghost" onClick={() => setView('summary')}>
+            Bitir
+          </button>
+        )}
+      </header>
 
-        {/* Automatic Rest Timer Bar */}
-        <div className={`activeRestBar ${restActive ? 'active' : ''}`}>
-          <div className="restBarLeft">
-            <TimerReset size={18} className={restActive ? 'pulse' : ''} />
-            <span>{t('wm.restTimer')} </span>
-            <strong className="restClock">
-              {Math.floor(restSeconds / 60)}:{String(restSeconds % 60).padStart(2, '0')}
-            </strong>
-          </div>
-
-          <div className="restBarControls">
-            <button
-              type="button"
-              className="pillBtn"
-              onClick={() => {
-                sounds.tap();
-                if (restActive) {
-                  restEndsAtRef.current = null;
-                  setRestActive(false);
-                } else {
-                  startRestTimer(restSeconds > 0 ? restSeconds : restDuration);
-                }
-              }}
-            >
-              {restActive ? t('wm.pause') : t('wm.start')}
-            </button>
-            <button
-              type="button"
-              className="pillBtn"
-              onClick={() => {
-                sounds.tap();
-                restEndsAtRef.current = null;
-                setRestSeconds(restDuration);
-                setRestActive(false);
-              }}
-            >
-              {t('wm.reset')}
-            </button>
-            <select
-              value={restDuration}
-              onChange={(e) => {
-                const dur = Number(e.target.value);
-                setRestDuration(dur);
-                if (restActive) {
-                  startRestTimer(dur);
-                } else {
-                  setRestSeconds(dur);
-                }
-              }}
-              className="restDurationSelect"
-            >
-              <option value={45}>45 {t('wm.sec')}</option>
-              <option value={60}>60 {t('wm.sec')}</option>
-              <option value={90}>90 {t('wm.sec')}</option>
-              <option value={120}>120 {t('wm.sec')}</option>
-              <option value={180}>180 {t('wm.sec')}</option>
-            </select>
-            <button
-              type="button"
-              className="iconBtnSmall"
-              onClick={() => setSoundEnabled((v) => !v)}
-              title={soundEnabled ? 'Ses açık' : 'Ses kapalı'}
-            >
-              {soundEnabled ? <Volume2 size={16} /> : <VolumeX size={16} />}
-            </button>
-          </div>
-        </div>
-
-        {/* Modal Main Body */}
-        {!showSummary ? (
-          <div className="activeModalBody">
-            {/* Exercise Stepper Column */}
-            <div className="exerciseStepper">
-              {sessionData.exercises.map((ex, idx) => {
-                const allDone = ex.sets.every((s) => s.done);
-                const hasSome = ex.sets.some((s) => s.done);
+      <div className="dz-liveBody">
+        {view === 'summary' ? (
+          <WorkoutSummaryCard
+            session={session}
+            seconds={seconds}
+            workouts={allWorkouts}
+            userName={profile?.name}
+            streak={streak}
+            onNote={(note) => setSession((s) => ({ ...s, note }))}
+            onBack={() => setView('sets')}
+            onDiscard={discard}
+            onSave={() => {
+              if (onFinish(toWorkoutEntry(session), session.day)) sounds.success();
+            }}
+          />
+        ) : (
+          <div className="dz-stack">
+            <nav className="dz-liveSteps" aria-label="Hareketler">
+              {session.exercises.map((item, i) => {
+                const complete = item.sets.every((s) => s.done);
                 return (
                   <button
-                    key={idx}
+                    key={`${item.name}-${i}`}
                     type="button"
-                    className={`stepItem ${idx === activeExIndex ? 'current' : ''} ${allDone ? 'allDone' : hasSome ? 'partDone' : ''}`}
-                    onClick={() => {
-                      sounds.tap();
-                      setActiveExIndex(idx);
-                    }}
+                    className={complete ? 'is-done' : ''}
+                    aria-current={i === exIndex ? 'step' : undefined}
+                    aria-label={`${i + 1}. ${item.name}${complete ? ', tamamlandı' : ''}`}
+                    onClick={() => setExIndex(i)}
                   >
-                    <span className="stepNum">
-                      {allDone ? <Check size={12} /> : idx + 1}
-                    </span>
-                    <span className="stepName">{ex.name}</span>
+                    {complete ? <Check size={16} aria-hidden="true" /> : i + 1}
                   </button>
                 );
               })}
+            </nav>
+
+            <div>
+              <h2 className="dz-liveName">{ex.name}</h2>
+              <p className="dz-sub">
+                {t('wm.target')} {ex.targetReps}
+                {ex.previous && `. Son: ${setText(ex.previous, ex.isTimeBased)}`}
+              </p>
             </div>
 
-            {/* Exercise Execution Screen */}
-            <div className="currentExerciseSection">
-              {/* CANLI ANİMASYONLU HAREKET SAHNESİ (EV EGZERSİZLERİ STİLİ) */}
-              <ExerciseVisual
-                name={currentExercise.name}
-                size="stage"
-                muscle={currentExercise.muscle}
-                tip={currentExercise.tip}
-              />
-
-              <div className="exerciseHeaderRow">
-                <div>
-                  <div className="exMuscleTag">{currentExercise.muscle}</div>
-                  <h2>{currentExercise.name}</h2>
-                  <p className="exTargetReps">{t('wm.target')} {currentExercise.targetReps}</p>
-                  {(exerciseRecord || isLivePR) && (
-                    <div
-                      style={{
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        marginTop: 6,
-                        padding: '4px 10px',
-                        borderRadius: 999,
-                        fontSize: 12,
-                        fontWeight: 700,
-                        background: isLivePR ? 'rgba(16, 185, 129, 0.16)' : 'rgba(255, 77, 28, 0.12)',
-                        color: isLivePR ? '#10b981' : '#ff4d1c',
-                        border: isLivePR ? '1px solid rgba(16, 185, 129, 0.35)' : '1px solid rgba(255, 77, 28, 0.25)'
-                      }}
-                    >
-                      <Award size={13} />
-                      <span>
-                        {isLivePR
-                          ? `${t('wm.newPr')} 1RM ${currentBest1RM} kg`
-                          : `${t('wm.prBadge')}: ${exerciseRecord.bestKg > 0 ? `${exerciseRecord.bestKg} kg` : 'VA'} × ${exerciseRecord.bestReps}${exerciseRecord.best1RM > 0 ? ` (1RM: ${exerciseRecord.best1RM} kg)` : ''}`}
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* BİRLEŞİK STÜDYO ARAÇ ÇUBUĞU (Modifikatörler + Metronom + Odak) */}
-              <div className="fx-modalStudioToolbar">
-                <button
-                  type="button"
-                  className={`guideToggleBtn ${currentExercise.isDoubleDumbbell ? 'active-accent' : ''}`}
-                  onClick={() => {
-                    sounds.tap();
-                    setSessionData((prev) => {
-                      const updated = { ...prev };
-                      updated.exercises[activeExIndex].isDoubleDumbbell = !updated.exercises[activeExIndex].isDoubleDumbbell;
-                      return updated;
-                    });
-                  }}
-                >
-                  <Dumbbell size={13} /> {currentExercise.isDoubleDumbbell ? t('wm.doubleDbActive') : t('wm.doubleDb')}
-                </button>
-
-                <button
-                  type="button"
-                  className="guideToggleBtn"
-                  onClick={() => handleAddWarmupSets(activeExIndex)}
-                >
-                  {t('wm.warmup')}
-                </button>
-
-                {currentExercise.alternatives && currentExercise.alternatives.length > 0 && (
+            {advice && (
+              <div className={`dz-msg ${advice.shouldIncrease ? 'dz-msg--up' : ''}`}>
+                {advice.reason}
+                {advice.shouldIncrease && (
                   <button
                     type="button"
-                    className="guideToggleBtn"
-                    onClick={() => setShowReplaceModal(true)}
+                    className="dz-linkBtn"
+                    onClick={() =>
+                      setSession((s) =>
+                        ex.sets.reduce(
+                          (acc, set, i) => (set.done || set.type !== 'normal' ? acc : updateSet(acc, exIndex, i, 'kg', String(advice.suggestedKg))),
+                          s
+                        )
+                      )
+                    }
                   >
-                    <RefreshCw size={13} /> {t('wm.swap')}
+                    {advice.suggestedKg} kg yap
                   </button>
                 )}
-
-                <button
-                  type="button"
-                  className="guideToggleBtn"
-                  onClick={() => setShowGuide((v) => !v)}
-                >
-                  <HelpCircle size={14} /> {t('wm.guide')} {showGuide ? '−' : '+'}
-                </button>
-
-                <span className="fx-toolbarDivider" aria-hidden="true" />
-
-                <button
-                  type="button"
-                  className={`fx-tempoToggleBtn ${tempoActive ? 'active' : ''}`}
-                  onClick={() => {
-                    sounds.tap();
-                    setTempoActive(!tempoActive);
-                  }}
-                >
-                  <Clock size={13} /> {tempoActive ? `${tempoPhase === 'down' ? t('wm.tempoDown') : tempoPhase === 'pause' ? t('wm.tempoPause') : t('wm.tempoUp')}` : t('wm.tempoBtn')}
-                </button>
-
-                <button
-                  type="button"
-                  className={`fx-neuralPrimeBtn ${neuralPrimingActive ? 'pulsing' : ''}`}
-                  onClick={handleTriggerNeuralPrime}
-                >
-                  <Zap size={13} /> {neuralPrimingActive ? t('wm.neuralActive') : t('wm.neuralBtn')}
-                </button>
-
-                <button
-                  type="button"
-                  className={`guideToggleBtn ${showRpeCol ? 'active-accent' : ''}`}
-                  onClick={() => {
-                    sounds.tap();
-                    setShowRpeCol((v) => !v);
-                  }}
-                  title="RPE zorluk derecesi sütununu göster veya gizle"
-                >
-                  <SlidersHorizontal size={12} /> RPE {showRpeCol ? 'Gizle' : 'Aç'}
-                </button>
-
-                <button
-                  type="button"
-                  className={`guideToggleBtn ${showPlateMath ? 'active-accent' : ''}`}
-                  onClick={() => {
-                    sounds.tap();
-                    setShowPlateMath((v) => !v);
-                  }}
-                  title={t('wm.platesTitle')}
-                >
-                  {t('wm.platesBtn')}
-                </button>
               </div>
+            )}
 
-              {showPlateMath && (
-                <div
-                  style={{
-                    marginTop: 10,
-                    marginBottom: 10,
-                    padding: '10px 14px',
-                    borderRadius: 12,
-                    border: '1px solid var(--fx-border)',
-                    background: 'var(--fx-surface-2)',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 10
-                  }}
+            <section className="dz-card">
+              <table className="dz-setTable">
+                <thead>
+                  <tr>
+                    <th scope="col">Set</th>
+                    <th scope="col">{ex.isDoubleDumbbell ? 'Kg (tek)' : 'Kg'}</th>
+                    <th scope="col">{ex.isTimeBased ? 'Saniye' : 'Tekrar'}</th>
+                    <th scope="col">Bitti</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ex.sets.map((set, i) => (
+                    <tr key={i} className={set.done ? 'is-done' : ''}>
+                      <td>
+                        <button
+                          type="button"
+                          className="dz-iconBtn"
+                          aria-label={`${i + 1}. set, ${TYPE_LABELS[set.type]}. Türünü değiştir`}
+                          onClick={() =>
+                            setSession((s) =>
+                              updateSet(s, exIndex, i, 'type', SET_TYPES[(SET_TYPES.indexOf(set.type) + 1) % SET_TYPES.length])
+                            )
+                          }
+                        >
+                          {TYPE_SHORT[set.type] || i + 1}
+                        </button>
+                      </td>
+                      {['kg', 'reps'].map((field) => (
+                        <td key={field}>
+                          <input
+                            className="dz-input"
+                            type="number"
+                            inputMode={field === 'kg' ? 'decimal' : 'numeric'}
+                            min="0"
+                            step={field === 'kg' ? '0.5' : '1'}
+                            value={set[field]}
+                            onFocus={(e) => e.target.select()}
+                            onChange={(e) => setSession((s) => updateSet(s, exIndex, i, field, e.target.value))}
+                            aria-label={`${i + 1}. set ${field === 'kg' ? 'ağırlık, kg' : ex.isTimeBased ? 'saniye' : 'tekrar'}`}
+                          />
+                          {field === 'kg' && imperial && Number(set.kg) > 0 && <small>{convertWeight(set.kg, 'imperial')} lbs</small>}
+                        </td>
+                      ))}
+                      <td>
+                        <button
+                          type="button"
+                          className="dz-setCheck"
+                          aria-pressed={set.done}
+                          aria-label={`${i + 1}. seti tamamla`}
+                          onClick={() => markSet(i)}
+                        >
+                          <Check size={22} strokeWidth={3} aria-hidden="true" />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <div className="dz-btnRow">
+                <button type="button" className="dz-linkBtn" onClick={() => setSession((s) => addSet(s, exIndex))}>
+                  <Plus size={16} aria-hidden="true" /> Set ekle
+                </button>
+                {ex.sets.length > 1 && (
+                  <button type="button" className="dz-linkBtn" onClick={() => setSession((s) => removeLastSet(s, exIndex))}>
+                    <Minus size={16} aria-hidden="true" /> Son seti sil
+                  </button>
+                )}
+              </div>
+            </section>
+
+            <ExerciseVisual name={ex.name} size="stage" muscle={ex.muscle} tip={ex.tip} />
+
+            <details className="dz-facts">
+              <summary>{t('wm.guide')}</summary>
+              <div className="dz-factsBody">
+                <p className="dz-sub">
+                  Çalışan kas: {guide.primary}. Yardımcı: {guide.secondary}.
+                </p>
+                <p className="dz-sub">Nefes: {guide.breathing}</p>
+                <h4 className="dz-h4">Nasıl yapılır?</h4>
+                <ol className="dz-bullets">
+                  {guide.steps.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ol>
+                <h4 className="dz-h4">Sık yapılan hatalar</h4>
+                <ul className="dz-bullets">
+                  {guide.mistakes.map((x) => (
+                    <li key={x}>{x}</li>
+                  ))}
+                </ul>
+              </div>
+            </details>
+
+            <details className="dz-facts">
+              <summary>Seçenekler</summary>
+              <div className="dz-factsBody dz-stack">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={ex.isDoubleDumbbell}
+                  className="dz-row"
+                  onClick={() => setSession((s) => toggleDouble(s, exIndex))}
                 >
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <small style={{ fontSize: 11, fontWeight: 700, color: 'var(--fx-muted)' }}>
-                      {t('wm.platesTitle')} · {activePlateKg} kg
-                    </small>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 4 }}>
-                      {plateLoadout.perSide.length > 0 ? (
-                        plateLoadout.perSide.map((p) => (
-                          <span
-                            key={p.weight}
-                            style={{
-                              padding: '3px 8px',
-                              borderRadius: 8,
-                              fontSize: 12,
-                              fontWeight: 700,
-                              background: 'var(--fx-accent-soft)',
-                              color: 'var(--fx-accent)'
-                            }}
-                          >
-                            {p.weight} kg × {p.count}
-                          </span>
-                        ))
-                      ) : (
-                        <span style={{ fontSize: 12.5, color: 'var(--fx-muted)' }}>
-                          {activePlateKg > 0 && activePlateKg <= barWeightKg
-                            ? `Yalnızca ${barWeightKg} kg bar`
-                            : 'Bara takılacak ağırlık gir (ör. 60 kg)'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: 4 }}>
-                    {[20, 15, 10].map((bw) => (
-                      <button
-                        key={bw}
-                        type="button"
-                        className={`pillBtn ${barWeightKg === bw ? 'active' : ''}`}
-                        style={{
-                          padding: '4px 8px',
-                          fontSize: 11,
-                          fontWeight: 700,
-                          background: barWeightKg === bw ? 'var(--fx-accent)' : undefined,
-                          color: barWeightKg === bw ? '#fff' : undefined
-                        }}
-                        onClick={() => setBarWeightKg(bw)}
-                      >
-                        Bar {bw}k
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Alternative Exercise Selection Modal */}
-              {showReplaceModal && (
-                <div className="replaceExBox">
-                  <div className="replaceExHeader">
-                    <b>Alternatif Egzersiz Seç</b>
-                    <button type="button" onClick={() => setShowReplaceModal(false)}>×</button>
-                  </div>
-                  <div className="replaceExList">
-                    {currentExercise.alternatives.map((alt) => (
-                      <button
-                        key={alt}
-                        type="button"
-                        className="replaceExItem"
-                        onClick={() => handleSwapExercise(alt)}
-                      >
-                        <span>{alt}</span>
-                        <small>Seç ve Değiştir →</small>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {/* Form & Anatomy Guide */}
-              {showGuide && (
-                <div className="activeGuideBox fx-proGuideBox">
-                  <div className="guideDetails fx-proGuideDetails" style={{ width: '100%' }}>
-                    <div className="fx-proGuideMuscles" style={{ marginBottom: 10 }}>
-                      <span><b>Birincil:</b> {detailedGuide.primary}</span>
-                      <span><b>İkincil:</b> {detailedGuide.secondary}</span>
-                    </div>
-                    <div className="fx-guideBreathPill">
-                      <b>Nefes Ritmi:</b> {detailedGuide.breathing}
-                    </div>
-                    <b>3 Adımda Kusursuz Form:</b>
-                    <ul className="fx-guideStepList">
-                      {detailedGuide.steps.map((st, idx) => (
-                        <li key={idx}>{st}</li>
-                      ))}
-                    </ul>
-                    <b>En Sık Yapılan Hatalar:</b>
-                    <ul className="fx-guideMistakeList">
-                      {detailedGuide.mistakes.map((ms, idx) => (
-                        <li key={idx}>{ms}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              )}
-
-              {/* Progressive Overload Notice */}
-              {overloadAdvice && (
-                <div className={`overloadAlert ${overloadAdvice.shouldIncrease ? 'suggestIncrease' : ''}`}>
-                  <TrendingUp size={16} />
-                  <div>
-                    <b>İlerleme Tavsiyesi: </b>
-                    <span>{overloadAdvice.reason}</span>
-                    {overloadAdvice.shouldIncrease && (
-                      <button
-                        type="button"
-                        className="applyAdviceBtn"
-                        onClick={() => {
-                          sounds.tap();
-                          sessionData.exercises[activeExIndex].sets.forEach((_, sIdx) => {
-                            handleSetChange(activeExIndex, sIdx, 'kg', overloadAdvice.suggestedKg);
-                          });
-                        }}
-                      >
-                        {overloadAdvice.suggestedKg} kg'ı Uygula
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )}
-
-              {/* Streamlined Set Tracker Table (Smart Defaults + One-Tap Steppers) */}
-              <div className={`setTrackerTable fx-streamlinedTable ${showRpeCol ? 'with-rpe' : ''}`}>
-                <div className="fx-setQuickBar">
-                  <span className="fx-setQuickHint">
-                    {currentExercise.isBodyweight
-                      ? 'Vücut Ağırlığı · Ortalamalar hazır'
-                      : 'Ortalama değerler hazır · 1. seti değiştirince diğerleri güncellenir'}
+                  <span className="dz-rowText">
+                    <b>İki dambılla yapıyorum</b>
+                    <small>Toplam ağırlık iki katı sayılır.</small>
                   </span>
-                  <button
-                    type="button"
-                    className="fx-completeAllBtn"
-                    disabled={currentExercise.sets.every((s) => s.done)}
-                    onClick={(e) => completeAllSetsForExercise(activeExIndex, e)}
-                  >
-                    <Check size={13} />
-                    {currentExercise.sets.every((s) => s.done)
-                      ? 'Tüm Setler Tamam'
-                      : 'Tüm Setleri Tamamla'}
-                  </button>
-                </div>
-
-                <div className="setTableHeader">
-                  <span className="colSet">{t('wm.colSet')}</span>
-                  <span className="colPrev">{t('wm.colPrev')}</span>
-                  <span className="colKg">{t('wm.colKg')}</span>
-                  <span className="colReps">{t('wm.colReps')}</span>
-                  {showRpeCol && <span className="colRpe">RPE</span>}
-                  <span className="colCheck">{t('wm.colCheck')}</span>
-                </div>
-
-                <div className="setTableRows">
-                  {currentExercise.sets.map((set, sIdx) => {
-                    const nextTypeMap = { normal: 'warmup', warmup: 'drop', drop: 'normal' };
-                    const stepKg = (delta) => {
-                      const next = Math.max(0, (Number(set.kg) || 0) + delta);
-                      handleSetChange(activeExIndex, sIdx, 'kg', String(next));
-                    };
-                    const stepReps = (delta) => {
-                      const next = Math.max(1, (Number(set.reps) || 10) + delta);
-                      handleSetChange(activeExIndex, sIdx, 'reps', String(next));
-                    };
-
-                    return (
-                      <div
-                        key={sIdx}
-                        className={`setRow ${set.done ? 'isDone' : ''}`}
-                      >
-                        <div className="colSet setIndexCol">
-                          <button
-                            type="button"
-                            className={`fx-setNumBtn type-${set.type || 'normal'}`}
-                            onClick={() =>
-                              handleSetChange(
-                                activeExIndex,
-                                sIdx,
-                                'type',
-                                nextTypeMap[set.type || 'normal']
-                              )
-                            }
-                            title="Tıkla: Normal / Isınma (W) / Drop (D)"
-                          >
-                            {set.type === 'warmup' ? 'W' : set.type === 'drop' ? 'D' : sIdx + 1}
-                          </button>
-                        </div>
-
-                        <span className="colPrev prevPerformance">
-                          {currentExercise.previousKg !== '' && currentExercise.previousReps
-                            ? `${currentExercise.previousKg > 0 ? `${currentExercise.previousKg}k` : 'VA'} × ${currentExercise.previousReps}`
-                            : currentExercise.targetReps || '—'}
-                        </span>
-
-                        <div className="colKg">
-                          <div className="fx-inlineStepper">
-                            <button
-                              type="button"
-                              className="fx-stepMicroBtn"
-                              onClick={() => stepKg(-2.5)}
-                              aria-label="Ağırlığı 2.5 kg azalt"
-                            >
-                              <Minus size={11} />
-                            </button>
-                            <input
-                              type="number"
-                              step="0.5"
-                              min="0"
-                              placeholder="0"
-                              value={set.kg}
-                              onChange={(e) =>
-                                handleSetChange(activeExIndex, sIdx, 'kg', e.target.value)
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="fx-stepMicroBtn"
-                              onClick={() => stepKg(2.5)}
-                              aria-label="Ağırlığı 2.5 kg artır"
-                            >
-                              <Plus size={11} />
-                            </button>
-                          </div>
-                          {currentExercise.isDoubleDumbbell && Number(set.kg) > 0 && (
-                            <small className="fx-multHint">Top: {Number(set.kg) * 2}kg</small>
-                          )}
-                          {isImperial && Number(set.kg) > 0 && (
-                            <small className="fx-multHint">{convertWeight(set.kg, 'imperial')} lbs</small>
-                          )}
-                        </div>
-
-                        <div className="colReps">
-                          <div className="fx-inlineStepper">
-                            <button
-                              type="button"
-                              className="fx-stepMicroBtn"
-                              onClick={() => stepReps(-1)}
-                              aria-label="Tekrarı 1 azalt"
-                            >
-                              <Minus size={11} />
-                            </button>
-                            <input
-                              type="number"
-                              min="1"
-                              max="120"
-                              placeholder="10"
-                              value={set.reps}
-                              onChange={(e) =>
-                                handleSetChange(activeExIndex, sIdx, 'reps', e.target.value)
-                              }
-                            />
-                            <button
-                              type="button"
-                              className="fx-stepMicroBtn"
-                              onClick={() => stepReps(1)}
-                              aria-label="Tekrarı 1 artır"
-                            >
-                              <Plus size={11} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {showRpeCol && (
-                          <div className="colRpe">
-                            <select
-                              value={set.rpe || 8}
-                              onChange={(e) =>
-                                handleSetChange(activeExIndex, sIdx, 'rpe', Number(e.target.value))
-                              }
-                              className="rpeSelect"
-                            >
-                              <option value={6}>RPE 6</option>
-                              <option value={7}>RPE 7</option>
-                              <option value={8}>RPE 8</option>
-                              <option value={9}>RPE 9</option>
-                              <option value={10}>RPE 10</option>
-                            </select>
-                          </div>
-                        )}
-
-                        <div className="colCheck fx-checkActionCell">
-                          <button
-                            type="button"
-                            className={`setCheckBtn ${set.done ? 'checked' : ''}`}
-                            onClick={(e) => toggleSetDone(activeExIndex, sIdx, e)}
-                            aria-label="Seti tamamla"
-                          >
-                            <Check size={17} />
-                          </button>
-                          {currentExercise.sets.length > 1 && (
-                            <button
-                              type="button"
-                              className="trashSetBtn"
-                              onClick={() => removeSetFromExercise(activeExIndex, sIdx)}
-                              title="Seti Sil"
-                              aria-label="Seti sil"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="setTableFooter">
-                  <button
-                    type="button"
-                    className="addSetBtn"
-                    onClick={() => addSetToExercise(activeExIndex)}
-                  >
-                    <Plus size={14} /> {t('wm.addSet')}
-                  </button>
-                </div>
-              </div>
-
-              {/* Navigation Between Exercises */}
-              <div className="exerciseNavActions">
-                <button
-                  type="button"
-                  className="secondary"
-                  disabled={activeExIndex === 0}
-                  onClick={() => {
-                    sounds.tap();
-                    setActiveExIndex((idx) => Math.max(0, idx - 1));
-                  }}
-                >
-                  {t('wm.prevEx')}
+                  <span className="dz-switch" aria-hidden="true" />
                 </button>
-
-                {activeExIndex < sessionData.exercises.length - 1 ? (
-                  <button
-                    type="button"
-                    className="primary"
-                    onClick={() => {
-                      sounds.tap();
-                      setActiveExIndex((idx) => idx + 1);
-                    }}
-                  >
-                    {t('wm.nextEx')}
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="primary lightButton"
-                    onClick={handleCompleteWorkout}
-                  >
-                    {t('wm.finishEx')} <Award size={16} />
+                {plateKg > 0 && (
+                  <button type="button" className="fx-btn fx-btn--ghost" onClick={() => setSession((s) => addWarmup(s, exIndex))}>
+                    Isınma setleri ekle
                   </button>
                 )}
+                {ex.alternatives.length > 0 && (
+                  <Field label={t('wm.swap')} hint="Bu hareketin setleri baştan başlar.">
+                    <select
+                      className="dz-input"
+                      value=""
+                      onChange={(e) => setSession((s) => swapExercise(s, exIndex, e.target.value, allWorkouts))}
+                    >
+                      <option value="" disabled>
+                        Alternatif seç
+                      </option>
+                      {ex.alternatives.map((a) => (
+                        <option key={a}>{a}</option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+                {plateKg > 0 && (
+                  <div className="dz-stack dz-stack--tight">
+                    <h4 className="dz-h4">Bara takılacak plakalar</h4>
+                    <Pills label="Bar ağırlığı" value={barKg} onChange={setBarKg} options={[20, 15, 10].map((n) => [n, `${n} kg bar`])} />
+                    <p className="dz-sub">
+                      {plates.length ? `Her uca ${plates.map((p) => `${p.count} × ${p.weight} kg`).join(', ')}` : 'Plaka gerekmiyor.'}
+                    </p>
+                  </div>
+                )}
               </div>
-            </div>
-          </div>
-        ) : (
-          /* WORKOUT SUMMARY SCREEN */
-          <div className="workoutSummaryScreen">
-            <WorkoutSummaryCard
-              planName={plan.name}
-              planFocus={plan.focus}
-              elapsedSeconds={elapsed}
-              totalVolume={liveTotalVolume}
-              completedSetsCount={totalCompletedSets}
-              exercises={sessionData.exercises}
-              newPRs={sessionData.exercises
-                .map((ex) => {
-                  const maxKg = ex.sets.reduce((m, s) => (s.done ? Math.max(m, Number(s.kg) || 0) : m), 0);
-                  const prevKg = Number(ex.previousKg) || 0;
-                  if (maxKg > prevKg && prevKg > 0) {
-                    const bestSet = ex.sets.find((s) => s.done && Number(s.kg) === maxKg);
-                    return { name: ex.name, kg: maxKg, reps: bestSet?.reps || '10' };
-                  }
-                  return null;
-                })
-                .filter(Boolean)}
-              onConfirmFinish={handleSaveAndClose}
-            />
-
-            <div className="summaryNote" style={{ marginTop: 14 }}>
-              <label>
-                {t('wm.noteLabel')}
-                <textarea
-                  rows="2"
-                  placeholder="RPE / Form / Weight notes..."
-                  value={sessionData.note}
-                  onChange={(e) =>
-                    setSessionData((prev) => ({ ...prev, note: e.target.value }))
-                  }
-                />
-              </label>
-            </div>
-
-            <div className="summaryActions" style={{ marginTop: 8 }}>
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setShowSummary(false)}
-              >
-                {t('wm.backToSets')}
-              </button>
-            </div>
-
-            <button
-              type="button"
-              className="fx-btn fx-solarBtn"
-              style={{
-                width: '100%',
-                marginTop: 12,
-                padding: '12px 18px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 8,
-                fontSize: 14,
-                fontWeight: 800
-              }}
-              onClick={() => setShowStoryModal(true)}
-            >
-              {t('wm.shareStory')}
-            </button>
+            </details>
           </div>
         )}
       </div>
 
-      {showStoryModal && (
-        <AthleteStoryCardModal
-          workoutResult={{
-            name: plan.name,
-            durationSeconds: elapsed,
-            totalVolume: liveTotalVolume,
-            sets: sessionData.exercises.reduce((acc, ex) => {
-              const comp = ex.sets.filter((s) => s.done);
-              if (comp.length > 0) {
-                const last = comp[comp.length - 1];
-                acc[ex.name] = { kg: last.kg || 0, reps: last.reps || 0 };
-              }
-              return acc;
-            }, {})
-          }}
-          profile={profile}
-          streak={streak}
-          onClose={() => setShowStoryModal(false)}
-        />
+      {view === 'sets' && (
+        <footer className="dz-liveFoot">
+          <div className="dz-liveRest">
+            <TimerReset size={18} aria-hidden="true" />
+            {restLeft > 0 ? (
+              <>
+                <span className="dz-num dz-liveRestTime" role="timer" aria-label={`Dinlenme, ${restLeft} saniye kaldı`}>
+                  {clock(restLeft)}
+                </span>
+                <Bar value={restLeft} max={restLength} label="Kalan dinlenme" thin />
+                <button type="button" className="dz-linkBtn" onClick={() => setRestEndsAt((x) => x + 15000)}>
+                  +15 sn
+                </button>
+                <button type="button" className="dz-linkBtn" onClick={() => setRestEndsAt(null)}>
+                  Geç
+                </button>
+              </>
+            ) : (
+              <>
+                <label className="dz-liveRestPick">
+                  Dinlenme
+                  <select className="dz-input" value={restLength} onChange={(e) => setRestLength(Number(e.target.value))}>
+                    {REST_OPTIONS.map((n) => (
+                      <option key={n} value={n}>
+                        {n} sn
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  className="dz-iconBtn"
+                  aria-pressed={soundOn}
+                  aria-label="Dinlenme bitince ses çal"
+                  onClick={() => setSoundOn((v) => !v)}
+                >
+                  {soundOn ? <Volume2 size={20} aria-hidden="true" /> : <VolumeX size={20} aria-hidden="true" />}
+                </button>
+              </>
+            )}
+          </div>
+          <div className="dz-btnRow">
+            <button type="button" className="fx-btn fx-btn--ghost" disabled={exIndex === 0} onClick={() => setExIndex((i) => i - 1)}>
+              Önceki
+            </button>
+            <button
+              type="button"
+              className="fx-btn fx-btn--primary"
+              onClick={() => (isLast ? setView('summary') : setExIndex((i) => i + 1))}
+            >
+              {isLast ? 'Antrenmanı bitir' : 'Sonraki hareket'}
+            </button>
+          </div>
+        </footer>
       )}
     </div>
   );

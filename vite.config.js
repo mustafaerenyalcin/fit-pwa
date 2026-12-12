@@ -1,8 +1,10 @@
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 
 /**
- * Yerel geliştirmede (npm run dev) /.netlify/functions/fit-coach isteklerini
+ * Yerel geliştirmede (npm run dev) /.netlify/functions/ isteklerini
  * doğrudan sunucu tarafında çalıştırır. API anahtarı tarayıcıya hiç çıkmaz.
  */
 function netlifyFunctionDevPlugin() {
@@ -14,16 +16,20 @@ function netlifyFunctionDevPlugin() {
       // Yerel geliştirmede misafir ('local:') hesapla AI denenebilsin
       if (!process.env.ALLOW_LOCAL_AI) process.env.ALLOW_LOCAL_AI = 'true';
 
-      server.middlewares.use('/.netlify/functions/fit-coach', async (req, res) => {
+      server.middlewares.use('/.netlify/functions/', async (req, res, next) => {
+        const url = new URL(req.url, 'http://localhost');
+        const name = url.pathname.slice(1);
+        if (!['fit-coach', 'captcha'].includes(name)) return next();
         try {
           const chunks = [];
           for await (const chunk of req) chunks.push(chunk);
           const rawBody = Buffer.concat(chunks).toString('utf8');
 
-          const { handler } = await import('./netlify/functions/fit-coach.js');
+          const { handler } = await import(`./netlify/functions/${name}.js`);
           const result = await handler({
             httpMethod: req.method,
             headers: req.headers,
+            queryStringParameters: Object.fromEntries(url.searchParams),
             body: rawBody
           });
 
@@ -44,8 +50,27 @@ function netlifyFunctionDevPlugin() {
   };
 }
 
+/**
+ * Derlenen dosyaların listesini sw.js içine yazar: uygulama ilk ziyaretten sonra
+ * internetsiz açılır, her yeni derleme de kendi önbelleğini kullanır.
+ */
+function serviceWorkerAssetsPlugin() {
+  return {
+    name: 'service-worker-assets',
+    apply: 'build',
+    closeBundle() {
+      const files = readdirSync('dist/assets').filter((f) => /\.(js|css|woff2)$/.test(f));
+      const version = createHash('sha256').update(files.join()).digest('hex').slice(0, 10);
+      const sw = readFileSync('dist/sw.js', 'utf8')
+        .replace("const BUILD = 'dev'", `const BUILD = '${version}'`)
+        .replace('const BUILD_ASSETS = []', `const BUILD_ASSETS = ${JSON.stringify(files.map((f) => `/assets/${f}`))}`);
+      writeFileSync('dist/sw.js', sw);
+    }
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), netlifyFunctionDevPlugin()],
+  plugins: [react(), netlifyFunctionDevPlugin(), serviceWorkerAssetsPlugin()],
   resolve: {
     dedupe: ['react', 'react-dom']
   },

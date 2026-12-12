@@ -22,6 +22,38 @@ export const DEFAULT_PROFILE = Object.freeze({
   steps: 8000
 });
 
+/** Profil ve kurulum ekranlarının ortak seçenekleri */
+export const PROFILE_GOALS = [
+  ['recomp', 'Form koru', 'Kas kazanırken yağ oranını dengede tut.'],
+  ['gain', 'Kas kazan', 'Kontrollü kalori fazlasıyla güçlen.'],
+  ['cut', 'Yağ yak', 'Kasını koruyarak yağ oranını düşür.']
+];
+export const PROFILE_OPTIONS = {
+  sex: [['male', 'Erkek'], ['female', 'Kadın'], ['', 'Belirtmek istemiyorum']],
+  activity: [['low', 'Az: masa başı'], ['medium', 'Orta: gün içinde hareketli'], ['high', 'Çok: fiziksel iş']],
+  focus: [['balanced', 'Tüm vücut'], ['upper-body', 'Üst vücut'], ['shoulders-abs', 'Omuz ve karın'], ['glutes-legs', 'Bacak ve kalça']],
+  experience: [['beginner', 'Yeni başlayan'], ['returning', 'Ara verdim'], ['intermediate', 'Orta veya ileri']],
+  frequency: [2, 3, 4, 5, 6].map((n) => [n, `${n} gün`])
+};
+/** Kabul edilen aralıklar: [en az, en çok, ekrandaki ad] */
+export const PROFILE_LIMITS = {
+  height: [120, 240, 'Boy'],
+  weight: [30, 300, 'Kilo'],
+  age: [14, 100, 'Yaş'],
+  water: [1000, 10000, 'Su hedefi'],
+  steps: [2000, 50000, 'Adım hedefi']
+};
+
+/** Aralık dışındaki ilk alanın açıklaması; sorun yoksa boş metin */
+export function profileNumberError(form, keys) {
+  for (const key of keys) {
+    const [min, max, name] = PROFILE_LIMITS[key];
+    const value = Number(form[key]);
+    if (!(value >= min && value <= max)) return `${name} ${min} ile ${max} arasında olmalı.`;
+  }
+  return '';
+}
+
 /**
  * Navigation menu configuration items
  * [id, label, icon_name]

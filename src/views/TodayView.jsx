@@ -6,7 +6,6 @@ import HeroWorkoutCard from '../components/HeroWorkoutCard.jsx';
 import DailyQuestsCard from '../components/DailyQuestsCard.jsx';
 import DailyTelemetryCard from '../components/DailyTelemetryCard.jsx';
 import DailyCheckin from '../components/DailyCheckin.jsx';
-import SubscriptionModal from '../components/SubscriptionModal.jsx';
 import BarcodeScannerModal from '../components/BarcodeScannerModal.jsx';
 import AthleteStoryCardModal from '../components/AthleteStoryCardModal.jsx';
 import StreakVaultModal from '../components/StreakVaultModal.jsx';
@@ -32,7 +31,6 @@ export default function TodayView({
   onRemoveCheckin
 }) {
   const { t, locale } = useI18n();
-  const [showSubModal, setShowSubModal] = useState(false);
   const [showBarcodeModal, setShowBarcodeModal] = useState(false);
   const [showStoryModal, setShowStoryModal] = useState(false);
   const [showStreakModal, setShowStreakModal] = useState(false);
@@ -220,10 +218,6 @@ export default function TodayView({
         />
       )}
 
-      {showSubModal && (
-        <SubscriptionModal onClose={() => setShowSubModal(false)} />
-      )}
-
       {showBarcodeModal && (
         <BarcodeScannerModal
           onAddMeal={(foodItem) => {
@@ -243,12 +237,11 @@ export default function TodayView({
         />
       )}
 
-      {showStoryModal && (
+      {showStoryModal && doneToday[0] && (
         <AthleteStoryCardModal
-          workoutResult={doneToday[0]?.payload || { name: plan?.name }}
-          profile={profile}
-          streak={g.streak?.current || 1}
-          readinessScore={readiness.score}
+          workout={doneToday[0].payload}
+          userName={profile?.name}
+          streak={streak.current}
           onClose={() => setShowStoryModal(false)}
         />
       )}

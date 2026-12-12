@@ -47,7 +47,7 @@ Statik PWA dosyaları `dist/` klasörüne optimize edilmiş, sıkıştırılmı�
 Uygulama **Offline-First** mimaridedir; internet veya Supabase bağlantısı olmadan da yerel hafızada (`localStorage`) tam fonksiyonel çalışır. Cihazlar arası senkronizasyon için:
 
 1. [Supabase](https://supabase.com) üzerinde ücretsiz bir proje oluştur.
-2. Supabase SQL Editor sekmesinde `supabase/schema.sql` dosyasındaki SQL sorgularını çalıştır (Row Level Security tablosu ve indeksler oluşturulur).
+2. Supabase SQL Editor sekmesinde `supabase/` klasöründeki dosyaları **bu sırayla** çalıştır: `schema.sql`, `family_migration.sql`, `security_hardening.sql`, `family_privacy.sql`, `ai_quota_v2.sql`, `release_hardening.sql`. Birini yeniden çalıştırırsan sonrakileri de yeniden çalıştır. Son ikisi çalışmadan AI özellikleri bilerek kapalı kalır.
 3. `.env.example` dosyasını `.env` olarak kopyala ve değerleri doldur:
    ```env
    VITE_SUPABASE_URL=https://projeniz.supabase.co

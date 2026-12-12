@@ -1,5 +1,6 @@
 import React from 'react';
 import { TrendingUp, TrendingDown, Minus } from 'lucide-react';
+import { tierLabelKey } from './HeroWorkoutCard.jsx';
 import { useI18n } from '../lib/i18n.js';
 
 const fmtKg = (n, locale) => {
@@ -65,7 +66,7 @@ export default function PerformancePanel({ discipline, readiness }) {
             <span className="dz-num">{readiness?.score ?? '—'}</span>
             <small>/ 100</small>
           </div>
-          <div className="dz-statSub">{readiness?.tierLabel || ''}</div>
+          <div className="dz-statSub">{readiness ? t(tierLabelKey(readiness.tier)) : ''}</div>
         </div>
 
         <div className="dz-stat">

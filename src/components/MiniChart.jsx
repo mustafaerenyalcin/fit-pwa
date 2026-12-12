@@ -1,186 +1,97 @@
 import React, { useState } from 'react';
+import { useI18n } from '../lib/i18n.js';
 
-export default function MiniChart({
-  rows = [],
-  title,
-  unit = '',
-  color = '#b4f477'
-}) {
-  const [hoveredPoint, setHoveredPoint] = useState(null);
+const W = 300;
+const H = 110;
+const PAD = 8;
 
-  // Take the last 12 points and parse numeric values
-  const validData = (rows || [])
-    .filter((r) => r && r.value !== undefined && r.value !== null && !isNaN(Number(r.value)))
+/** Tek serili küçük çizgi grafik. Grafiğe dokununca o günün değeri üstte görünür. */
+export default function MiniChart({ rows = [], title, unit = '' }) {
+  const { speechLang } = useI18n();
+  const [picked, setPicked] = useState(null);
+
+  const data = (rows || [])
+    .filter((r) => r && r.value !== undefined && r.value !== null && r.value !== '' && !Number.isNaN(Number(r.value)))
     .slice(-12)
-    .map((r) => ({
-      day: r.day || '',
-      value: Number(r.value)
-    }));
+    .map((r) => ({ day: r.day || '', value: Number(r.value) }));
 
-  if (validData.length < 2) {
+  if (data.length < 2) {
     return (
-      <div className="miniChartCard">
-        {title && <div className="miniChartTitle">{title}</div>}
-        <div className="miniChartEmpty">
-          <p>Grafik için en az iki farklı ölçüm kaydet.</p>
-        </div>
+      <div className="dz-chart">
+        <h4 className="dz-h4">{title}</h4>
+        <p className="dz-footnote">Grafik için en az iki ölçüm gerekiyor.</p>
       </div>
     );
   }
 
-  const svgWidth = 600;
-  const svgHeight = 190;
-  const paddingLeft = 45;
-  const paddingRight = 45;
-  const paddingTop = 30;
-  const paddingBottom = 40;
+  const values = data.map((d) => d.value);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const range = max - min || 1;
+  const points = data.map((d, i) => ({
+    ...d,
+    x: PAD + (i / (data.length - 1)) * (W - PAD * 2),
+    y: max === min ? H / 2 : PAD + (1 - (d.value - min) / range) * (H - PAD * 2)
+  }));
+  const line = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const fmt = (n) => n.toLocaleString(speechLang, { maximumFractionDigits: 1 });
+  const date = (iso) =>
+    iso ? new Date(`${iso}T12:00:00`).toLocaleDateString(speechLang, { day: 'numeric', month: 'short' }) : '';
+  const last = points[points.length - 1];
+  const active = points[picked] || last;
+  const diff = active.value - points[0].value;
 
-  const chartWidth = svgWidth - paddingLeft - paddingRight;
-  const chartHeight = svgHeight - paddingTop - paddingBottom;
-
-  const values = validData.map((d) => d.value);
-  let minVal = Math.min(...values);
-  let maxVal = Math.max(...values);
-
-  // If all values are identical, add slight margin
-  if (minVal === maxVal) {
-    minVal -= 1;
-    maxVal += 1;
-  }
-
-  const valRange = maxVal - minVal;
-
-  const points = validData.map((d, index) => {
-    const x = paddingLeft + (index / (validData.length - 1)) * chartWidth;
-    const y = paddingTop + chartHeight - ((d.value - minVal) / valRange) * chartHeight;
-    return { ...d, x, y };
-  });
-
-  const polylinePoints = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
-
-  const startDate = validData[0]?.day;
-  const endDate = validData[validData.length - 1]?.day;
+  const pick = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    const ratio = (e.clientX - box.left) / box.width;
+    setPicked(Math.max(0, Math.min(points.length - 1, Math.round(ratio * (points.length - 1)))));
+  };
 
   return (
-    <div className="miniChartCard">
-      <div className="miniChartHeader">
-        {title && <span className="miniChartTitle">{title}</span>}
-        <span className="miniChartRange">
-          {minVal.toFixed(1)} {unit} → {maxVal.toFixed(1)} {unit}
+    <figure className="dz-chart">
+      <figcaption>
+        <h4 className="dz-h4">{title}</h4>
+        <span>
+          <b className="dz-num">
+            {fmt(active.value)} {unit}
+          </b>
+          <small className="dz-num">
+            {date(active.day)} · {diff > 0 ? '+' : ''}
+            {fmt(diff)} {unit}
+          </small>
         </span>
-      </div>
-
-      <div className="miniChartSvgWrapper">
-        <svg
-          viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-          className="miniChartSvg"
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={color} stopOpacity="0.25" />
-              <stop offset="100%" stopColor={color} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-
-          {/* Area fill */}
-          <polygon
-            points={`
-              ${points[0].x},${paddingTop + chartHeight}
-              ${polylinePoints}
-              ${points[points.length - 1].x},${paddingTop + chartHeight}
-            `}
-            fill="url(#chartGradient)"
+      </figcaption>
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        preserveAspectRatio="none"
+        role="img"
+        aria-label={`${title}: ${date(points[0].day)} ${fmt(points[0].value)} ${unit}, ${date(last.day)} ${fmt(last.value)} ${unit}. En düşük ${fmt(min)}, en yüksek ${fmt(max)}.`}
+        onPointerMove={pick}
+        onPointerDown={pick}
+        onPointerLeave={() => setPicked(null)}
+      >
+        {[PAD, H / 2, H - PAD].map((y) => (
+          <line key={y} x1="0" x2={W} y1={y} y2={y} className="dz-chartGrid" vectorEffect="non-scaling-stroke" />
+        ))}
+        <line x1={active.x} x2={active.x} y1="0" y2={H} className="dz-chartCursor" vectorEffect="non-scaling-stroke" />
+        <polyline points={line} className="dz-chartLine" vectorEffect="non-scaling-stroke" />
+        {/* Sıfır uzunlukta yuvarlak uçlu çizgi: grafik esnese de nokta yuvarlak kalır */}
+        {points.map((p, i) => (
+          <line
+            key={i}
+            x1={p.x}
+            x2={p.x}
+            y1={p.y}
+            y2={p.y}
+            className={p === active ? 'dz-chartDot is-active' : 'dz-chartDot'}
+            vectorEffect="non-scaling-stroke"
           />
-
-          {/* Sparkline stroke */}
-          <polyline
-            fill="none"
-            stroke={color}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            points={polylinePoints}
-          />
-
-          {/* Data points */}
-          {points.map((pt, idx) => {
-            const isHovered = hoveredPoint?.x === pt.x && hoveredPoint?.y === pt.y;
-            return (
-              <g key={idx}>
-                <circle
-                  cx={pt.x}
-                  cy={pt.y}
-                  r={isHovered ? 6 : 4}
-                  fill={isHovered ? '#ffffff' : color}
-                  stroke="#121316"
-                  strokeWidth="2"
-                  style={{ cursor: 'pointer', transition: 'r 0.2s, fill 0.2s' }}
-                  onMouseEnter={() => setHoveredPoint(pt)}
-                  onMouseLeave={() => setHoveredPoint(null)}
-                />
-              </g>
-            );
-          })}
-
-          {/* Start and end date labels */}
-          {startDate && (
-            <text
-              x={paddingLeft}
-              y={svgHeight - 12}
-              textAnchor="start"
-              fill="#8e95a5"
-              fontSize="12"
-              fontFamily="inherit"
-            >
-              {startDate}
-            </text>
-          )}
-
-          {endDate && (
-            <text
-              x={svgWidth - paddingRight}
-              y={svgHeight - 12}
-              textAnchor="end"
-              fill="#8e95a5"
-              fontSize="12"
-              fontFamily="inherit"
-            >
-              {endDate}
-            </text>
-          )}
-
-          {/* Tooltip on SVG */}
-          {hoveredPoint && (
-            <g
-              transform={`translate(${Math.min(svgWidth - 90, Math.max(90, hoveredPoint.x))}, ${
-                hoveredPoint.y - 25 < 20 ? hoveredPoint.y + 25 : hoveredPoint.y - 15
-              })`}
-            >
-              <rect
-                x="-55"
-                y="-18"
-                width="110"
-                height="24"
-                rx="6"
-                fill="#1e2129"
-                stroke="#323846"
-                strokeWidth="1"
-              />
-              <text
-                x="0"
-                y="-3"
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="11"
-                fontWeight="600"
-              >
-                {hoveredPoint.day}: {hoveredPoint.value} {unit}
-              </text>
-            </g>
-          )}
-        </svg>
+        ))}
+      </svg>
+      <div className="dz-chartAxis">
+        <small>{date(points[0].day)}</small>
+        <small>{date(last.day)}</small>
       </div>
-    </div>
+    </figure>
   );
 }

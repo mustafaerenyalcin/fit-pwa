@@ -21,7 +21,7 @@ import {
   getProgressiveOverloadAdvice,
   getSmartExerciseDefaults
 } from '../lib/exerciseStats.js';
-import { calculateOneRepMax } from '../lib/calculations.js';
+import { calculateOneRepMax, today } from '../lib/calculations.js';
 import { resolveExerciseMedia } from '../lib/exerciseMedia.js';
 import { sounds } from '../lib/audio.js';
 import { useI18n } from '../lib/i18n.js';
@@ -57,13 +57,12 @@ export default function TrainingView({
   const personalRecords = calculatePersonalRecords(entries.workout);
   const prEntries = Object.entries(personalRecords).filter(([_, data]) => data.maxWeight > 0);
 
-  // Bugünün haftanın gününe en uygun antrenman gününü otomatik seç
-  const defaultDayIdx = useMemo(() => {
-    if (!currentPlans.length) return 0;
+  // Bugüne yazılmış program varsa o gün; dinlenme gününde -1
+  const todayIdx = useMemo(() => {
     const weekday = (new Date(day + 'T12:00:00').getDay() + 6) % 7;
-    const exact = currentPlans.findIndex((p) => Number(p.day) === weekday);
-    return exact >= 0 ? exact : 0;
+    return currentPlans.findIndex((p) => Number(p.day) === weekday);
   }, [currentPlans, day]);
+  const defaultDayIdx = Math.max(0, todayIdx);
 
   const [selectedDayIdx, setSelectedDayIdx] = useState(defaultDayIdx);
 
@@ -137,18 +136,17 @@ export default function TrainingView({
       </div>
 
       {currentPlans.length > 1 && (
-        <div className="dz-dayTabs" role="tablist" aria-label="Program günleri">
+        <div className="dz-dayTabs" role="group" aria-label="Program günleri">
           {currentPlans.map((p, idx) => {
             const shortName = (p.name || `Gün ${idx + 1}`).split('·')[0].trim();
-            const isTodayMatch = idx === defaultDayIdx;
+            const isTodayMatch = idx === todayIdx;
             const isSelected = !showAllDays && safeDayIdx === idx;
             const doneToday = entries.workout.some((e) => e.day === day && e.payload?.name === p.name);
             return (
               <button
                 key={p.name}
                 type="button"
-                role="tab"
-                aria-selected={isSelected}
+                aria-pressed={isSelected}
                 className={`dz-dayTab ${doneToday ? 'is-done' : ''}`}
                 onClick={() => {
                   sounds.tap();
@@ -158,7 +156,7 @@ export default function TrainingView({
               >
                 {doneToday && <Check size={14} aria-hidden="true" />}
                 <span>{shortName}</span>
-                {isTodayMatch && !doneToday && <small>Bugün</small>}
+                {isTodayMatch && day === today() && !doneToday && <small>Bugün</small>}
               </button>
             );
           })}
@@ -257,8 +255,6 @@ export default function TrainingView({
                       <Check size={13} aria-hidden="true" /> Bugün tamamlandı
                     </span>
                   )}
-                  <span className="dz-chip dz-chip--accent">+150 XP</span>
-                  <span className="dz-chip">~{Math.max(220, totalMoves * 55)} kcal</span>
                   <span className="dz-chip">
                     {checkedCount}/{totalMoves} yapıldı
                   </span>

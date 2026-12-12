@@ -198,30 +198,6 @@ class CelebrationEngine {
 
     this.startAnimation();
   }
-
-  // Floating XP / Reward Pill that floats upward from tap coordinate
-  floatingBadge({ text = '+50 XP', x, y, icon = '⚡', color = '#c8ff00' } = {}) {
-    if (typeof document === 'undefined') return;
-
-    const badge = document.createElement('div');
-    badge.className = 'fx-floatingXpBadge';
-    badge.innerHTML = `<span class="fx-xpIcon">${icon}</span><span>${text}</span>`;
-
-    const startX = x !== undefined ? x : window.innerWidth / 2;
-    const startY = y !== undefined ? y : window.innerHeight / 2;
-
-    badge.style.left = `${startX}px`;
-    badge.style.top = `${startY}px`;
-    badge.style.borderColor = color;
-    badge.style.color = color;
-    badge.style.boxShadow = `0 0 18px ${color}55`;
-
-    document.body.appendChild(badge);
-
-    setTimeout(() => {
-      badge.remove();
-    }, 1300);
-  }
 }
 
 export const celebration = new CelebrationEngine();

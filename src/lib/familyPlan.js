@@ -1,16 +1,13 @@
 /**
- * Çoklu Hesaplı Aile & Squad Planı Motoru (Maksimum 4 Kişi: 1 Sahip + 3 Arkadaş)
- * Her üye KENDİ hesabıyla giriş yapar; davet kodu/linki ile kendi hesabına Pro açar.
+ * Aile grubu: en fazla 4 kişi (1 kurucu + 3 üye).
+ * Her üye kendi hesabıyla girer, davet kodu veya bağlantısıyla gruba katılır.
  * Supabase RPC varsa bulutla senkronize çalışır, yoksa cihaz içi çoklu-hesap kayıt defterini kullanır.
  */
 
 import { supabase } from './supabase.js';
 import {
-  getAiMembership,
-  upgradeToPro,
-  cancelPro,
-  setProForUser,
-  clearProForUser
+  setGroupMembership,
+  clearGroupMembership
 } from './aiQuota.js';
 
 export const FAMILY_MAX_SEATS = 4;
@@ -28,7 +25,7 @@ export function generateInviteCode() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let suffix = '';
   for (let i = 0; i < 6; i += 1) {
-    suffix += chars[Math.floor(Math.random() * chars.length)];
+    suffix += chars[crypto.getRandomValues(new Uint8Array(1))[0] % chars.length];
   }
   return `FIT-FAM-${suffix}`;
 }
@@ -120,37 +117,33 @@ function isMissingSqlMigration(err) {
 function translateFamilyError(rawMsg) {
   const m = String(rawMsg || '').toUpperCase();
   if (m.includes('DAVET_KODU_BULUNAMADI')) {
-    return 'Bu Aile Planı davet kodu geçersiz veya süresi dolmuş.';
+    return 'Bu davet kodu geçersiz veya süresi dolmuş.';
   }
   if (m.includes('AILE_DOLU')) {
-    return `Bu Aile Planı maksimum ${FAMILY_MAX_SEATS} kişilik kontenjana ulaşmış (${FAMILY_MAX_SEATS}/${FAMILY_MAX_SEATS}).`;
+    return `Bu grup dolu: en fazla ${FAMILY_MAX_SEATS} kişilik (${FAMILY_MAX_SEATS}/${FAMILY_MAX_SEATS}).`;
   }
   if (m.includes('ZATEN_BASKA_AILE_GRUBUNDA')) {
-    return 'Hesabınız zaten başka bir Aile Planına bağlı. Yeni gruba katılmadan önce mevcut gruptan ayrılın.';
+    return 'Zaten başka bir aile grubundasın. Yeni gruba katılmadan önce mevcut gruptan ayrıl.';
   }
   if (m.includes('YETKISIZ_ISLEM')) {
-    return 'Bu işlem için yalnızca Aile Planı sahibi yetkilidir.';
+    return 'Bunu yalnızca grubu kuran kişi yapabilir.';
   }
-  return rawMsg || 'Aile planı işlemi tamamlanamadı.';
+  return rawMsg || 'Aile grubu işlemi tamamlanamadı.';
 }
 
-function syncUserProFromGroup(user, group) {
+function rememberGroup(user, group) {
   if (!user?.id) return;
-  if (group) {
-    const myRow = (group.members || []).find((m) => m.userId === user.id);
-    const role = myRow?.role || (group.ownerId === user.id ? 'owner' : 'member');
-    upgradeToPro('family', {
-      familyGroupId: group.id,
-      familyCode: group.inviteCode,
-      familyRole: role,
-      ownerName: group.ownerName
-    });
-  } else {
-    const current = getAiMembership();
-    if (current?.plan === 'family') {
-      cancelPro();
-    }
+  if (!group) {
+    clearGroupMembership(user.id);
+    return;
   }
+  const myRow = (group.members || []).find((m) => m.userId === user.id);
+  setGroupMembership(user.id, {
+    familyGroupId: group.id,
+    familyCode: group.inviteCode,
+    familyRole: myRow?.role || (group.ownerId === user.id ? 'owner' : 'member'),
+    ownerName: group.ownerName
+  });
 }
 
 function emitFamilyChanged(group) {
@@ -160,7 +153,7 @@ function emitFamilyChanged(group) {
 }
 
 /**
- * Aktif kullanıcının Aile Planı durumunu (bulut veya yerel kayıt defterinden) getirir.
+ * Aktif kullanıcının aile grubu durumunu (bulut veya yerel kayıt defterinden) getirir.
  */
 export async function getFamilyStatus(user) {
   if (!user?.id) return { source: 'none', group: null, migrationNeeded: false };
@@ -168,7 +161,7 @@ export async function getFamilyStatus(user) {
   if (isCloudCapableUser(user)) {
     const { data, error } = await supabase.rpc('get_my_family_status');
     if (!error) {
-      syncUserProFromGroup(user, data || null);
+      rememberGroup(user, data || null);
       return { source: 'supabase', group: data || null, migrationNeeded: false };
     }
     if (!isMissingSqlMigration(error)) {
@@ -176,31 +169,30 @@ export async function getFamilyStatus(user) {
     }
     const localReg = readLocalRegistry();
     const localGroup = findLocalGroupForUser(localReg, user.id);
-    syncUserProFromGroup(user, localGroup);
+    rememberGroup(user, localGroup);
     return { source: 'local', group: localGroup, migrationNeeded: true };
   }
 
   const localReg = readLocalRegistry();
   const localGroup = findLocalGroupForUser(localReg, user.id);
-  syncUserProFromGroup(user, localGroup);
+  rememberGroup(user, localGroup);
   return { source: 'local', group: localGroup, migrationNeeded: false };
 }
 
 /**
- * Aile Planı başlatır / mevcut davet kodunu döner (Owner kendi hesabında aktive eder).
+ * Aile grubu kurar; zaten varsa mevcut grubu ve davet kodunu döner.
  */
 export async function activateFamilyPlan(user, displayName = '') {
-  if (!user?.id) throw new Error('Önce kendi hesabınızla giriş yapmalısınız.');
+  if (!user?.id) throw new Error('Önce kendi hesabınla giriş yap.');
   // E-posta adı diğer üyelere gösterilmesin diye isim yoksa genel bir ad kullanılır
-  const ownerName = (displayName || 'Kaptan').trim();
+  const ownerName = (displayName || 'Kurucu').trim();
 
   if (isCloudCapableUser(user)) {
     const { data, error } = await supabase.rpc('create_or_get_family_group', {
-      p_owner_name: ownerName,
-      p_custom_code: generateInviteCode()
+      p_owner_name: ownerName
     });
     if (!error && data) {
-      syncUserProFromGroup(user, data);
+      rememberGroup(user, data);
       emitFamilyChanged(data);
       return { source: 'supabase', group: data, migrationNeeded: false };
     }
@@ -231,7 +223,7 @@ export async function activateFamilyPlan(user, displayName = '') {
     reg.groups[id] = group;
     writeLocalRegistry(reg);
   }
-  syncUserProFromGroup(user, group);
+  rememberGroup(user, group);
   emitFamilyChanged(group);
   return {
     source: 'local',
@@ -241,12 +233,12 @@ export async function activateFamilyPlan(user, displayName = '') {
 }
 
 /**
- * Arkadaş kendi hesabıyla davet kodunu / linkini kullanarak Aile Planına katılır ve Pro olur.
+ * Arkadaş kendi hesabıyla davet kodunu / linkini kullanarak aile grubuna katılır.
  */
 export async function joinFamilyByCode(user, rawCode, displayName = '') {
-  if (!user?.id) throw new Error('Davete katılmak için kendi hesabınıza giriş yapın.');
+  if (!user?.id) throw new Error('Davete katılmak için kendi hesabınla giriş yap.');
   const code = normalizeInviteCode(rawCode);
-  if (!code) throw new Error('Lütfen geçerli bir davet kodu girin (Örn: FIT-FAM-ABC123).');
+  if (!code) throw new Error('Geçerli bir davet kodu gir (örnek: FIT-FAM-ABC123).');
 
   const memberName = (displayName || 'Arkadaş').trim();
 
@@ -257,7 +249,7 @@ export async function joinFamilyByCode(user, rawCode, displayName = '') {
     });
     if (!error && data) {
       clearPendingFamilyInvite();
-      syncUserProFromGroup(user, data);
+      rememberGroup(user, data);
       emitFamilyChanged(data);
       return { source: 'supabase', group: data, migrationNeeded: false };
     }
@@ -295,13 +287,7 @@ export async function joinFamilyByCode(user, rawCode, displayName = '') {
   }
 
   clearPendingFamilyInvite();
-  syncUserProFromGroup(user, targetGroup);
-  setProForUser(user.id, 'family', {
-    familyGroupId: targetGroup.id,
-    familyCode: targetGroup.inviteCode,
-    familyRole: targetGroup.ownerId === user.id ? 'owner' : 'member',
-    ownerName: targetGroup.ownerName
-  });
+  rememberGroup(user, targetGroup);
   emitFamilyChanged(targetGroup);
   return {
     source: 'local',
@@ -315,15 +301,15 @@ export async function joinFamilyByCode(user, rawCode, displayName = '') {
  * @returns {Promise<{ ownerName: string, seatsUsed: number, maxSeats: number }>}
  */
 export async function previewFamilyInvite(user, rawCode) {
-  if (!user?.id) throw new Error('Davete katılmak için kendi hesabınıza giriş yapın.');
+  if (!user?.id) throw new Error('Davete katılmak için kendi hesabınla giriş yap.');
   const code = normalizeInviteCode(rawCode);
-  if (!code) throw new Error('Lütfen geçerli bir davet kodu girin (Örn: FIT-FAM-ABC123).');
+  if (!code) throw new Error('Geçerli bir davet kodu gir (örnek: FIT-FAM-ABC123).');
 
   if (isCloudCapableUser(user)) {
     const { data, error } = await supabase.rpc('preview_family_invite', { p_code: code });
     if (!error && data) {
       return {
-        ownerName: String(data.ownerName || 'Aile Kaptanı'),
+        ownerName: String(data.ownerName || 'Grup kurucusu'),
         seatsUsed: Number(data.seatsUsed) || 0,
         maxSeats: Number(data.maxSeats) || FAMILY_MAX_SEATS
       };
@@ -337,7 +323,7 @@ export async function previewFamilyInvite(user, rawCode) {
   const group = Object.values(reg.groups).find((g) => normalizeInviteCode(g.inviteCode) === code);
   if (!group) throw new Error(translateFamilyError('DAVET_KODU_BULUNAMADI'));
   return {
-    ownerName: String(group.ownerName || 'Aile Kaptanı'),
+    ownerName: String(group.ownerName || 'Grup kurucusu'),
     seatsUsed: (group.members || []).length,
     maxSeats: group.maxSeats || FAMILY_MAX_SEATS
   };
@@ -358,8 +344,8 @@ export async function confirmAndJoinFamily(user, rawCode, displayName = '', conf
     confirmFn ||
     ((msg) => (typeof window !== 'undefined' && typeof window.confirm === 'function' ? window.confirm(msg) : false));
   const message =
-    `"${preview.ownerName}" adlı kişinin Aile Planına katılmak üzeresin ` +
-    `(${preview.seatsUsed}/${preview.maxSeats} koltuk dolu).
+    `"${preview.ownerName}" adlı kişinin aile grubuna katılmak üzeresin ` +
+    `(${preview.seatsUsed}/${preview.maxSeats} kişi).
 
 ` +
     'Grup üyeleri adını ve paylaşmayı seçtiğin beslenme özetini görebilir. Katılmak istiyor musun?';
@@ -381,7 +367,7 @@ export async function leaveOrRemoveFamilyMember(currentUser, targetUserId = null
     });
     if (!error) {
       if (targetId === currentUser.id) {
-        syncUserProFromGroup(currentUser, null);
+        rememberGroup(currentUser, null);
       }
       emitFamilyChanged(data || null);
       return { source: 'supabase', group: data || null };
@@ -400,22 +386,22 @@ export async function leaveOrRemoveFamilyMember(currentUser, targetUserId = null
   }
 
   if (targetId === group.ownerId) {
-    // Grup tamamen kapatılır: tüm üyelerin aile Pro erişimi sonlandırılır
-    (group.members || []).forEach((m) => clearProForUser(m.userId));
+    // Grup tamamen kapatılır: tüm üyelerin grup kaydı silinir
+    (group.members || []).forEach((m) => clearGroupMembership(m.userId));
     delete reg.groups[group.id];
     writeLocalRegistry(reg);
-    syncUserProFromGroup(currentUser, null);
+    rememberGroup(currentUser, null);
     emitFamilyChanged(null);
     return { source: 'local', group: null };
   }
 
   group.members = (group.members || []).filter((m) => m.userId !== targetId);
-  clearProForUser(targetId);
+  clearGroupMembership(targetId);
   reg.groups[group.id] = group;
   writeLocalRegistry(reg);
 
   if (targetId === currentUser.id) {
-    syncUserProFromGroup(currentUser, null);
+    rememberGroup(currentUser, null);
   }
   emitFamilyChanged(group);
   return { source: 'local', group };

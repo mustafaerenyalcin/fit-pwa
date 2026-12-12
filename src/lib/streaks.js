@@ -29,30 +29,23 @@ export function calculateStreak(entries = {}) {
   const yesterday = shiftIso(t, -1);
   const loggedToday = activeDays.has(t);
 
-  // Güncel seri: bugün kayıt varsa bugünden, yoksa dünden geriye doğru say
+  // Güncel seri: bugün (kayıt yoksa dün) başlayıp geriye doğru sayılır.
+  // Araya giren tek boş gün seriyi bozmaz; bu hak 7 günde bir kullanılabilir.
   let current = 0;
-  let cursor = loggedToday ? t : activeDays.has(yesterday) ? yesterday : null;
-  let shieldUsed = false;
-  let shieldsRemaining = 2;
-
-  // Dinlenme / Seri Kalkanı (Streak Shield): Dün veya bugün kaçırıldıysa seriyi koru
-  if (!cursor) {
-    const twoDaysAgo = shiftIso(t, -2);
-    if (activeDays.has(twoDaysAgo)) {
-      cursor = twoDaysAgo;
-      shieldUsed = true;
-      shieldsRemaining = 1;
-    }
-  }
-
-  while (cursor && activeDays.has(cursor)) {
-    current++;
+  let cursor = loggedToday ? t : yesterday;
+  let bridged = null;
+  let firstBridge = null;
+  for (;;) {
+    if (activeDays.has(cursor)) {
+      current++;
+    } else if (activeDays.has(shiftIso(cursor, -1)) && (!bridged || cursor <= shiftIso(bridged, -7))) {
+      bridged = cursor;
+      firstBridge ??= cursor;
+    } else break;
     cursor = shiftIso(cursor, -1);
   }
-
-  if (shieldUsed && current > 0) {
-    current += 1;
-  }
+  const shieldUsed = Boolean(firstBridge && firstBridge > shiftIso(t, -7));
+  const shieldsRemaining = shieldUsed ? 0 : 1;
 
   // En iyi seri
   const sorted = Array.from(activeDays).sort();

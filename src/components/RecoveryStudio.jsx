@@ -1,168 +1,87 @@
-import React, { useState, useEffect } from 'react';
-import { Wind, Activity, Play, Square, RotateCcw } from 'lucide-react';
-import { Card } from './ui.jsx';
+import React, { useEffect, useState } from 'react';
+import { Pause, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { Bar, Card, Pills } from './ui.jsx';
 import { sounds } from '../lib/audio.js';
+import { useWakeLock } from '../lib/useWakeLock.js';
 
 const MOBILITY_STEPS = [
-  { title: 'Omuz Daireleri (Öne & Arkaya)', sec: 30, tip: 'Kollar yanda, omuz eklemini kontrollü geniş dairelerle ısıt.' },
-  { title: 'Scapular Push-up (Kürek Kemiği Aktivasyonu)', sec: 35, tip: 'Şınav pozisyonunda dirsekleri bükmeden kürek kemiklerini yaklaştırıp uzaklaştır.' },
-  { title: 'Thoracic Rotation (Üst Sırt Rotasyonu)', sec: 40, tip: 'Emekleme pozisyonunda bir elini ensene koy, dirseğini tavana doğru aç.' },
-  { title: 'Band / Havlu Dislocates & Y-Raise', sec: 35, tip: 'Rotator cuff kaslarını ağırlık altına girmeden önce kanlandır.' },
-  { title: 'Deep Squat Hold & Kalça Açıcı', sec: 40, tip: 'Derin çömelme pozisyonunda dirseklerinle dizlerini hafifçe dışa it, göğsü dik tut.' }
+  ['Omuz daireleri', 30, 'Kollarını yana aç, omzunu yavaş ve geniş dairelerle önce öne, sonra arkaya çevir.'],
+  ['Kürek kemiği şınavı', 35, 'Şınav pozisyonunda dirseklerini bükmeden kürek kemiklerini yaklaştır ve uzaklaştır.'],
+  ['Üst sırt dönüşü', 40, 'Emekleme pozisyonunda bir elini ensene koy, dirseğini tavana doğru aç. Yarısında taraf değiştir.'],
+  ['Havluyla omuz geçişi', 35, 'Havluyu geniş tut, kollarını bükmeden başının üstünden arkaya götür ve geri getir.'],
+  ['Derin çömelme', 40, 'Aşağıda kal, dirseklerinle dizlerini hafifçe dışa it, göğsünü dik tut.']
+];
+const BREATH = [
+  ['Burnundan nefes al', 4],
+  ['Nefesini tut', 7],
+  ['Ağzından yavaşça ver', 8]
 ];
 
+/** Isınma ve nefes akışı: adımlar sırayla, saniye saniye ilerler. */
 export default function RecoveryStudio() {
-  const [mode, setMode] = useState('mobility'); // 'mobility' | 'breath'
+  const [mode, setMode] = useState('mobility');
   const [running, setRunning] = useState(false);
-  const [stepIdx, setStepIdx] = useState(0);
-  const [secondsLeft, setSecondsLeft] = useState(MOBILITY_STEPS[0].sec);
-
-  // 4-7-8 Nefes durumu
-  const [breathTick, setBreathTick] = useState(0);
-
-  useEffect(() => {
-    if (!running || mode !== 'mobility') return;
-    const t = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          sounds.beep?.();
-          if (stepIdx < MOBILITY_STEPS.length - 1) {
-            const nextIdx = stepIdx + 1;
-            setStepIdx(nextIdx);
-            return MOBILITY_STEPS[nextIdx].sec;
-          } else {
-            setRunning(false);
-            return 0;
-          }
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(t);
-  }, [running, mode, stepIdx]);
+  const [pos, setPos] = useState({ step: 0, spent: 0 });
+  const isBreath = mode === 'breath';
+  const steps = isBreath ? BREATH : MOBILITY_STEPS;
+  const [title, seconds, tip] = steps[pos.step];
+  const finished = pos.spent >= seconds;
+  useWakeLock(running);
 
   useEffect(() => {
-    if (!running || mode !== 'breath') return;
-    const t = setInterval(() => {
-      setBreathTick((p) => (p + 1) % 19);
+    if (!running) return undefined;
+    const id = setTimeout(() => {
+      if (pos.spent + 1 < seconds) setPos({ step: pos.step, spent: pos.spent + 1 });
+      else if (isBreath) setPos({ step: (pos.step + 1) % steps.length, spent: 0 });
+      else if (pos.step + 1 < steps.length) {
+        sounds.chime();
+        setPos({ step: pos.step + 1, spent: 0 });
+      } else {
+        sounds.success();
+        setPos({ step: pos.step, spent: seconds });
+        setRunning(false);
+      }
     }, 1000);
-    return () => clearInterval(t);
-  }, [running, mode]);
+    return () => clearTimeout(id);
+  }, [running, pos, seconds, isBreath, steps]);
 
-  const currentMobility = MOBILITY_STEPS[stepIdx] || MOBILITY_STEPS[0];
-
-  // 4 sn Nefes Al (0..3), 7 sn Tut (4..10), 8 sn Ver (11..18)
-  let breathPhase = 'Hazır';
-  let breathSub = 'Başlat düğmesine dokun ve halkayı takip et';
-  let breathScale = 1;
-  if (running && mode === 'breath') {
-    if (breathTick < 4) {
-      breathPhase = `Burundan Nefes Al (${4 - breathTick})`;
-      breathSub = 'Diyaframını doldur…';
-      breathScale = 1.28;
-    } else if (breathTick < 11) {
-      breathPhase = `Nefesini Tut (${11 - breathTick})`;
-      breathSub = 'Oksijen kaslarına dağılıyor…';
-      breathScale = 1.28;
-    } else {
-      breathPhase = `Ağızdan Yavaşça Ver (${19 - breathTick})`;
-      breathSub = 'Nabzın ve kortizol seviyen düşüyor…';
-      breathScale = 0.88;
-    }
-  }
+  const reset = (nextMode = mode) => {
+    setRunning(false);
+    setMode(nextMode);
+    setPos({ step: 0, spent: 0 });
+  };
 
   return (
-    <Card
-      title="Mobilite & Toparlanma Stüdyosu"
-      subtitle="Antrenman öncesi 3 dk eklem ısınması veya antrenman sonrası sinir sistemi sıfırlama"
-      action={
-        <div className="fx-btnRow">
-          <button
-            type="button"
-            className={`fx-chip ${mode === 'mobility' ? 'active' : ''}`}
-            onClick={() => {
-              setRunning(false);
-              setMode('mobility');
-              setStepIdx(0);
-              setSecondsLeft(MOBILITY_STEPS[0].sec);
-            }}
-          >
-            <Activity size={14} /> 3 Dk Isınma
-          </button>
-          <button
-            type="button"
-            className={`fx-chip ${mode === 'breath' ? 'active' : ''}`}
-            onClick={() => {
-              setRunning(false);
-              setMode('breath');
-              setBreathTick(0);
-            }}
-          >
-            <Wind size={14} /> 4-7-8 Nefes
-          </button>
-        </div>
-      }
-    >
-      {mode === 'mobility' ? (
-        <div className="fx-studioBox">
-          <div className="fx-studioTimer">
-            <b>{secondsLeft}s</b>
-            <small>
-              Adım {stepIdx + 1}/{MOBILITY_STEPS.length}
-            </small>
-          </div>
-          <div className="fx-studioInfo">
-            <h4>{currentMobility.title}</h4>
-            <p className="fx-muted fx-small">{currentMobility.tip}</p>
-            <div className="fx-btnRow" style={{ marginTop: 10 }}>
-              <button
-                type="button"
-                className="fx-btn fx-btn--primary fx-btn--sm"
-                onClick={() => setRunning((r) => !r)}
-              >
-                {running ? <Square size={14} /> : <Play size={14} fill="currentColor" />}
-                {running ? 'Duraklat' : 'Isınmayı Başlat'}
-              </button>
-              <button
-                type="button"
-                className="fx-btn fx-btn--ghost fx-btn--sm"
-                onClick={() => {
-                  setRunning(false);
-                  setStepIdx(0);
-                  setSecondsLeft(MOBILITY_STEPS[0].sec);
-                }}
-              >
-                <RotateCcw size={14} /> Sıfırla
-              </button>
-            </div>
-          </div>
-        </div>
-      ) : (
-        <div className="fx-breathBox">
-          <div
-            className="fx-breathOrb"
-            style={{
-              transform: `scale(${breathScale})`
-            }}
-          >
-            <b>{breathPhase}</b>
-          </div>
-          <p className="fx-muted fx-small" style={{ margin: '14px 0 10px' }}>
-            {breathSub}
+    <Card title="Isınma ve nefes" subtitle={isBreath ? 'Sakinleşmek için 4-7-8 nefesi. Dört tur yeterli.' : 'Antrenmandan önce 3 dakikalık eklem ısınması.'}>
+      <Pills label="Çalışma" value={mode} onChange={reset} options={[['mobility', 'Isınma'], ['breath', 'Nefes']]} />
+      <div className="dz-interval">
+        <p className="dz-intervalPhase" role="status">{finished ? 'Isınma tamam' : title}</p>
+        <p className="dz-intervalClock dz-num" role="timer">{Math.max(0, seconds - pos.spent)}</p>
+        {tip && !finished && <p className="dz-sub">{tip}</p>}
+        <Bar value={pos.spent} max={seconds} label={title} up />
+        {!isBreath && (
+          <p className="dz-footnote">
+            Adım {pos.step + 1} / {steps.length}
           </p>
-          <button
-            type="button"
-            className="fx-btn fx-btn--primary fx-btn--sm"
-            onClick={() => {
-              setBreathTick(0);
-              setRunning((r) => !r);
-            }}
-          >
-            {running ? <Square size={14} /> : <Play size={14} fill="currentColor" />}
-            {running ? 'Seansı Bitir' : 'Nefes Seansını Başlat'}
+        )}
+        <div className="dz-btnRow">
+          <button type="button" className="fx-btn fx-btn--ghost" onClick={() => reset()}>
+            <RotateCcw size={18} aria-hidden="true" /> Baştan
           </button>
+          {!isBreath && pos.step + 1 < steps.length && (
+            <button type="button" className="fx-btn fx-btn--ghost" onClick={() => setPos({ step: pos.step + 1, spent: 0 })}>
+              <SkipForward size={18} aria-hidden="true" /> Geç
+            </button>
+          )}
+          {!finished && (
+            <button type="button" className="fx-btn fx-btn--primary" onClick={() => setRunning((r) => !r)}>
+              {running ? <Pause size={18} aria-hidden="true" /> : <Play size={18} aria-hidden="true" />}
+              {running ? 'Duraklat' : 'Başlat'}
+            </button>
+          )}
         </div>
-      )}
+      </div>
+      {isBreath && <p className="dz-footnote">Başın dönerse dur ve normal nefes al.</p>}
     </Card>
   );
 }

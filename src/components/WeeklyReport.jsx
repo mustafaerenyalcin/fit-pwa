@@ -1,6 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Sparkles, Loader2, TrendingUp, AlertTriangle, Target, Dumbbell, Utensils, Moon, Scale } from 'lucide-react';
-import { Card, Ring } from './ui.jsx';
+import { Check, Loader2 } from 'lucide-react';
+import { Card, Ring, Tiles } from './ui.jsx';
+import AiQuotaNote from './AiQuotaNote.jsx';
+import { useI18n } from '../lib/i18n.js';
 import { callAI, buildContext } from '../lib/api.js';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -20,6 +22,7 @@ function lastDays(n) {
  * AI raporu 'report' kaydı olarak saklanır.
  */
 export default function WeeklyReport({ profile, entries, target, onSaveReport }) {
+  const { speechLang } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -89,105 +92,100 @@ export default function WeeklyReport({ profile, entries, target, onSaveReport })
   const goal = Number(profile.trainingFrequency) || 4;
 
   return (
-    <div className="fx-stack">
-      <Card title="Son 7 gün" subtitle="Verilerinden otomatik hesaplanır">
-        <div className="fx-statGrid">
-          <div className="fx-stat">
-            <Dumbbell size={16} />
-            <b>
-              {stats.workoutDays}/{goal}
-            </b>
-            <small>antrenman günü</small>
-          </div>
-          <div className="fx-stat">
-            <Utensils size={16} />
-            <b>{stats.avgProtein || '—'} g</b>
-            <small>ort. protein (hedef {target.protein})</small>
-          </div>
-          <div className="fx-stat">
-            <Moon size={16} />
-            <b>{stats.avgSleep ?? '—'} sa</b>
-            <small>ort. uyku</small>
-          </div>
-          <div className="fx-stat">
-            <Scale size={16} />
-            <b>{stats.weightDelta === null ? '—' : `${stats.weightDelta > 0 ? '+' : ''}${stats.weightDelta} kg`}</b>
-            <small>kilo değişimi</small>
-          </div>
-        </div>
-        <div className="fx-heat">
-          {stats.heat.map((h) => (
-            <div key={h.d} className="fx-heatDay">
-              <span className={`dot ${h.workout ? 'on' : ''}`} title="Antrenman" />
-              <span className={`dot meal ${h.meal ? 'on' : ''}`} title="Beslenme kaydı" />
-              <small>{new Date(h.d + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'narrow' })}</small>
-            </div>
-          ))}
-        </div>
+    <div className="dz-stack">
+      <Card title="Son 7 gün">
+        <Tiles
+          items={[
+            ['Antrenman', `${stats.workoutDays}/${goal}`, 'gün', stats.workoutDays >= goal ? 'up' : ''],
+            ['Protein', stats.avgProtein ? `${stats.avgProtein} g` : '–', `günlük ortalama, hedef ${target.protein} g`],
+            ['Uyku', stats.avgSleep ? `${stats.avgSleep} sa` : '–', 'günlük ortalama'],
+            [
+              'Kilo',
+              stats.weightDelta === null ? '–' : `${stats.weightDelta > 0 ? '+' : ''}${stats.weightDelta} kg`,
+              'önceki tartıya göre'
+            ]
+          ]}
+        />
+        <table className="dz-weekTable">
+          <caption className="dz-srOnly">Son 7 günün antrenman ve öğün kayıtları</caption>
+          <thead>
+            <tr>
+              <td />
+              {stats.heat.map((h) => (
+                <th key={h.d} scope="col">
+                  {new Date(h.d + 'T12:00:00').toLocaleDateString(speechLang, { weekday: 'short' })}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ['Antrenman', 'workout'],
+              ['Öğün', 'meal']
+            ].map(([label, key]) => (
+              <tr key={key}>
+                <th scope="row">{label}</th>
+                {stats.heat.map((h) => (
+                  <td key={h.d} className={h[key] ? 'is-on' : ''}>
+                    {h[key] ? <Check size={16} role="img" aria-label="var" /> : <span aria-label="yok">·</span>}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </Card>
 
       {report && (
-        <Card tone="accent">
-          <div className="fx-reportHead">
-            <Ring value={report.score} size={76} stroke={8}>
+        <Card>
+          <div className="dz-reportHead">
+            <Ring value={report.score} size={76} stroke={7} color="var(--dz-up)">
               <b>{report.score}</b>
-              <small>puan</small>
             </Ring>
-            <div>
-              <span className="fx-eyebrow">
-                <Sparkles size={12} /> AI HAFTALIK RAPOR · {latestReport.day}
-              </span>
-              <h3>{report.headline}</h3>
+            <div className="dz-planHeader">
+              <div>
+                <p>
+                  AI haftalık rapor ·{' '}
+                  {new Date(latestReport.day + 'T12:00:00').toLocaleDateString(speechLang, { day: 'numeric', month: 'long' })}
+                </p>
+                <h3>{report.headline}</h3>
+              </div>
             </div>
           </div>
-
-          {report.diagnosis && (
-            <div className="fx-diagnosis">
-              <b>Teşhis</b>
-              <p>{report.diagnosis}</p>
-            </div>
-          )}
-
-          <div className="fx-grid2 fx-reportLists">
-            {report.wins?.length > 0 && (
-              <div>
-                <h4>
-                  <TrendingUp size={14} /> İyi gidenler
-                </h4>
-                <ul>{report.wins.map((w, i) => <li key={i}>{w}</li>)}</ul>
-              </div>
-            )}
-            {report.issues?.length > 0 && (
-              <div>
-                <h4>
-                  <AlertTriangle size={14} /> Dikkat
-                </h4>
-                <ul>{report.issues.map((w, i) => <li key={i}>{w}</li>)}</ul>
-              </div>
+          {report.diagnosis && <p className="dz-sub">{report.diagnosis}</p>}
+          <div className="dz-cols">
+            {[
+              ['İyi gidenler', report.wins],
+              ['Dikkat edilecekler', report.issues]
+            ].map(([label, rows]) =>
+              rows?.length ? (
+                <div key={label}>
+                  <h4 className="dz-h4">{label}</h4>
+                  <ul className="dz-bullets">{rows.map((w, i) => <li key={i}>{w}</li>)}</ul>
+                </div>
+              ) : null
             )}
           </div>
-
           {report.actions?.length > 0 && (
-            <div className="fx-actions">
-              <h4>
-                <Target size={14} /> Gelecek hafta için 3 aksiyon
-              </h4>
-              <ol>{report.actions.map((a, i) => <li key={i}>{a}</li>)}</ol>
+            <div>
+              <h4 className="dz-h4">Gelecek hafta yapılacaklar</h4>
+              <ol className="dz-bullets">{report.actions.map((a, i) => <li key={i}>{a}</li>)}</ol>
             </div>
           )}
         </Card>
       )}
 
-      {error && <div className="fx-alert fx-alert--error">{error}</div>}
+      {error && <p className="dz-msg dz-msg--error" role="alert">{error}</p>}
 
-      <button type="button" className="fx-btn fx-btn--primary fx-btn--block fx-btn--lg" onClick={generate} disabled={busy}>
-        {busy ? <Loader2 size={18} className="fx-spin" /> : <Sparkles size={18} />}
-        {busy ? 'Haftan analiz ediliyor…' : reportIsFresh ? 'Raporu güncelle' : 'Haftalık AI raporumu oluştur'}
+      <button type="button" className="fx-btn fx-btn--primary fx-btn--block" onClick={generate} disabled={busy}>
+        {busy && <Loader2 size={18} className="dz-spin" aria-hidden="true" />}
+        {busy ? 'Haftan inceleniyor…' : reportIsFresh ? 'Raporu güncelle' : 'Haftalık AI raporu oluştur'}
       </button>
+      <div className="dz-centerRow">
+        <AiQuotaNote />
+      </div>
       {stats.loggedDays < 3 && (
-        <p className="fx-muted fx-small fx-center">
-          İpucu: Daha isabetli bir teşhis için haftada en az 3 gün beslenme kaydı gir.
-        </p>
+        <p className="dz-footnote">Daha isabetli bir rapor için haftada en az 3 gün öğün kaydı gir.</p>
       )}
     </div>
   );

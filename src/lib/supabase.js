@@ -9,11 +9,13 @@ import { App as CapApp } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { createClient } from '@supabase/supabase-js';
 import { handleAuthDeepLink, markOAuthPending } from './authDeepLink.js';
-import { getStore, persist, setStoreUser } from './store.js';
+import { PRODUCTION_ORIGIN } from './apiBase.js';
+import { getCaptchaToken } from './captcha.js';
+import { claimGuestData, getStore, persist, setStoreUser } from './store.js';
+import { mergeStore, planUpload } from './syncMerge.js';
 
 const DEFAULT_URL = 'https://igxwxfowdabiyvbcgjjp.supabase.co';
 const DEFAULT_KEY = 'sb_publishable_QJM6xxpDpS49JTlq7OVl9A_MVLZLiJC';
-const DEFAULT_PUBLIC_ORIGIN = 'https://lighthearted-gaufre-61028a.netlify.app';
 
 function getAuthRedirectUrl(forOAuth = false) {
   let isNative = false;
@@ -25,7 +27,7 @@ function getAuthRedirectUrl(forOAuth = false) {
   if (isNative) {
     return forOAuth
       ? import.meta.env?.VITE_NATIVE_REDIRECT_URL || 'com.fitatelier.app://auth-callback'
-      : import.meta.env?.VITE_SITE_URL || DEFAULT_PUBLIC_ORIGIN;
+      : import.meta.env?.VITE_SITE_URL || PRODUCTION_ORIGIN;
   }
   if (typeof window === 'undefined') return undefined;
   return forOAuth
@@ -88,6 +90,7 @@ let currentUser = null;
 let authReady = false;
 let lastSyncAt = null;
 let lastSyncError = null;
+let passwordRecovery = false;
 
 /** @returns {{ inProgress: boolean, lastSyncAt: string|null, error: string|null }} */
 export function getSyncState() {
@@ -102,6 +105,24 @@ export const dispatchSyncChange = () => {
     window.dispatchEvent(new Event('fit-sync-change'));
   }
 };
+
+const PAGE_SIZE = 1000; // Supabase tek istekte en fazla 1000 satır döndürür
+const UPLOAD_CHUNK = 200;
+
+async function fetchAllRows(uid) {
+  const rows = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('fit_data')
+      .select('id, data, updated_at')
+      .eq('user_id', uid)
+      .order('id')
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    rows.push(...data);
+    if (data.length < PAGE_SIZE) return rows;
+  }
+}
 
 /**
  * Performs a two-way sync between local storage and Supabase 'fit_data' table.
@@ -120,104 +141,32 @@ export async function sync() {
   syncInProgress = true;
   dispatchSyncChange();
 
+  const uid = currentUser.id;
+  const userChanged = () => currentUser?.id !== uid;
+
   try {
-    const { data, error } = await supabase
-      .from('fit_data')
-      .select('id, data, updated_at')
-      .eq('user_id', currentUser.id);
+    const remote = await fetchAllRows(uid);
+    if (userChanged()) return;
 
-    if (error) {
-      throw error;
+    const { upload, remove } = planUpload(getStore(), remote);
+    for (let i = 0; i < upload.length; i += UPLOAD_CHUNK) {
+      const rows = upload.slice(i, i + UPLOAD_CHUNK).map(({ id, data, updated_at }) => ({ id, user_id: uid, data, updated_at }));
+      const { error } = await supabase.from('fit_data').upsert(rows);
+      if (error) throw error;
     }
-
-    const existingRemote = new Map((data || []).map(row => [row.id, row]));
-    const store = getStore();
-
-    // Map local state into comparable rows
-    const localRows = [
-      ...store.records.map(r => ({
-        id: r.id,
-        data: { kind: 'record', value: r },
-        updated_at: r.modified || r.created
-      })),
-      ...store.deleted.map(d => ({
-        id: 'del:' + d.id,
-        data: { kind: 'deletion', value: d },
-        updated_at: d.modified
-      })),
-      ...Object.entries(store.settings).map(([k, v]) => ({
-        id: 'setting:' + k,
-        data: { kind: 'setting', key: k, value: v.value },
-        updated_at: v.modified
-      }))
-    ];
-
-    const localMap = new Map(localRows.map(row => [row.id, row]));
-    const toUpload = [];
-
-    // Compare remote records with local records
-    for (const [id, remote] of existingRemote) {
-      const local = localMap.get(id);
-      const remoteTime = Date.parse(remote.updated_at || 0);
-      const localTime = Date.parse(local?.updated_at || 0);
-
-      if (!local || remoteTime > localTime) {
-        localMap.set(id, remote);
-      } else if (localTime > remoteTime) {
-        toUpload.push(local);
-      }
+    // Kullanıcının sildiği kayıtların içeriği bulutta da kalmasın; silme işareti diğer cihazlar için durur
+    for (let i = 0; i < remove.length; i += UPLOAD_CHUNK) {
+      const { error } = await supabase
+        .from('fit_data')
+        .delete()
+        .eq('user_id', uid)
+        .in('id', remove.slice(i, i + UPLOAD_CHUNK));
+      if (error) throw error;
     }
+    if (userChanged()) return;
 
-    // Records existing only locally need to be uploaded
-    for (const [id, local] of localMap) {
-      if (!existingRemote.has(id)) {
-        toUpload.push(local);
-      }
-    }
-
-    // Upload records if needed
-    if (toUpload.length > 0) {
-      const { error: upsertError } = await supabase.from('fit_data').upsert(
-        toUpload.map(item => ({
-          id: item.id,
-          user_id: currentUser.id,
-          data: item.data,
-          updated_at: item.updated_at
-        }))
-      );
-      if (upsertError) {
-        throw upsertError;
-      }
-    }
-
-    // Reconstruct merged local store state
-    const mergedState = {
-      settings: {},
-      records: [],
-      deleted: []
-    };
-
-    for (const row of localMap.values()) {
-      const itemData = row.data;
-      if (!itemData) continue;
-
-      if (itemData.kind === 'record') {
-        mergedState.records.push(itemData.value);
-      } else if (itemData.kind === 'deletion') {
-        mergedState.deleted.push(itemData.value);
-      } else if (itemData.kind === 'setting') {
-        mergedState.settings[itemData.key] = {
-          value: itemData.value,
-          modified: row.updated_at
-        };
-      }
-    }
-
-    // Filter out deleted records by tombstone IDs
-    const tombstoneIds = new Set(mergedState.deleted.map(d => d.id));
-    mergedState.records = mergedState.records.filter(r => !tombstoneIds.has(r.id));
-
-    persist(mergedState);
+    // Yükleme sürerken eklenen kayıtlar kaybolmasın diye deponun güncel haliyle birleştirilir
+    persist(mergeStore(getStore(), remote));
     lastSyncAt = new Date().toISOString();
     lastSyncError = null;
   } catch (err) {
@@ -292,12 +241,17 @@ export async function signup(email, password, fullName = '') {
     email,
     password,
     options: {
+      captchaToken: await getCaptchaToken(),
       data: fullName ? { full_name: fullName } : undefined,
       emailRedirectTo: getAuthRedirectUrl(false)
     }
   });
   if (error) {
     throw error;
+  }
+  // Supabase kayıtlı e-postada hata vermez, kimliği boş sahte bir kullanıcı döndürür
+  if (data?.user && !data.session && data.user.identities?.length === 0) {
+    throw new Error('User already registered');
   }
 
   const saveInitialName = () => {
@@ -313,6 +267,7 @@ export async function signup(email, password, fullName = '') {
 
   if (data?.session?.user) {
     currentUser = data.session.user;
+    claimGuestData(currentUser.id);
     setStoreUser(currentUser.id);
     saveInitialName();
     dispatchSyncChange();
@@ -327,6 +282,7 @@ export async function signup(email, password, fullName = '') {
       localStorage.setItem('fit-local-session-user', JSON.stringify(tempUser));
     }
     currentUser = tempUser;
+    claimGuestData(tempUser.id);
     setStoreUser(tempUser.id);
     saveInitialName();
     dispatchSyncChange();
@@ -346,7 +302,11 @@ export async function signin(email, password) {
     throw new Error('Önce Supabase yapılandırılmalı (.env dosyasını kontrol edin).');
   }
 
-  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+    options: { captchaToken: await getCaptchaToken() }
+  });
   if (error) {
     throw error;
   }
@@ -409,6 +369,9 @@ export function continueAsLocalUser(name = '') {
   return localUser;
 }
 
+/** Google veya Apple ile az önce açılmış hesap: misafirken girilen kayıtlar bu hesaba taşınır */
+const isNewAccount = (user) => Boolean(user?.created_at) && Date.now() - Date.parse(user.created_at) < 10 * 60 * 1000;
+
 let nativeLinkListenerBound = false;
 
 function setupNativeDeepLinkListener() {
@@ -461,6 +424,7 @@ export function setupAuthListener() {
     const supaUser = data?.session?.user || null;
     if (supaUser) {
       currentUser = supaUser;
+      if (isNewAccount(supaUser)) claimGuestData(supaUser.id);
       setStoreUser(currentUser.id);
       authReady = true;
       dispatchSyncChange();
@@ -485,11 +449,15 @@ export function setupAuthListener() {
     dispatchSyncChange();
   });
 
-  supabase.auth.onAuthStateChange((_event, session) => {
+  supabase.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') passwordRecovery = true;
     const nextUser = session?.user || getSavedLocalUser() || null;
     const changed = (nextUser?.id || null) !== (currentUser?.id || null);
     currentUser = nextUser;
-    if (changed) setStoreUser(currentUser?.id || null);
+    if (changed) {
+      if (isNewAccount(session?.user)) claimGuestData(session.user.id);
+      setStoreUser(currentUser?.id || null);
+    }
     authReady = true;
     dispatchSyncChange();
     if (currentUser && !currentUser.isLocal && changed) {
@@ -500,10 +468,11 @@ export function setupAuthListener() {
 
 /**
  * Oturum durumu (senkron). App bileşeni 'fit-sync-change' olayında bunu okur.
- * @returns {{ ready: boolean, user: object|null }}
+ * passwordRecovery: kullanıcı şifre sıfırlama bağlantısından geldi, yeni şifre belirlemeli
+ * @returns {{ ready: boolean, user: object|null, passwordRecovery: boolean }}
  */
 export function getAuthState() {
-  return { ready: authReady, user: currentUser };
+  return { ready: authReady, user: currentUser, passwordRecovery };
 }
 
 /**
@@ -571,10 +540,25 @@ export async function signinWithApple() {
  */
 export async function resetPassword(email) {
   if (!supabase) throw new Error('Supabase yapılandırılmamış.');
+  // Bağlantı, isteği başlatan uygulamaya dönmeli: PKCE kodu yalnızca orada çözülebilir
+  const isNative = Boolean(Capacitor?.isNativePlatform?.());
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: getAuthRedirectUrl(false)
+    captchaToken: await getCaptchaToken(),
+    redirectTo: getAuthRedirectUrl(isNative)
   });
   if (error) throw error;
+  if (isNative) markOAuthPending(Date.now(), 60 * 60 * 1000);
+}
+
+export async function updatePassword(password) {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+/** Yeni şifre ekranını kapatır. */
+export function finishPasswordRecovery() {
+  passwordRecovery = false;
+  dispatchSyncChange();
 }
 
 /**
@@ -600,31 +584,17 @@ export async function deleteAccount() {
   }
 
   try {
-    const keysToRemove = [
-      'fit-ai-consent-v1',
-      `fit-pwa-local-v1:${uid}`,
-      `fit-ai-membership-v1:${uid}`,
-      `fit-daily-quests-v1:${uid}`,
-      LOCAL_USER_KEY,
-      'fit-daily-quests-v1',
-      'fit-ai-membership-v1',
-      'fit-active-user-id',
-      'fit-pending-family-code',
-      'fit-pending-buddy-nutrition-v1',
-      'fit-custom-barcodes-v1',
-      'fit-progress-photos-v1',
-      'fit-gym-squad-v2',
-      'fit-squad-wager-stake-v1'
-    ];
-    for (const k of keysToRemove) {
-      localStorage.removeItem(k);
+    // Cihaz tercihleri (dil, tema) dışında uygulamanın yazdığı her şey silinir.
+    // Aynı cihazdaki başka hesapların deposu (fit-pwa-local-v1:<id>) yerinde kalır.
+    const KEEP = ['fit-lang-v1', 'fit-theme', 'fit-theme-mode', 'fit-legacy-owner', 'fit-pwa-local-v1', 'fit-family-registry-v1', 'fit_supabase_url', 'fit_supabase_key'];
+    for (const k of Object.keys(localStorage)) {
+      const [base, owner] = k.split(':');
+      if (!k.startsWith('fit') || KEEP.includes(k)) continue;
+      if (!owner || owner === uid) localStorage.removeItem(k);
     }
     if (localStorage.getItem('fit-legacy-owner') === uid || isLocal) {
       localStorage.removeItem('fit-pwa-local-v1');
       localStorage.removeItem('fit-legacy-owner');
-    }
-    if (localStorage.getItem('fit-local-user-v1')) {
-      localStorage.removeItem('fit-local-user-v1');
     }
     // Yerel Aile Planı kayıt defterinden kullanıcıyı temizle
     const rawFam = localStorage.getItem('fit-family-registry-v1');

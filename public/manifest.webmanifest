@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "FIT. ATELIER — Performans & Atletik Koçluk",
+  "name": "FIT. ATELIER",
   "short_name": "FIT. ATELIER",
-  "description": "Elit atletik antrenman, Casey Butt genetik kas tavanı, hipertrofi tempo metronomu, yapay zeka makro ve resmi sporcu lisansı stüdyosu.",
+  "description": "Ev ve salon için antrenman programları, öğün takibi ve yapay zekâ koçu.",
   "lang": "tr",
   "start_url": "/",
   "scope": "/",
@@ -10,8 +10,8 @@
   "display_override": ["standalone", "minimal-ui", "window-controls-overlay"],
   "orientation": "portrait",
   "prefer_related_applications": false,
-  "background_color": "#080b0f",
-  "theme_color": "#080b0f",
+  "background_color": "#0b0d10",
+  "theme_color": "#0b0d10",
   "categories": ["fitness", "health", "lifestyle", "sports"],
   "icons": [
     {
@@ -35,23 +35,23 @@
   ],
   "shortcuts": [
     {
-      "name": "Günün Antrenmanı",
+      "name": "Günün antrenmanı",
       "short_name": "Antrenman",
-      "description": "Bugünkü canlı seansa ve tempo metronomuna başla",
+      "description": "Bugünkü antrenmana başla",
       "url": "/#training",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Hızlı Makro & Su",
+      "name": "Öğün ekle",
       "short_name": "Beslenme",
-      "description": "Öğün, protein ve hidrasyon kaydet",
+      "description": "Öğün ve makro kaydı",
       "url": "/#nutrition",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     },
     {
-      "name": "Laboratuvar & Araçlar",
-      "short_name": "Laboratuvar",
-      "description": "Genetik potansiyel, 1RM ve biyometrik hesaplayıcılar",
+      "name": "Araçlar",
+      "short_name": "Araçlar",
+      "description": "1RM, oruç ve kalori hesaplayıcıları",
       "url": "/#tools",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }

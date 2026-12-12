@@ -1,70 +1,231 @@
 /* coach ekranına ait stiller. tools/css-move.mjs ile eski dosyalardan taşındı. */
-.fx-rowEnd { display: flex; justify-content: flex-end; }
-.fx-statGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-.fx-stat { padding: 12px; border-radius: 14px; background: var(--fx-surface-2); display: flex; flex-direction: column; gap: 4px; }
-.fx-stat svg { color: var(--fx-accent); }
-.fx-stat b { font-size: 20px; }
-.fx-stat small { font-size: 12px; color: var(--fx-muted); }
-.fx-heat { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-top: 14px; }
-.fx-heatDay { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.fx-heatDay .dot { width: 100%; height: 10px; border-radius: 4px; background: var(--fx-track); }
-.fx-heatDay .dot.on { background: var(--fx-accent); }
-.fx-heatDay .dot.meal.on { background: var(--fx-info); }
-.fx-heatDay small { font-size: 11px; color: var(--fx-muted); text-transform: uppercase; }
-.fx-reportHead { display: flex; gap: 16px; align-items: center; }
-.fx-reportHead h3 { margin: 6px 0 0; font-size: 18px; line-height: 1.3; }
-.fx-diagnosis { margin-top: 16px; padding: 14px; border-radius: 14px; background: var(--fx-surface-2); }
-.fx-diagnosis b { font-size: 13px; color: var(--fx-warn); }
-.fx-diagnosis p { margin: 6px 0 0; line-height: 1.55; font-size: 14px; }
-.fx-reportLists { margin-top: 14px; }
-.fx-reportLists h4,
-.fx-actions h4 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 14px; }
-.fx-reportLists ul,
-.fx-actions ol { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.55; color: var(--fx-muted); }
-.fx-actions { margin-top: 14px; padding: 14px; border-radius: 14px; background: var(--fx-accent-soft); }
-.fx-actions h4 { color: var(--fx-accent); }
-.fx-actions ol { color: var(--fx-text); }
-.fx-reminderGrid {
-  display: grid;
-  gap: 8px;
+
+/* =====================================================================
+   Koç, rapor, vücut ve alışkanlık ekranları (dz)
+   ===================================================================== */
+.dz-srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
-.fx-reminderItem {
+.dz-centerRow {
+  display: flex;
+  justify-content: center;
+}
+.dz-chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--dz-s4);
+  padding: var(--dz-s4);
+}
+.dz-chat > .dz-linkBtn {
+  justify-self: start;
+  margin: 0;
+  padding: 0;
+}
+.dz-chatHead {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--fx-surface-2);
-  border: 1.5px solid var(--fx-border);
-  color: inherit;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+}
+.dz-chatLog {
+  display: grid;
+  gap: var(--dz-s3);
+}
+.dz-bubble {
+  max-width: 88%;
+  justify-self: start;
+  padding: var(--dz-s3) var(--dz-s4);
+  border-radius: 4px var(--dz-r) var(--dz-r) var(--dz-r);
+  background: var(--dz-surface-2);
+  color: var(--dz-text);
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.dz-bubble p {
+  margin: 0;
+}
+.dz-bubble .fx-rich h4 {
+  margin: 0;
+  font-size: 15px;
+}
+.dz-bubble--user {
+  justify-self: end;
+  border-radius: var(--dz-r) 4px var(--dz-r) var(--dz-r);
+  background: var(--dz-text);
+  color: var(--dz-bg);
+}
+.dz-bubble--error {
+  background: var(--dz-accent-soft);
+}
+.dz-pill--text {
+  padding: var(--dz-s2) var(--dz-s4);
+  border-radius: var(--dz-r);
+  line-height: 1.35;
   text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
 }
-.fx-reminderItem.active {
-  border-color: rgba(179, 244, 111, 0.4);
-  background: var(--fx-accent-soft);
+.dz-chatForm {
+  display: flex;
+  align-items: center;
+  gap: var(--dz-s2);
 }
-.fx-reminderText {
+.dz-chatForm .dz-input {
   flex: 1;
   min-width: 0;
 }
-.fx-reminderText b {
+.dz-chatForm .fx-btn {
+  flex-shrink: 0;
+  width: 48px;
+  min-height: 48px !important;
+  padding: 0 !important;
+  justify-content: center;
+}
+.dz-weekTable {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 12px;
+  text-align: center;
+}
+.dz-weekTable th {
+  padding: var(--dz-s2) 0;
+  color: var(--dz-text-2);
+  font-weight: 500;
+}
+.dz-weekTable :is(th[scope='row'], thead td) {
+  width: 76px;
+  text-align: left;
+}
+.dz-weekTable td {
+  color: var(--dz-text-3);
+}
+.dz-weekTable td.is-on {
+  color: var(--dz-up);
+}
+.dz-weekTable svg {
+  display: inline-block;
+  vertical-align: middle;
+}
+.dz-reportHead {
+  display: flex;
+  align-items: center;
+  gap: var(--dz-s4);
+}
+.dz-reportHead .fx-ringLabel b {
+  font: 700 26px/1 var(--dz-font-display);
+}
+.dz-bullets {
+  display: grid;
+  gap: 6px;
+  margin: var(--dz-s2) 0 0;
+  padding-left: 20px;
+  color: var(--dz-text-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* Çizgi grafik */
+.dz-chart {
+  margin: 0;
+}
+.dz-chart figcaption {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--dz-s3);
+  margin-bottom: var(--dz-s2);
+}
+.dz-chart figcaption > span {
+  display: grid;
+  justify-items: end;
+}
+.dz-chart figcaption b {
+  color: var(--dz-text);
+  font: 700 24px/1.1 var(--dz-font-display);
+}
+.dz-chart small {
+  color: var(--dz-text-2);
+  font-size: 12px;
+}
+.dz-chart svg {
   display: block;
+  width: 100%;
+  height: 120px;
+  touch-action: pan-y;
+}
+.dz-chart .dz-footnote {
+  margin-top: var(--dz-s1);
+}
+.dz-chartGrid {
+  stroke: var(--dz-line);
+  stroke-width: 1;
+}
+.dz-chartCursor {
+  stroke: var(--dz-line-strong);
+  stroke-width: 1;
+}
+.dz-chartLine {
+  fill: none;
+  stroke: var(--dz-accent);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.dz-chartDot {
+  stroke: var(--dz-accent);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.dz-chartDot.is-active {
+  stroke: var(--dz-text);
+  stroke-width: 10;
+}
+.dz-chartAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--dz-s1);
+}
+
+/* Gelişim fotoğrafları */
+.dz-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--dz-s3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dz-photos li {
+  border: 1px solid var(--dz-line);
+  border-radius: var(--dz-r);
+  overflow: hidden;
+}
+.dz-photos img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+}
+.dz-photos li > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: var(--dz-s3);
+}
+.dz-photos small {
+  color: var(--dz-text-2);
   font-size: 13px;
 }
-.fx-reminderText small {
-  display: block;
-  font-size: 11px;
-  color: var(--fx-muted);
-  margin-top: 2px;
+.dz-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dz-s3);
 }
-.fx-reminderToggle {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--fx-surface);
-  border: 1px solid var(--fx-border);
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--fx-accent);
+.dz-compare img {
+  width: 100%;
+  border-radius: var(--dz-r);
 }

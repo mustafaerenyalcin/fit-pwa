@@ -3,7 +3,8 @@
 -- Supabase Dashboard -> SQL Editor -> New Query -> Çalıştırın.
 -- Her üye KENDİ hesabıyla (E-posta / Google / Apple) giriş yapar;
 -- sahip (owner) davet kodu veya bağlantı paylaşır, max 3 arkadaş katılır.
--- Tekrar çalıştırılması güvenlidir (idempotent).
+-- Yeniden çalıştırırsan ardından security_hardening, family_privacy, ai_quota_v2 ve
+-- release_hardening dosyalarını da sırayla yeniden çalıştır (bu dosya eski sürümleri geri yükler).
 -- =====================================================================
 
 -- 1) Aile / Squad Grupları

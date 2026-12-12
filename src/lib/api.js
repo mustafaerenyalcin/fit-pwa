@@ -4,37 +4,16 @@
  * API anahtarı ASLA istemcide bulunmaz; istek kullanıcının Supabase oturum token'ı ile doğrulanır.
  */
 
-import { Capacitor } from '@capacitor/core';
 import { createClient } from '@supabase/supabase-js';
 import { supabase, getAuthState, getCredentials } from './supabase.js';
 import { getLang } from './i18n.js';
-import { getSetting } from './store.js';
+import { getSetting, scopedKey } from './store.js';
+import { PRODUCTION_ORIGIN, functionUrl } from './apiBase.js';
+import { CaptchaError, getCaptchaToken } from './captcha.js';
+import { getAiQuota, recordAiUse, QUOTA_DEPLETED_MESSAGE } from './aiQuota.js';
 
-export const PRODUCTION_ORIGIN = 'https://lighthearted-gaufre-61028a.netlify.app';
-
-/**
- * Fonksiyonun tam adresi.
- * - Netlify'da yayınlanan sitede veya Vite dev sunucusunda: aynı origin
- * - Native mobil uygulama (Capacitor iOS/Android) veya file://: canlı Netlify fonksiyon adresi
- */
-export function getApiUrl() {
-  const envBase = import.meta.env.VITE_API_BASE;
-  if (envBase) return `${envBase.replace(/\/$/, '')}/.netlify/functions/fit-coach`;
-
-  let isNative = false;
-  try {
-    isNative = Boolean(Capacitor?.isNativePlatform?.());
-  } catch {
-    isNative = false;
-  }
-
-  if (!isNative && typeof window !== 'undefined') {
-    const { protocol } = window.location;
-    const isWeb = protocol === 'http:' || protocol === 'https:';
-    if (isWeb) return '/.netlify/functions/fit-coach';
-  }
-  return `${PRODUCTION_ORIGIN}/.netlify/functions/fit-coach`;
-}
+export { PRODUCTION_ORIGIN };
+export const getApiUrl = () => functionUrl('fit-coach');
 
 export class AiError extends Error {
   constructor(message, code) {
@@ -62,10 +41,13 @@ async function getGuestToken() {
     }
     const { data } = await guestClient.auth.getSession();
     if (data?.session?.access_token) return data.session.access_token;
-    const { data: anon, error } = await guestClient.auth.signInAnonymously();
+    const { data: anon, error } = await guestClient.auth.signInAnonymously({
+      options: { captchaToken: await getCaptchaToken() }
+    });
     if (error) return null;
     return anon?.session?.access_token || null;
-  } catch {
+  } catch (err) {
+    if (err instanceof CaptchaError) throw new AiError('Robot doğrulaması tamamlanmadı. Tekrar dene.', 'CAPTCHA');
     return null;
   }
 }
@@ -140,7 +122,7 @@ const CONSENT_TEXT = {
 
 export function hasAiConsent() {
   try {
-    return localStorage.getItem(AI_CONSENT_KEY) === 'granted';
+    return localStorage.getItem(scopedKey(AI_CONSENT_KEY)) === 'granted';
   } catch {
     return false;
   }
@@ -148,7 +130,7 @@ export function hasAiConsent() {
 
 export function revokeAiConsent() {
   try {
-    localStorage.removeItem(AI_CONSENT_KEY);
+    localStorage.removeItem(scopedKey(AI_CONSENT_KEY));
   } catch {
     /* yoksay */
   }
@@ -160,43 +142,39 @@ function askAiConsent() {
   const lang = String(getLang() || 'tr').slice(0, 2);
   const tx = CONSENT_TEXT[lang] || CONSENT_TEXT.en;
   return new Promise((resolve) => {
-    const overlay = document.createElement('div');
-    overlay.setAttribute('role', 'dialog');
-    overlay.setAttribute('aria-modal', 'true');
-    overlay.style.cssText =
-      'position:fixed;inset:0;z-index:2147483000;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:20px;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));';
-    const box = document.createElement('div');
-    box.style.cssText =
-      'max-width:420px;width:100%;background:#11151b;color:#eef2f6;border:1px solid rgba(255,255,255,.12);border-radius:18px;padding:22px;font:14px/1.5 system-ui,-apple-system,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.5);';
-    const h = document.createElement('h3');
-    h.textContent = tx.title;
-    h.style.cssText = 'margin:0 0 10px;font-size:17px;';
-    const p = document.createElement('p');
-    p.textContent = tx.body;
-    p.style.cssText = 'margin:0 0 12px;opacity:.88;';
-    const a = document.createElement('a');
-    a.textContent = tx.privacy;
+    const el = (tag, className, text) => {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text) node.textContent = text;
+      return node;
+    };
+    // React ağacının dışında açılır: istek hangi ekrandan gelirse gelsin onay alınır
+    const overlay = el('div', 'fx-modalBackdrop dz-consent');
+    const box = el('div', 'fx-modal dz-modal');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-labelledby', 'fit-consent-title');
+    const head = el('header', 'dz-modalHead');
+    const title = el('h3', '', tx.title);
+    title.id = 'fit-consent-title';
+    const titleWrap = el('div');
+    titleWrap.append(title);
+    head.append(titleWrap);
+    const body = el('div', 'dz-modalBody dz-stack');
+    const a = el('a', 'dz-textLink', tx.privacy);
     a.href = `${PRODUCTION_ORIGIN}/gizlilik.html`;
     a.target = '_blank';
     a.rel = 'noopener';
-    a.style.cssText = 'color:#7dd3fc;display:inline-block;margin-bottom:16px;';
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;gap:10px;justify-content:flex-end;';
-    const btn = (label, primary) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = label;
-      b.style.cssText = `min-height:44px;padding:0 16px;border-radius:12px;border:1px solid rgba(255,255,255,.16);font-weight:600;cursor:pointer;${
-        primary ? 'background:#eef2f6;color:#0b0e12;' : 'background:transparent;color:#eef2f6;'
-      }`;
-      return b;
-    };
-    const no = btn(tx.decline, false);
-    const yes = btn(tx.accept, true);
+    body.append(el('p', 'dz-sub', tx.body), a);
+    const row = el('footer', 'dz-modalFoot dz-btnRow');
+    const no = el('button', 'fx-btn fx-btn--ghost', tx.decline);
+    const yes = el('button', 'fx-btn fx-btn--primary', tx.accept);
+    no.type = 'button';
+    yes.type = 'button';
     const done = (ok) => {
       if (ok) {
         try {
-          localStorage.setItem(AI_CONSENT_KEY, 'granted');
+          localStorage.setItem(scopedKey(AI_CONSENT_KEY), 'granted');
         } catch {
           /* yoksay */
         }
@@ -206,8 +184,20 @@ function askAiConsent() {
     };
     no.onclick = () => done(false);
     yes.onclick = () => done(true);
+    overlay.onkeydown = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        done(false);
+      } else if (e.key === 'Tab') {
+        // Odak iki düğme ve bağlantı arasında döner
+        const stops = [a, no, yes];
+        const i = stops.indexOf(document.activeElement);
+        e.preventDefault();
+        stops[(i + (e.shiftKey ? -1 : 1) + stops.length) % stops.length].focus();
+      }
+    };
     row.append(no, yes);
-    box.append(h, p, a, row);
+    box.append(head, body, row);
     overlay.append(box);
     document.body.append(overlay);
     yes.focus();
@@ -228,6 +218,10 @@ export function getAiDeclinedMessage() {
 export async function callAI(mode, payload = {}) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     throw new AiError('İnternet bağlantısı yok. AI özellikleri için çevrimiçi olmalısın.', 'OFFLINE');
+  }
+
+  if (getAiQuota().remaining <= 0) {
+    throw new AiError(QUOTA_DEPLETED_MESSAGE, 'QUOTA');
   }
 
   const consented = await askAiConsent();
@@ -261,9 +255,14 @@ export async function callAI(mode, payload = {}) {
     /* boş yanıt */
   }
 
+  if (resp.status === 429) {
+    if (body.code === 'QUOTA') recordAiUse(0);
+    throw new AiError(body.code === 'QUOTA' ? QUOTA_DEPLETED_MESSAGE : body.error || 'Çok sık istek gönderildi. Biraz bekle.', body.code || '429');
+  }
   if (!resp.ok) {
     throw new AiError(body.error || `AI isteği başarısız (${resp.status}).`, body.code || String(resp.status));
   }
+  recordAiUse(body.remaining);
   return body;
 }
 

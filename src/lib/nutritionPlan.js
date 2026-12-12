@@ -1134,10 +1134,10 @@ export function decodeNutritionShareCode(rawInput) {
     if (!parsed || parsed.v !== 1 || typeof parsed.n !== 'string') return null;
 
     return {
-      userName: parsed.n,
-      programName: parsed.p || 'Beslenme Programı',
-      goalLabel: parsed.g || '',
-      userRequest: parsed.r || '',
+      userName: parsed.n.slice(0, 40),
+      programName: String(parsed.p || 'Beslenme Programı').slice(0, 80),
+      goalLabel: String(parsed.g || '').slice(0, 80),
+      userRequest: String(parsed.r || '').slice(0, 500),
       targets: {
         calories: Number(parsed.tc) || 2200,
         protein: Number(parsed.tp) || 140
@@ -1151,7 +1151,7 @@ export function decodeNutritionShareCode(rawInput) {
       },
       weeklyAvgAdherence: Number(parsed.wa) || 0,
       meals: Array.isArray(parsed.m)
-        ? parsed.m.map((it, idx) => ({
+        ? parsed.m.filter((it) => it && typeof it === 'object').slice(0, 10).map((it, idx) => ({
             slotId: `imp_${idx}`,
             category: String(it.c || 'Öğün'),
             time: String(it.t || ''),
@@ -1161,7 +1161,7 @@ export function decodeNutritionShareCode(rawInput) {
             status: it.s ? 'done' : 'pending'
           }))
         : [],
-      updatedAt: parsed.u || new Date().toISOString()
+      updatedAt: Number.isNaN(Date.parse(parsed.u)) ? new Date().toISOString() : String(parsed.u)
     };
   } catch {
     return null;

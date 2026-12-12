@@ -1,107 +1,54 @@
 /**
- * Daily Athletic Readiness & Recovery Engine (Whoop & Athlytic Equivalent)
- * Calculates a comprehensive 0-100 score based on:
- * 1. Sleep Quality & Duration (35%)
- * 2. Nutrition & Protein Synthesis Status (30%)
- * 3. Musculoskeletal Fatigue & Consecutive Training Days (25%)
- * 4. Cellular Hydration (10%)
+ * Günlük hazırlık skoru (0-100): uyku %35, dünkü protein %30, art arda antrenman günü %25, dünkü su %10.
+ * Girilmemiş veriler hesaba katılmaz. Uyku kaydı yoksa skor üretilmez (score: null).
  */
-
 import { today, formatDate } from './calculations.js';
 
-export function calculateReadiness(entries = { workout: [], meal: [], habit: [] }, profile = {}, target = {}) {
-  const currentDay = today();
-
-  // Get yesterday's date
+const daysAgo = (n) => {
   const d = new Date();
-  d.setDate(d.getDate() - 1);
-  const yesterday = formatDate(d);
+  d.setDate(d.getDate() - n);
+  return formatDate(d);
+};
+const step = (value, steps, rest) => steps.find(([min]) => value >= min)?.[1] ?? rest;
 
-  // 1. Sleep Factor (Target: 7-8 hours)
-  const todayHabit = entries.habit?.find((e) => e.day === currentDay)?.payload || {};
-  const yestHabit = entries.habit?.find((e) => e.day === yesterday)?.payload || {};
-  const sleepHours = Number(todayHabit.sleep || yestHabit.sleep || profile.sleep || 7.5);
+const ADVICE = {
+  PEAK: 'Dinlenmiş görünüyorsun. Ağır setler için uygun bir gün.',
+  OPTIMAL: 'Planlanan antrenmanı olduğu gibi yapabilirsin.',
+  RECOVERY: 'Yorgunluğun birikmiş olabilir. Bugün ağırlığı düşür ya da hafif hareket et.',
+  UNKNOWN: 'Skor için dün geceki uykunu gir.'
+};
 
-  let sleepScore = 75;
-  if (sleepHours >= 8) sleepScore = 100;
-  else if (sleepHours >= 7) sleepScore = 88;
-  else if (sleepHours >= 6) sleepScore = 70;
-  else sleepScore = 50;
+export function calculateReadiness(entries = {}, profile = {}, target = {}) {
+  const now = today();
+  const yesterday = daysAgo(1);
+  const habitOn = (day) => entries.habit?.find((e) => e.day === day)?.payload || {};
 
-  // 2. Nutrition & Protein Recovery Factor
-  const yestMeals = entries.meal?.filter((e) => e.day === yesterday) || [];
-  const yestProtein = yestMeals.reduce((acc, m) => acc + Number(m.payload?.protein || 0), 0);
-  const targetProtein = Number(target?.protein || 140);
+  const sleep = Number(habitOn(now).sleep || entries.checkin?.find((c) => c.day === now)?.payload?.sleep) || null;
+  const meals = entries.meal?.filter((e) => e.day === yesterday) || [];
+  const protein = meals.length ? meals.reduce((sum, m) => sum + Number(m.payload?.protein || 0), 0) : null;
+  const water = Number(habitOn(yesterday).water) || null;
+  let streak = 0;
+  while (streak < 5 && entries.workout?.some((w) => w.day === daysAgo(streak + 1))) streak++;
 
-  let nutritionScore = 80;
-  if (yestMeals.length > 0) {
-    const proteinRatio = yestProtein / targetProtein;
-    if (proteinRatio >= 0.9) nutritionScore = 100;
-    else if (proteinRatio >= 0.7) nutritionScore = 80;
-    else nutritionScore = 60;
-  }
-
-  // 3. Training Fatigue & Central Nervous System (CNS) Load
-  // Count consecutive training days up to yesterday
-  let consecutiveDays = 0;
-  for (let i = 1; i <= 5; i++) {
-    const checkDate = new Date();
-    checkDate.setDate(checkDate.getDate() - i);
-    const iso = formatDate(checkDate);
-    const trained = entries.workout?.some((w) => w.day === iso);
-    if (trained) consecutiveDays++;
-    else break;
-  }
-
-  let fatigueScore = 95;
-  if (consecutiveDays === 0) fatigueScore = 100; // Well rested
-  else if (consecutiveDays === 1) fatigueScore = 90;
-  else if (consecutiveDays === 2) fatigueScore = 80;
-  else if (consecutiveDays >= 3) fatigueScore = 65; // High accumulated fatigue
-
-  // 4. Hydration Factor
-  const water = Number(todayHabit.water || 0);
-  const waterTarget = Number(target?.water || 2500);
-  const hydrationScore = Math.min(100, Math.round((water / waterTarget) * 100) || 75);
-
-  // Weighted Composite Score
-  const rawScore = Math.round(
-    sleepScore * 0.35 +
-    nutritionScore * 0.30 +
-    fatigueScore * 0.25 +
-    hydrationScore * 0.10
-  );
-
-  const score = Math.max(30, Math.min(99, rawScore));
-
-  let tier = 'OPTIMAL';
-  let tierLabel = 'Optimum Antrenman Hazırlığı';
-  let color = '#059669';
-  let advice = 'Vücudun standart hipertrofi ve hacim antrenmanı için dengeli durumda.';
-
-  if (score >= 85) {
-    tier = 'PEAK';
-    tierLabel = 'Zirve Atletik Form (PR Günü)';
-    color = '#0284c7';
-    advice = 'Sinir sistemin ve kas depoların tamamen yenilendi! Bugün ağır ağırlıklar ve yeni PR denemek için harika bir gün.';
-  } else if (score < 70) {
-    tier = 'RECOVERY';
-    tierLabel = 'Aktif Toparlanma / Deload Önerilir';
-    color = '#d97706';
-    advice = 'Birikmiş kas yorgunluğu veya uyku eksiği tespit edildi. Bugün RPE 7 sınırında kalın veya kardiyo/mobiliteye odaklanın.';
-  }
+  const parts = [
+    [0.35, sleep && step(sleep, [[8, 100], [7, 88], [6, 70]], 50)],
+    [0.3, protein !== null && step(protein / Number(target?.protein || 140), [[0.9, 100], [0.7, 80]], 60)],
+    [0.25, [100, 90, 80][streak] ?? 65],
+    [0.1, water && Math.min(100, (water / Number(target?.water || 2500)) * 100)]
+  ].filter(([, score]) => score);
+  const weight = parts.reduce((sum, [w]) => sum + w, 0);
+  const score = sleep ? Math.round(parts.reduce((sum, [w, value]) => sum + w * value, 0) / weight) : null;
+  const tier = score === null ? 'UNKNOWN' : score >= 85 ? 'PEAK' : score < 70 ? 'RECOVERY' : 'OPTIMAL';
 
   return {
     score,
     tier,
-    tierLabel,
-    color,
-    advice,
+    advice: ADVICE[tier],
     factors: {
-      sleep: { val: `${sleepHours}s`, score: sleepScore, label: 'Uyku Kalitesi' },
-      nutrition: { val: `${Math.round(yestProtein)}g`, score: nutritionScore, label: 'Protein Sentezi' },
-      fatigue: { val: `${consecutiveDays} Gün`, score: fatigueScore, label: 'Kümülatif Yük' },
-      hydration: { val: `${(water / 1000).toFixed(1)}L`, score: hydrationScore, label: 'Hidrasyon' }
+      sleep: sleep && `${sleep} sa`,
+      protein: protein !== null && `${Math.round(protein)} g`,
+      streak,
+      water: water && `${(water / 1000).toFixed(1)} L`
     }
   };
 }

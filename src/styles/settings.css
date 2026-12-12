@@ -1,293 +1,106 @@
 /* settings ekranına ait stiller. tools/css-move.mjs ile eski dosyalardan taşındı. */
-.fx-syncInfo { display: flex; gap: 10px; align-items: center; min-width: 0; }
-.fx-syncInfo b { display: block; font-size: 14px; }
-.fx-syncInfo small { display: block; font-size: 12px; color: var(--fx-muted); }
-.fx-install { display: flex; gap: 12px; align-items: flex-start; color: var(--fx-muted); font-size: 14px; line-height: 1.5; }
-.fx-install p { margin: 0; }
-.fx-install svg { color: var(--fx-accent); flex-shrink: 0; }
-.fx-listLinks { display: flex; flex-direction: column; }
-.fx-listLinks a,
-.fx-listLinks button {
-  display: flex;
+
+/* Profil resmi */
+.dz-avatar {
+  display: inline-flex;
+  flex: none;
   align-items: center;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 4px;
-  border: 0;
-  border-bottom: 1px solid var(--fx-border);
-  background: transparent;
-  color: var(--fx-text);
-  font-size: 15px;
-  text-decoration: none;
-  cursor: pointer;
-  text-align: left;
-}
-.fx-listLinks > :last-child { border-bottom: 0; }
-.fx-listLinks .danger { color: var(--fx-danger); }
-.fx-langGrid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-}
-@media (min-width: 560px) {
-.fx-langGrid {
-    grid-template-columns: repeat(4, 1fr);
-  }
-}
-.fx-langCardBtn {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: var(--fx-surface-2);
-  border: 1.5px solid var(--fx-border);
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: border-color 0.15s, background 0.15s;
-}
-.fx-langCardBtn.active {
-  border-color: var(--fx-accent);
-  background: var(--fx-accent-soft);
-}
-.fx-langFlag {
-  font-size: 22px;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #c2410c;
+  color: #fff;
+  font-weight: 700;
   line-height: 1;
 }
-.fx-langCardBtn b {
-  display: block;
-  font-size: 13px;
-}
-.fx-langCardBtn small {
-  display: block;
-  font-size: 11px;
-  color: var(--fx-muted);
-}
-.fx-recalibrateBanner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 18px 20px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, rgba(255, 77, 28, 0.14), #16161b 75%);
-  border: 1px solid rgba(255, 77, 28, 0.35);
-  margin-bottom: 16px;
-}
-.fx-recalibrateBanner h4 {
-  margin: 0 0 4px;
-  font-size: 15px;
-  font-weight: 700;
-}
-.fx-recalibrateBanner p {
-  margin: 0;
-  font-size: 13px;
-  color: var(--fx-muted);
-}
-.fx-avatarPickerBox {
-  padding: 18px 20px;
-  border-radius: 18px;
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  margin-bottom: 18px;
-}
-.fx-avatarPickerHero {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-.fx-avatarPreviewCircle {
-  position: relative;
-  width: 82px;
-  height: 82px;
-  min-width: 82px;
-  border-radius: 50%;
-  overflow: visible;
-}
-.fx-avatarImg,
-.fx-avatarPresetPreview,
-.fx-avatarInitials {
-  width: 100%;
-  height: 100%;
-  border-radius: 50%;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid rgba(255, 77, 28, 0.6);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.5);
-}
-.fx-avatarImg {
-  object-fit: cover;
-}
-.fx-avatarInitials {
-  background: linear-gradient(135deg, #ff4d1c, #ff7a50);
-  color: #fff;
-  font-size: 32px;
-  font-weight: 800;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-}
-.fx-avatarPresetPreview {
-  font-size: 34px;
-}
-.fx-avatarUploadTrigger {
-  position: absolute;
-  bottom: 0;
-  right: -2px;
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: #ff4d1c;
-  color: #fff;
-  border: 2px solid #09090b;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  box-shadow: 0 4px 10px rgba(255, 77, 28, 0.4);
-  transition: transform 0.15s ease;
-}
-.fx-avatarUploadTrigger:hover {
-  transform: scale(1.1);
-}
-.fx-avatarPickerMeta h4 {
-  margin: 0 0 4px 0;
-  font-size: 17px;
-  font-weight: 800;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-}
-.fx-avatarPickerMeta p {
-  margin: 0 0 12px 0;
-  font-size: 13px;
-  color: var(--fx-muted);
-}
-.fx-avatarBtnRow {
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-.fx-presetAvatarsSection {
-  margin-top: 16px;
-  padding-top: 14px;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-.fx-presetAvatarsGrid {
+.dz-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.dz-avatarRow { display: flex; align-items: center; gap: var(--dz-s4); }
+.dz-swatches { display: flex; flex-wrap: wrap; gap: var(--dz-s3); }
+.dz-swatch {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  margin-top: 10px;
-}
-@media (max-width: 600px) {
-.fx-presetAvatarsGrid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-.fx-presetAvatarBtn {
-  position: relative;
-  height: 52px;
-  border-radius: 14px;
-  border: 1.5px solid;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 22px;
-  transition: all 0.18s ease;
-}
-.fx-presetAvatarBtn:hover {
-  transform: translateY(-2px);
-}
-.fx-presetAvatarBtn.selected {
-  box-shadow: 0 0 0 2px var(--fx-surface), 0 0 0 4px #ff4d1c;
-}
-.fx-presetCheck {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  background: #ff4d1c;
-  color: #fff;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
   border-radius: 50%;
-  padding: 1px;
+  color: #fff;
+  cursor: pointer;
 }
-.fx-membershipCard {
-  background: linear-gradient(135deg, rgba(20, 24, 38, 0.95), rgba(12, 14, 22, 0.95));
-  border: 1px solid rgba(245, 196, 81, 0.35);
-  border-radius: 18px;
-  padding: 18px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 24px rgba(245, 196, 81, 0.1);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
+.dz-swatch[aria-pressed='true'] { outline: 2px solid var(--dz-text); outline-offset: 2px; }
+.dz-swatch:focus-visible { outline: 2px solid var(--dz-accent); outline-offset: 2px; }
+.dz-row.is-danger, .dz-row.is-danger b { color: var(--fx-danger); }
+.dz-btnDanger { background: #b42318; border-color: #b42318; color: #fff; }
+.dz-factsBody { margin: 0; padding: 0 var(--dz-s4) var(--dz-s4); }
+.dz-factsBody a { color: var(--dz-text); }
+.dz-bullets.dz-factsBody { padding-left: calc(var(--dz-s4) + 18px); }
+/* Arkadaş listesi */
+.dz-friend { display: grid; gap: var(--dz-s2); padding: var(--dz-s3) 0; list-style: none; }
+.dz-friend + .dz-friend { border-top: 1px solid var(--dz-line); }
+.dz-friendActions { display: flex; flex-wrap: wrap; gap: var(--dz-s2) var(--dz-s4); }
+
+/* Giriş, kurulum ve hata ekranı */
+.dz-auth {
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-items: start;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--dz-s6)) var(--dz-s4) calc(env(safe-area-inset-bottom, 0px) + var(--dz-s6));
+  background: var(--dz-bg);
+  color: var(--dz-text);
+  font-family: var(--dz-font);
 }
-.fx-membershipStatusCol {
+.dz-authBox { width: 100%; max-width: 420px; }
+.dz-authLogo { margin: 0; }
+.dz-authTitle { margin: 0 0 var(--dz-s2); font: 700 40px/1 var(--dz-font-display); color: var(--dz-text); text-wrap: balance; outline: none; }
+.dz-authFoot { display: grid; gap: var(--dz-s2); justify-items: center; }
+.dz-pw { position: relative; }
+.dz-pw .dz-input { padding-right: 52px; }
+.dz-pw > .dz-iconBtn { position: absolute; right: 2px; top: 27px; border: 0; background: none; }
+.dz-or { display: flex; align-items: center; gap: var(--dz-s3); margin: 0; color: var(--dz-text-3); font-size: 13px; }
+.dz-or::before, .dz-or::after { content: ''; flex: 1; height: 1px; background: var(--dz-line); }
+.dz-setup { position: fixed; inset: 0; z-index: 900; overflow-y: auto; background: var(--dz-bg); color: var(--dz-text); font-family: var(--dz-font); }
+.dz-setupBox {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--dz-s4);
+  width: 100%;
+  max-width: 520px;
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: calc(env(safe-area-inset-top, 0px) + var(--dz-s2)) var(--dz-s4) calc(env(safe-area-inset-bottom, 0px) + var(--dz-s4));
 }
-.fx-membershipBadgeRow {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.dz-setupHead { display: flex; align-items: center; gap: var(--dz-s2); }
+.dz-setupHead .dz-bar { flex: 1; }
+.dz-setupHead .dz-iconBtn { border: 0; background: none; }
+.dz-setupCount { min-width: 44px; text-align: center; color: var(--dz-text-2); }
+.dz-setupBody { flex: 1; align-content: start; }
+
+/* Hızlı ekleme düğmesi ve arama */
+.dz-quick { position: fixed; z-index: 55; right: 16px; bottom: calc(env(safe-area-inset-bottom, 0px) + 92px); display: grid; justify-items: end; gap: var(--dz-s2); }
+.dz-fab {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: var(--dz-r);
+  background: var(--dz-accent);
+  color: var(--dz-on-accent);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.35);
+  cursor: pointer;
 }
-.fx-membershipBadge {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  letter-spacing: 0.8px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-}
-.fx-membershipBadge.free {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #cbd5e1;
-}
-.fx-membershipBadge.pro {
-  background: rgba(245, 196, 81, 0.18);
-  border: 1px solid rgba(245, 196, 81, 0.45);
-  color: #f5c451;
-}
-.fx-membershipCard h4 {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: #fff;
-}
-.fx-membershipCard p {
-  margin: 0;
-  font-size: 12px;
-  color: var(--fx-muted);
-}
-.fx-creditLinksRow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 2px;
-}
-.fx-creditLinkPill {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
-  text-decoration: none;
-  background: rgba(15, 23, 42, 0.06);
-  border: 1px solid rgba(15, 23, 42, 0.1);
-  color: #0f172a;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.fx-creditLinkPill:hover {
-  background: rgba(15, 23, 42, 0.1);
-}
-[data-theme="dark"] .fx-creditLinkPill {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: #f8fafc;
-}
-[data-theme='light'] .fx-membershipBadge.free {
-  color: #475569 !important;
-}
+.dz-quickList { display: grid; overflow: hidden; border: 1px solid var(--dz-line-strong); border-radius: var(--dz-r); background: var(--dz-surface-2); box-shadow: 0 6px 18px rgb(0 0 0 / 0.35); }
+.dz-quickList button { display: flex; align-items: center; gap: var(--dz-s3); min-height: 48px; padding: 0 var(--dz-s4); border: 0; background: none; color: var(--dz-text); font: 600 15px var(--dz-font); text-align: left; cursor: pointer; }
+.dz-quickList button + button { border-top: 1px solid var(--dz-line); }
+.dz-quickList button:hover { background: var(--dz-surface); }
+.dz-cmdList { margin: 0; padding: 0; list-style: none; max-height: 50vh; overflow-y: auto; }
+.dz-cmdList li { display: flex; align-items: center; min-height: 44px; padding: 0 var(--dz-s3); border-radius: var(--dz-r-sm); cursor: pointer; }
+.dz-cmdList li[aria-selected='true'] { background: var(--dz-accent-soft); }
+label.dz-consent { display: flex; align-items: flex-start; gap: var(--dz-s3); padding: var(--dz-s2) 0; color: var(--dz-text-2); font-size: 14px; line-height: 1.45; cursor: pointer; }
+.dz-consent input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--dz-accent); }
+.dz-langPick { width: auto; }
+
+/* Robot doğrulaması: Cloudflare dokunma istemedikçe görünmeden çalışır */
+.dz-captcha iframe { display: block; width: 100%; height: 80px; border: 0; background: transparent; color-scheme: normal; }
+.dz-captcha[data-silent] { opacity: 0; pointer-events: none; }
+.dz-captcha { z-index: 1001; }

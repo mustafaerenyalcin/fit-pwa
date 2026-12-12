@@ -41,7 +41,7 @@ export async function syncNativeStatusBar(mode = getTheme()) {
     const { StatusBar, Style } = await import('@capacitor/status-bar');
     await StatusBar.setStyle({ style: mode === 'light' ? Style.Light : Style.Dark });
     if (Capacitor.getPlatform() === 'android') {
-      await StatusBar.setBackgroundColor({ color: mode === 'light' ? '#f4f6fa' : '#090d16' }).catch(() => {});
+      await StatusBar.setBackgroundColor({ color: mode === 'light' ? '#f4f5f7' : '#0b0d10' }).catch(() => {});
     }
   } catch {
     /* eklenti yoksa yoksay */
@@ -66,6 +66,16 @@ export function getReminderConfig() {
   }
 }
 
+/** İzin istemeden mevcut durumu söyler: 'granted' | 'denied' | 'default' | 'unsupported' */
+export async function getNotificationAccess() {
+  if (isNativeCapacitor()) {
+    const status = await LocalNotifications.checkPermissions().catch(() => null);
+    return status?.display === 'granted' ? 'granted' : 'denied';
+  }
+  if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+  return Notification.permission;
+}
+
 export async function requestNotificationAccess() {
   if (isNativeCapacitor()) {
     const status = await LocalNotifications.requestPermissions();
@@ -80,18 +90,14 @@ export async function requestNotificationAccess() {
 export async function syncNativeSmartReminders(prefs = {}) {
   if (!isNativeCapacitor()) return false;
   try {
-    const pending = await LocalNotifications.getPending();
-    if (pending?.notifications?.length) {
-      await LocalNotifications.cancel({
-        notifications: pending.notifications.map((n) => ({ id: n.id }))
-      });
-    }
+    // Yalnızca bu üç hatırlatıcı yenilenir; sabah check-in ve dinlenme bildirimlerine dokunma
+    await LocalNotifications.cancel({ notifications: [{ id: 101 }, { id: 102 }, { id: 103 }] }).catch(() => {});
     const items = [];
     if (prefs.water) {
       items.push({
         id: 101,
-        title: 'FIT. ATELIER · Hidrasyon Kontrolü',
-        body: 'Günlük su hedefine ulaşmak için +500 ml su eklemeyi unutma!',
+        title: 'Su zamanı',
+        body: 'Günlük su hedefin için bir bardak iç ve kaydet.',
         schedule: { on: { hour: 14, minute: 30 }, repeats: true, allowWhileIdle: true }
       });
     }
@@ -99,16 +105,16 @@ export async function syncNativeSmartReminders(prefs = {}) {
       const [h, m] = String(prefs.eveningHour || '20:00').split(':').map((x) => Number(x) || 0);
       items.push({
         id: 102,
-        title: 'FIT. ATELIER · Akşam Protein Kalkanı',
-        body: 'Günlük protein hedefin ve +80 XP görevin seni bekliyor.',
+        title: 'Protein hedefin',
+        body: 'Bugünkü protein hedefini tamamladın mı?',
         schedule: { on: { hour: h, minute: m }, repeats: true, allowWhileIdle: true }
       });
     }
     if (prefs.streak) {
       items.push({
         id: 103,
-        title: 'FIT. ATELIER · Seri Koruma Uyarısı 🔥',
-        body: 'Gün bitmeden en az 1 kayıt girerek serini ve +100 XP kombonu koru!',
+        title: 'Serini koru',
+        body: 'Bugün henüz kayıt girmediysen serin kopabilir.',
         schedule: { on: { hour: 21, minute: 30 }, repeats: true, allowWhileIdle: true }
       });
     }
@@ -138,8 +144,8 @@ export async function toggleMorningReminder(enabled, time = '09:00') {
         notifications: [
           {
             id: 100,
-            title: 'FIT. ATELIER · Sabah Check-in 💪',
-            body: 'Sabah biyometri & uyku check-inini gir, +40 XP günlük görevini kap!',
+            title: 'Günaydın',
+            body: 'Uykunu ve enerjini girerek güne başla.',
             schedule: { on: { hour, minute }, repeats: true, allowWhileIdle: true }
           }
         ]
@@ -167,7 +173,7 @@ export async function toggleMorningReminder(enabled, time = '09:00') {
 /* ------------------------------------------------------------------ */
 const REST_NOTIFICATION_ID = 9101;
 
-export async function scheduleRestEndNotification(atMs, body = 'Dinlenme bitti — sıradaki sete hazır ol!') {
+export async function scheduleRestEndNotification(atMs, body = 'Dinlenme bitti, sıradaki sete geç.') {
   if (!isNativeCapacitor() || !atMs || atMs <= Date.now() + 1000) return;
   try {
     const perm = await LocalNotifications.checkPermissions();

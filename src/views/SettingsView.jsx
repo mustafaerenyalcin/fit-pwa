@@ -1,158 +1,149 @@
-import React, { useEffect, useState } from 'react';
-import { Cloud, RefreshCw, Download, Upload, LogOut, Trash2, Smartphone, Shield, FileText, Sun, Moon, Bell, Globe, Crown, Zap } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChevronRight, Download, FileText, LogOut, RefreshCw, Shield, ShieldOff, Trash2, Upload } from 'lucide-react';
 import ProfileView from './ProfileView.jsx';
+import AiQuotaNote from '../components/AiQuotaNote.jsx';
 import AvatarPicker from '../components/AvatarPicker.jsx';
-import SubscriptionModal from '../components/SubscriptionModal.jsx';
+import FamilyGroup from '../components/FamilyGroup.jsx';
 import LegalModal from '../components/LegalModal.jsx';
-import { Segmented, Card } from '../components/ui.jsx';
+import { Card, Field, Modal, PageHead, Pills, Segmented } from '../components/ui.jsx';
 import { getAuthState, getSyncState, sync, signout, deleteAccount } from '../lib/supabase.js';
 import { exportBackup, importBackup } from '../lib/store.js';
 import { revokeAiConsent } from '../lib/api.js';
 import { getTheme, setTheme, getReminderConfig, toggleMorningReminder } from '../lib/notifications.js';
-import { getAiMembership, getAiQuota } from '../lib/aiQuota.js';
 import { useI18n } from '../lib/i18n.js';
+import { version } from '../../package.json';
 
-const APP_VERSION = '4.0.0 Global';
+const RowLink = ({ icon: Icon, label, hint, onClick, danger }) => (
+  <button type="button" className={`dz-row ${danger ? 'is-danger' : ''}`} onClick={onClick}>
+    <Icon size={18} aria-hidden="true" />
+    <span className="dz-rowText">
+      <b>{label}</b>
+      {hint && <small>{hint}</small>}
+    </span>
+    <ChevronRight size={18} aria-hidden="true" />
+  </button>
+);
 
-export default function SettingsView({ profile, onSaveProfile, installed, setMessage, onRetakeOnboarding }) {
-  const { lang, setLang, t, languages } = useI18n();
+const SwitchRow = ({ label, hint, checked, onChange }) => (
+  <button type="button" role="switch" aria-checked={checked} className="dz-row" onClick={onChange}>
+    <span className="dz-rowText">
+      <b>{label}</b>
+      {hint && <small>{hint}</small>}
+    </span>
+    <span className="dz-switch" aria-hidden="true" />
+  </button>
+);
+
+function DeleteAccountModal({ onClose }) {
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!['SİL', 'SIL', 'DELETE'].includes(text.trim().toLocaleUpperCase('tr-TR'))) {
+      setError('Onaylamak için kutuya SİL yaz.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      await deleteAccount();
+      onClose();
+    } catch (err) {
+      setError(err?.message || 'Hesap silinemedi.');
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Modal title="Hesabını sil" onClose={() => !busy && onClose()}>
+      <p className="dz-sub">
+        Antrenman, beslenme ve ölçüm kayıtların, ilerleme fotoğrafların ve varsa bulut hesabın silinir. Bu işlem geri alınamaz. Saklamak
+        istiyorsan önce yedeğini indir.
+      </p>
+      <form className="dz-stack" onSubmit={submit}>
+        <Field label="Onaylamak için SİL yaz">
+          <input
+            className="dz-input"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            autoComplete="off"
+            autoCapitalize="characters"
+          />
+        </Field>
+        {error && (
+          <p className="dz-msg dz-msg--error" role="alert">
+            {error}
+          </p>
+        )}
+        <div className="dz-btnRow">
+          <button type="button" className="fx-btn fx-btn--ghost" disabled={busy} onClick={onClose}>
+            Vazgeç
+          </button>
+          <button type="submit" className="fx-btn dz-btnDanger" disabled={busy}>
+            {busy ? 'Siliniyor…' : 'Kalıcı olarak sil'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+export default function SettingsView({ profileKey, profile, onSaveProfile, installed, setMessage, onRetakeOnboarding }) {
+  const { lang, setLang, t, languages, speechLang } = useI18n();
   const [section, setSection] = useState('profile');
   const [, force] = useState(0);
   const [themeMode, setThemeMode] = useState(getTheme);
   const [reminder, setReminder] = useState(getReminderConfig);
-  const [membership, setMembership] = useState(getAiMembership);
-  const [quota, setQuota] = useState(getAiQuota);
-  const [showSubModal, setShowSubModal] = useState(false);
-  const [legalModalType, setLegalModalType] = useState(null); // 'privacy' | 'terms' | null
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deleteConfirmText, setDeleteConfirmText] = useState('');
-  const [deleteBusy, setDeleteBusy] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
+  const [legal, setLegal] = useState(null); // 'privacy' | 'terms'
+  const [deleting, setDeleting] = useState(false);
+  const fileRef = useRef(null);
   const { user } = getAuthState();
   const syncState = getSyncState();
+  const isGuest = !user || user.isLocal;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
 
   useEffect(() => {
     const h = () => force((x) => x + 1);
-    const handleQuota = () => {
-      setMembership(getAiMembership());
-      setQuota(getAiQuota());
-    };
     window.addEventListener('fit-sync-change', h);
-    window.addEventListener('fit-ai-quota-changed', handleQuota);
-    return () => {
-      window.removeEventListener('fit-sync-change', h);
-      window.removeEventListener('fit-ai-quota-changed', handleQuota);
-    };
+    return () => window.removeEventListener('fit-sync-change', h);
   }, []);
 
   const doSync = async () => {
     try {
       await sync();
-      setMessage('Senkronizasyon tamamlandı.');
+      const { error } = getSyncState();
+      setMessage(error ? `Eşitlenemedi: ${error}` : 'Verilerin eşitlendi.');
     } catch (e) {
-      setMessage('Senkronizasyon başarısız: ' + e.message);
+      setMessage(`Eşitlenemedi: ${e.message}`);
     }
   };
 
-  const doDelete = () => {
-    setDeleteConfirmText('');
-    setDeleteError('');
-    setShowDeleteModal(true);
-  };
-
-  const confirmDeleteAccount = async (e) => {
-    e.preventDefault();
-    const norm = deleteConfirmText.trim().toLocaleUpperCase('tr-TR');
-    if (norm !== 'SİL' && norm !== 'SIL' && norm !== 'DELETE') {
-      setDeleteError('Onaylamak için kutuya SİL veya DELETE yazmalısın.');
-      return;
-    }
-    setDeleteBusy(true);
-    setDeleteError('');
+  const doExport = async () => {
     try {
-      await deleteAccount();
-      setShowDeleteModal(false);
+      const res = await exportBackup();
+      setMessage(res === 'cancelled' ? 'Yedek alınmadı.' : 'Yedek dosyan hazır.');
     } catch (err) {
-      setDeleteError(err?.message || 'Hesap silinemedi.');
-    } finally {
-      setDeleteBusy(false);
+      setMessage(`Yedek alınamadı: ${err?.message || err}`);
     }
   };
 
-  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const doImport = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !window.confirm('Yedekteki veriler mevcut verilerinin yerine geçecek. Devam edilsin mi?')) return;
+    try {
+      importBackup(await file.text());
+      setMessage('Yedek geri yüklendi.');
+    } catch (err) {
+      setMessage(`Yedek yüklenemedi: ${err.message}`);
+    }
+  };
 
   return (
-    <div className="fx-stack">
-      {/* ATELIER BLACK ÜYELİK VE ABONELİK KARTI */}
-      <div className="fx-membershipCard">
-        <div className="fx-membershipStatusCol">
-          <div className="fx-membershipBadgeRow">
-            <span className={`fx-membershipBadge ${membership.isPro ? 'pro' : 'free'}`}>
-              {membership.isPro ? 'ATELIER BLACK (PRO)' : 'CORE ATHLETE (FREE)'}
-            </span>
-            {!membership.isPro && (
-              <span style={{ fontSize: 11, color: 'var(--fx-muted)' }}>
-                {t('header.aiEnergy')}: {quota.remaining}/{quota.max}
-              </span>
-            )}
-          </div>
-          <h4>{membership.isPro ? t('settings.proTitle') : t('settings.freeTitle')}</h4>
-          <p>
-            {membership.isPro
-              ? t('settings.proSub')
-              : t('settings.freeSub')}
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className={`fx-btn ${membership.isPro ? 'fx-btn--ghost' : 'fx-solarBtn'} fx-btn--sm`}
-          style={{ whiteSpace: 'nowrap', fontWeight: 800 }}
-          onClick={() => setShowSubModal(true)}
-        >
-          {membership.isPro ? t('settings.manageSub') : t('settings.upgradeBtn')}
-        </button>
-      </div>
-
-      <Card title={t('settings.langTitle')} subtitle={t('settings.langSub')}>
-        <div className="fx-langGrid">
-          {languages.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              className={`fx-langCardBtn ${lang === l.code ? 'active' : ''}`}
-              onClick={() => {
-                setLang(l.code);
-                setMessage?.(`${l.flag} ${l.name}`);
-              }}
-            >
-              <span className="fx-langFlag">{l.flag}</span>
-              <div>
-                <b>{l.name}</b>
-                <small>{l.speechLang}</small>
-              </div>
-            </button>
-          ))}
-        </div>
-      </Card>
-
-      {onRetakeOnboarding && (
-        <div className="fx-recalibrateBanner">
-          <div>
-            <h4>{t('settings.recalibrateTitle')}</h4>
-            <p>{t('settings.recalibrateSub')}</p>
-          </div>
-          <button
-            type="button"
-            className="fx-btn fx-solarBtn fx-btn--sm"
-            onClick={onRetakeOnboarding}
-            style={{ whiteSpace: 'nowrap' }}
-          >
-            {t('settings.recalibrateBtn')}
-          </button>
-        </div>
-      )}
-
+    <div lang="tr" className="dz-stack">
+      <PageHead title={t('nav.settings')} />
       <Segmented
         value={section}
         onChange={setSection}
@@ -163,287 +154,136 @@ export default function SettingsView({ profile, onSaveProfile, installed, setMes
       />
 
       {section === 'profile' && (
-        <div className="fx-stack">
+        <>
+          {onRetakeOnboarding && (
+            <section className="dz-card">
+              <RowLink
+                icon={RefreshCw}
+                label={t('settings.recalibrateTitle')}
+                hint={t('settings.recalibrateSub')}
+                onClick={onRetakeOnboarding}
+              />
+            </section>
+          )}
           <AvatarPicker
             avatarUrl={profile?.avatarUrl}
             userName={profile?.name || 'Sporcu'}
             onSelectAvatar={(url) => {
               onSaveProfile({ avatarUrl: url });
-              setMessage?.(url ? 'Profil resmi güncellendi.' : 'Profil resmi kaldırıldı.');
+              setMessage?.(url ? 'Profil resmin değişti.' : 'Profil resmin kaldırıldı.');
             }}
           />
-          <ProfileView profile={profile} onSaveProfile={onSaveProfile} />
-        </div>
+          <ProfileView key={profileKey} profile={profile} onSaveProfile={onSaveProfile} />
+        </>
       )}
 
       {section === 'account' && (
         <>
-          <Card title="Hesap" subtitle={user?.email}>
-            <div className="fx-rowBetween">
-              <div className="fx-syncInfo">
-                <Cloud size={18} className="fx-accentIcon" />
-                <div>
-                  <b>{syncState.inProgress ? 'Senkronize ediliyor…' : syncState.error ? 'Senkronizasyon hatası' : 'Bulutla senkronize'}</b>
+          <Card title="Hesap" subtitle={isGuest ? 'Misafir kullanıyorsun' : user.email} action={<AiQuotaNote />}>
+            {isGuest ? (
+              <p className="dz-msg">
+                Verilerin yalnızca bu cihazda. Telefonunu değiştirirsen kaybolmaması için yedek al ya da çıkış yapıp hesap aç; kayıtların yeni hesabına taşınır.
+              </p>
+            ) : (
+              <div className="dz-row">
+                <span className="dz-rowText">
+                  <b>
+                    {syncState.inProgress ? 'Eşitleniyor…' : syncState.error ? 'Eşitlenemedi' : syncState.lastSyncAt ? 'Eşitlendi' : 'Henüz eşitlenmedi'}
+                  </b>
                   <small>
-                    {syncState.error
-                      ? syncState.error
-                      : syncState.lastSyncAt
-                        ? `Son: ${new Date(syncState.lastSyncAt).toLocaleString('tr-TR')}`
-                        : 'Verilerin tüm cihazlarında aynı'}
+                    {syncState.error ||
+                      (syncState.lastSyncAt
+                        ? new Date(syncState.lastSyncAt).toLocaleString(speechLang, { dateStyle: 'medium', timeStyle: 'short' })
+                        : 'Kayıtların tüm cihazlarında aynı olur.')}
                   </small>
-                </div>
+                </span>
+                <button type="button" className="dz-iconBtn" onClick={doSync} disabled={syncState.inProgress} aria-label="Şimdi eşitle">
+                  <RefreshCw size={18} className={syncState.inProgress ? 'fx-spin' : ''} aria-hidden="true" />
+                </button>
               </div>
-              <button type="button" className="fx-btn fx-btn--ghost fx-btn--sm" onClick={doSync} disabled={syncState.inProgress}>
-                <RefreshCw size={15} className={syncState.inProgress ? 'fx-spin' : ''} /> Şimdi
-              </button>
-            </div>
+            )}
+          </Card>
+
+          <FamilyGroup name={profile?.name} />
+
+          <Card title="Görünüm ve dil">
+            <SwitchRow
+              label="Koyu tema"
+              checked={themeMode === 'dark'}
+              onChange={() => setThemeMode(setTheme(themeMode === 'dark' ? 'light' : 'dark'))}
+            />
+            <SwitchRow
+              label="Sabah hatırlatması"
+              hint={reminder.enabled ? `Her gün ${reminder.time}` : 'Günlük check-in için bildirim gönderir.'}
+              checked={reminder.enabled}
+              onChange={async () => {
+                try {
+                  const next = await toggleMorningReminder(!reminder.enabled, reminder.time);
+                  setReminder(next);
+                } catch (e) {
+                  setMessage(e.message);
+                }
+              }}
+            />
+            {languages.length > 1 && <Pills label="Dil" value={lang} onChange={setLang} options={languages.map((l) => [l.code, l.name])} />}
           </Card>
 
           {!installed && (
-            <Card title="Telefonuna uygulama olarak ekle" subtitle="Tam ekran, daha hızlı, ana ekrandan tek dokunuş">
-              <div className="fx-install">
-                <Smartphone size={20} />
-                <p>
-                  {isIOS ? (
-                    <>
-                      Safari'de alttaki <b>Paylaş</b> simgesine dokun → <b>Ana Ekrana Ekle</b>.
-                    </>
-                  ) : (
-                    <>
-                      Tarayıcı menüsünden (⋮) <b>Uygulamayı yükle</b> veya <b>Ana ekrana ekle</b>'ye dokun.
-                    </>
-                  )}
-                </p>
-              </div>
+            <Card title="Ana ekrana ekle" subtitle="FIT tam ekran açılır, internet yokken de çalışır.">
+              <p className="dz-sub">
+                {isIOS
+                  ? 'Safari’de Paylaş simgesine, sonra Ana Ekrana Ekle’ye dokun.'
+                  : 'Tarayıcı menüsünden Uygulamayı yükle veya Ana ekrana ekle’ye dokun.'}
+              </p>
             </Card>
           )}
 
-          <Card title="Görünüm ve Bildirimler" subtitle="Tema tercihi ve günlük sabah check-in hatırlatıcısı">
-            <div className="fx-stack" style={{ gap: 12 }}>
-              <div className="fx-rowBetween">
-                <div className="fx-syncInfo">
-                  {themeMode === 'light' ? <Sun size={18} className="fx-accentIcon" /> : <Moon size={18} className="fx-accentIcon" />}
-                  <div>
-                    <b>Uygulama Teması</b>
-                    <small>{themeMode === 'light' ? 'Açık tema aktif' : 'Koyu tema aktif (OLED dostu)'}</small>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="fx-btn fx-btn--ghost fx-btn--sm"
-                  onClick={() => {
-                    const next = setTheme(themeMode === 'dark' ? 'light' : 'dark');
-                    setThemeMode(next);
-                  }}
-                >
-                  {themeMode === 'dark' ? 'Açık Temaya Geç' : 'Koyu Temaya Geç'}
-                </button>
-              </div>
-
-              <div className="fx-rowBetween" style={{ borderTop: '1px solid var(--fx-border)', paddingTop: 12 }}>
-                <div className="fx-syncInfo">
-                  <Bell size={18} className="fx-accentIcon" />
-                  <div>
-                    <b>Sabah Check-in & Su Hatırlatıcısı</b>
-                    <small>{reminder.enabled ? `Her gün ${reminder.time} bildirim açık` : 'Günlük bildirimler kapalı'}</small>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className={`fx-btn fx-btn--sm ${reminder.enabled ? 'fx-btn--primary' : 'fx-btn--ghost'}`}
-                  onClick={async () => {
-                    try {
-                      const next = await toggleMorningReminder(!reminder.enabled, reminder.time);
-                      setReminder(next);
-                      setMessage(next.enabled ? 'Günlük bildirimler açıldı.' : 'Bildirimler kapatıldı.');
-                    } catch (e) {
-                      setMessage(e.message);
-                    }
-                  }}
-                >
-                  {reminder.enabled ? 'Açık' : 'Aç'}
-                </button>
-              </div>
-            </div>
-          </Card>
-
-          <Card title="Verilerim" subtitle="Verilerin sana aittir; istediğin zaman indirebilirsin.">
-            <div className="fx-btnRow">
-              <button
-                type="button"
-                className="fx-btn fx-btn--ghost"
-                onClick={async () => {
-                  try {
-                    const res = await exportBackup();
-                    setMessage(res === 'cancelled' ? 'Dışa aktarma iptal edildi.' : 'Yedek dosyası hazır.');
-                  } catch (err) {
-                    setMessage('Yedek dışa aktarılamadı: ' + (err?.message || err));
-                  }
-                }}
-              >
-                <Download size={16} /> Yedeği dışa aktar
-              </button>
-              <label className="fx-btn fx-btn--ghost">
-                <Upload size={16} /> Yedeği geri yükle
-                <input
-                  type="file"
-                  accept="application/json,.json"
-                  hidden
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    try {
-                      if (!confirm('Yedekteki veriler mevcut verilerinin yerine geçecek. Devam edilsin mi?')) return;
-                      importBackup(await file.text());
-                      setMessage('Yedek geri yüklendi.');
-                    } catch (err) {
-                      setMessage('Yedek yüklenemedi: ' + err.message);
-                    } finally {
-                      e.target.value = '';
-                    }
-                  }}
-                />
-              </label>
-              <button
-                type="button"
-                className="fx-btn fx-btn--ghost"
+          <Card title="Verilerin">
+            <div className="dz-rows">
+              <RowLink icon={Download} label="Yedek indir" hint="Tüm kayıtların tek dosyada" onClick={doExport} />
+              <RowLink icon={Upload} label="Yedekten geri yükle" onClick={() => fileRef.current?.click()} />
+              <RowLink
+                icon={ShieldOff}
+                label="AI veri iznini geri al"
+                hint="Sonraki AI kullanımında yeniden sorulur."
                 onClick={() => {
                   revokeAiConsent();
-                  setMessage('AI veri paylaşım onayın geri alındı. Bir sonraki AI kullanımında tekrar sorulacak.');
+                  setMessage('AI veri iznin geri alındı.');
                 }}
-              >
-                <Shield size={16} /> AI veri onayını geri al
-              </button>
+              />
             </div>
+            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={doImport} />
           </Card>
 
-          <Card>
-            <div className="fx-listLinks">
-              <button
-                type="button"
-                onClick={() => setLegalModalType('privacy')}
-                style={{ textAlign: 'left', width: '100%', display: 'flex', alignItems: 'center', gap: 8 }}
-              >
-                <Shield size={16} /> Gizlilik Politikası (KVKK)
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModalType('terms')}
-                style={{ textAlign: 'left', width: '100%', display: 'flex', alignItems: 'center', gap: 8 }}
-              >
-                <FileText size={16} /> Kullanım Koşulları
-              </button>
-              <button type="button" onClick={() => signout()}>
-                <LogOut size={16} /> Çıkış yap
-              </button>
-              <button type="button" className="danger" onClick={doDelete}>
-                <Trash2 size={16} /> Hesabımı ve verilerimi sil
-              </button>
+          <section className="dz-card">
+            <div className="dz-rows">
+              <RowLink icon={Shield} label="Gizlilik ve KVKK" onClick={() => setLegal('privacy')} />
+              <RowLink icon={FileText} label="Kullanım koşulları" onClick={() => setLegal('terms')} />
+              <RowLink icon={LogOut} label="Çıkış yap" onClick={() => signout()} />
+              <RowLink icon={Trash2} label="Hesabımı ve verilerimi sil" onClick={() => setDeleting(true)} danger />
             </div>
-          </Card>
+          </section>
 
-          <Card
-            title="Lisans & Görsel Atıfları"
-            subtitle="Telif haklarına %100 uygun açık lisanslı egzersiz vektörleri"
-          >
-            <div className="fx-stack" style={{ gap: '8px', fontSize: '12.5px', lineHeight: 1.55 }}>
-              <p style={{ margin: 0 }}>
-                Uygulamadaki tüm 3-fazlı egzersiz vektör illüstrasyonları (<strong>133 benzersiz hareket / 399 SVG</strong>),{' '}
-                <strong>@bryllim/workout-guide</strong> (Bryl Lim) ve orijinal{' '}
-                <strong>Everkinetic</strong> (Greg Priday) çizimlerinden{' '}
-                <strong>Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0)</strong> lisansı kapsamında değiştirilmeden kullanılmıştır.
-              </p>
-              <div className="fx-creditLinksRow">
-                <a
-                  href="https://creativecommons.org/licenses/by-sa/4.0/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="fx-creditLinkPill"
-                >
-                  CC BY-SA 4.0 Lisans Metni
-                </a>
-                <a
-                  href="/exercises/ATTRIBUTION.md"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="fx-creditLinkPill"
-                >
-                  Tam Atıf & Kaynak Dosyası
-                </a>
-              </div>
-            </div>
-          </Card>
+          <details className="dz-facts">
+            <summary>Çizim lisansları</summary>
+            <p className="dz-footnote dz-factsBody">
+              Egzersiz çizimleri Everkinetic (Greg Priday) ve @bryllim/workout-guide (Bryl Lim) kaynaklıdır, değiştirilmeden{' '}
+              <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
+                CC BY-SA 4.0
+              </a>{' '}
+              lisansıyla kullanılır.{' '}
+              <a href="/exercises/ATTRIBUTION.md" target="_blank" rel="noreferrer">
+                Kaynak listesi
+              </a>
+            </p>
+          </details>
 
-          <p className="fx-muted fx-small fx-center">Fit v{APP_VERSION} · Fit tıbbi tavsiye vermez.</p>
+          <p className="dz-footnote">FIT {version}. Uygulama tıbbi tavsiye vermez.</p>
         </>
       )}
 
-      {showSubModal && (
-        <SubscriptionModal onClose={() => setShowSubModal(false)} />
-      )}
-
-      {legalModalType && (
-        <LegalModal
-          type={legalModalType}
-          onClose={() => setLegalModalType(null)}
-        />
-      )}
-
-      {showDeleteModal && (
-        <div className="fx-modalBackdrop animate-fade-in" onClick={() => !deleteBusy && setShowDeleteModal(false)}>
-          <div
-            className="fx-modal animate-scale-in"
-            style={{ maxWidth: 420 }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <button
-              type="button"
-              className="fx-modalClose"
-              onClick={() => !deleteBusy && setShowDeleteModal(false)}
-              aria-label="Kapat"
-            >
-              ✕
-            </button>
-            <h3 style={{ margin: '0 0 8px', color: '#ef4444' }}>Hesabını Kalıcı Olarak Sil</h3>
-            <p className="fx-muted" style={{ fontSize: 13, lineHeight: 1.55, margin: '0 0 14px' }}>
-              Hesabın, antrenman/beslenme kayıtların, ilerleme fotoğrafların ve buluttaki tüm verilerin kalıcı olarak silinecek. Bu işlem geri alınamaz.
-            </p>
-            {deleteError && (
-              <p style={{ color: '#ef4444', fontSize: 12, fontWeight: 600, margin: '0 0 10px' }}>{deleteError}</p>
-            )}
-            <form onSubmit={confirmDeleteAccount} className="fx-stack" style={{ gap: 10 }}>
-              <label className="fx-field" style={{ margin: 0 }}>
-                <span>Onaylamak için aşağıya SİL veya DELETE yaz:</span>
-                <input
-                  type="text"
-                  placeholder="SİL"
-                  value={deleteConfirmText}
-                  onChange={(e) => setDeleteConfirmText(e.target.value)}
-                  autoFocus
-                />
-              </label>
-              <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 6 }}>
-                <button
-                  type="button"
-                  className="fx-btn fx-btn--ghost"
-                  disabled={deleteBusy}
-                  onClick={() => setShowDeleteModal(false)}
-                >
-                  Vazgeç
-                </button>
-                <button
-                  type="submit"
-                  className="fx-btn"
-                  disabled={deleteBusy}
-                  style={{ background: '#ef4444', color: '#fff', borderColor: '#ef4444', fontWeight: 700 }}
-                >
-                  <Trash2 size={14} /> {deleteBusy ? 'Siliniyor…' : 'Kalıcı Olarak Sil'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      {legal && <LegalModal type={legal} onClose={() => setLegal(null)} />}
+      {deleting && <DeleteAccountModal onClose={() => setDeleting(false)} />}
     </div>
   );
 }

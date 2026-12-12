@@ -5,7 +5,7 @@
  *
  * Güvenlik:
  *  - Her istek Supabase oturum token'ı ile doğrulanır (Authorization: Bearer <access_token>).
- *  - Kullanıcı başına günlük AI kotası (public.ai_usage tablosu, RLS ile korunur).
+ *  - Kullanıcı başına günlük AI kotası (supabase/ai_quota_v2.sql; kota okunamazsa istek reddedilir).
  *
  * Modlar:
  *  - chat        : Serbest koç sohbeti (metin yanıt)
@@ -27,8 +27,8 @@
  *  - ALLOWED_ORIGINS    (opsiyonel, virgülle ayrılmış ek CORS origin'leri, ör. kendi alan adın)
  */
 
-const SUPABASE_URL = process.env.SUPABASE_URL || 'https://igxwxfowdabiyvbcgjjp.supabase.co';
-const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || 'sb_publishable_QJM6xxpDpS49JTlq7OVl9A_MVLZLiJC';
+const SUPABASE_URL = process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || 'https://igxwxfowdabiyvbcgjjp.supabase.co';
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_QJM6xxpDpS49JTlq7OVl9A_MVLZLiJC';
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 40);
 // Misafir (Supabase anonim oturum) kullanıcılar için daha düşük günlük limit
 const GUEST_DAILY_LIMIT = Number(process.env.AI_GUEST_DAILY_LIMIT || 10);
@@ -108,36 +108,13 @@ async function verifyUser(token) {
 }
 
 /**
- * Bugünkü kullanım sayısını döndürür. Tablo henüz oluşturulmamışsa null döner (kota uygulanmaz).
- */
-async function getTodayUsage(token, userId) {
-  const start = new Date();
-  start.setUTCHours(0, 0, 0, 0);
-  const url =
-    `${SUPABASE_URL}/rest/v1/ai_usage?select=id&user_id=eq.${userId}` +
-    `&created_at=gte.${encodeURIComponent(start.toISOString())}`;
-  const resp = await fetch(url, {
-    method: 'HEAD',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${token}`,
-      Prefer: 'count=exact'
-    }
-  });
-  if (!resp.ok) return null;
-  const range = resp.headers.get('content-range') || '';
-  const total = Number(range.split('/')[1]);
-  return Number.isFinite(total) ? total : null;
-}
-
-/**
  * Atomik kota: supabase/ai_quota_v2.sql içindeki consume_ai_credit RPC'si hakkı kontrol eder ve
  * AYNI işlemde tüketir (kullanıcı başına kilitli). AI çağrısından ÖNCE çağrılır.
  *
  * Bilinçli olarak İADE YOK: AI başarısız olsa da hak düşer. İade RPC'si olsaydı kullanıcı onu
  * doğrudan çağırıp kendi kotasını sıfırlayabilirdi.
  *
- * Dönüş: { allowed, remaining, limit, tier } veya RPC kullanılamıyorsa null (eski yola düşülür).
+ * Dönüş: { allowed, remaining, limit, tier }. Kota okunamazsa hata fırlatır ve istek reddedilir.
  */
 async function consumeCredit(token, mode) {
   const resp = await fetch(`${SUPABASE_URL}/rest/v1/rpc/consume_ai_credit`, {
@@ -163,33 +140,9 @@ async function consumeCredit(token, mode) {
       tier: r.tier || null
     };
   }
-  let code = '';
-  try {
-    code = (await resp.json())?.code || '';
-  } catch {}
-  if (resp.status === 404 || code === 'PGRST202') {
-    // RPC henüz kurulmadı (ai_quota_v2.sql çalıştırılmamış)
-    return null;
-  }
-  console.error('[fit-coach] consume_ai_credit failed', resp.status, code);
-  return null;
-}
-
-async function recordUsage(token, userId, kind) {
-  try {
-    await fetch(`${SUPABASE_URL}/rest/v1/ai_usage`, {
-      method: 'POST',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${token}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
-      },
-      body: JSON.stringify({ user_id: userId, kind })
-    });
-  } catch (err) {
-    console.error('[fit-coach] usage record failed', err);
-  }
+  const code = await resp.json().then((r) => r?.code, () => '');
+  // 404 / PGRST202: supabase/ai_quota_v2.sql henüz çalıştırılmamış
+  throw new Error(`consume_ai_credit ${resp.status} ${code || ''}`);
 }
 
 /* ------------------------------------------------------------------ */
@@ -485,6 +438,9 @@ export async function handler(event) {
   } catch {
     return json(400, { error: 'Geçersiz istek.' });
   }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return json(400, { error: 'Geçersiz istek.' });
+  }
   const mode = MODES.has(body.mode) ? body.mode : 'chat';
   if (mode === 'chat' && !clean(body.question)) {
     return json(400, { error: 'Soru boş olamaz.' });
@@ -505,29 +461,16 @@ export async function handler(event) {
     return json(503, { error: 'AI servisi yapılandırılmamış.' });
   }
 
-  // 3) Kota — önce atomik RPC; kurulu değilse eski sayım + kayıt yolu
+  // 3) Kota: okunamıyorsa istek geçmez
   let quota = { remaining: null, limit: null, tier: null };
-  let legacyUsed = null;
-  let viaRpc = false;
   if (!user.isLocal) {
-    const rpc = await consumeCredit(token, mode).catch((err) => {
-      console.error('[fit-coach] quota rpc error', err);
-      return null;
-    });
-    if (rpc) {
-      viaRpc = true;
-      quota ={ remaining: rpc.remaining, limit: rpc.limit, tier: rpc.tier };
-    } else {
-      const limit = user.is_anonymous ? GUEST_DAILY_LIMIT : DAILY_LIMIT;
-      legacyUsed = await getTodayUsage(token, user.id).catch(() => null);
-      quota = {
-        remaining: legacyUsed === null ? null : Math.max(0, limit - legacyUsed),
-        limit,
-        tier: user.is_anonymous ? 'guest' : 'free'
-      };
+    try {
+      quota = await consumeCredit(token, mode);
+    } catch (err) {
+      console.error('[fit-coach] quota error', err);
+      return json(503, { error: 'AI şu an kullanılamıyor. Biraz sonra tekrar dene.', code: 'QUOTA_UNAVAILABLE' });
     }
-    const denied = rpc ? !rpc.allowed : legacyUsed !== null && legacyUsed >= quota.limit;
-    if (denied) {
+    if (!quota.allowed) {
       return json(429, {
         error:
           quota.tier === 'guest'
@@ -547,11 +490,6 @@ export async function handler(event) {
     const useGemini = image || !hasDeepSeek;
     const text = useGemini ? await callGemini(prompt, image) : await callDeepSeek(prompt);
 
-    // Eski yol: hak AI yanıtından sonra kaydedilir (RPC yolunda zaten tüketildi)
-    if (!user.isLocal && !viaRpc) {
-      await recordUsage(token, user.id, mode);
-      if (quota.remaining !== null) quota.remaining = Math.max(0, quota.remaining - 1);
-    }
     const meta = { remaining: quota.remaining, limit: quota.limit, tier: quota.tier };
 
     if (prompt.json) {

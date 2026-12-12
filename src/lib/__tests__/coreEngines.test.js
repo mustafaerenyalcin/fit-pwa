@@ -1,15 +1,13 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
-  FREE_DAILY_CREDITS,
+  GUEST_DAILY_CREDITS,
+  MEMBER_DAILY_CREDITS,
   getAiQuota,
-  consumeAiCredit,
-  upgradeToPro,
-  cancelPro,
-  getMaxGymBuddies,
+  recordAiUse,
+  getGroupMembership,
   setAiCache,
   getAiCache,
-  setQuotaUserScope,
-  getAiMembership
+  setQuotaUserScope
 } from '../aiQuota.js';
 import {
   FAMILY_MAX_SEATS,
@@ -24,7 +22,7 @@ import {
 import { deleteAccount, continueAsLocalUser, getAuthState } from '../supabase.js';
 import { calculateReadiness } from '../readinessEngine.js';
 import { calculateStreak, calculateGamification } from '../streaks.js';
-import { setLang, getLang, translate } from '../i18n.js';
+import { LANGUAGES, setLang, getLang, translate } from '../i18n.js';
 import {
   today,
   formatDate,
@@ -49,39 +47,26 @@ import { homePlans, gymPlans } from '../workoutPlans.js';
 import fs from 'node:fs';
 import path from 'node:path';
 
-describe('aiQuota & Membership Engine', () => {
+describe('AI hakkı', () => {
   beforeEach(() => {
     localStorage.clear();
-    cancelPro();
+    setQuotaUserScope('quota-user', { guest: true });
   });
 
-  it('starts free users with FREE_DAILY_CREDITS and blocks after depletion', () => {
-    const initial = getAiQuota();
-    expect(initial.isPro).toBe(false);
-    expect(initial.remaining).toBe(FREE_DAILY_CREDITS);
+  it('misafirin ve üyenin günlük hakkı farklıdır', () => {
+    expect(getAiQuota()).toMatchObject({ remaining: GUEST_DAILY_CREDITS, max: GUEST_DAILY_CREDITS });
+    setQuotaUserScope('quota-user', { guest: false });
+    expect(getAiQuota().max).toBe(MEMBER_DAILY_CREDITS);
+  });
 
-    for (let i = 0; i < FREE_DAILY_CREDITS; i++) {
-      expect(consumeAiCredit()).toBe(true);
-    }
+  it('her kullanım bir hak düşürür ve sıfırın altına inmez', () => {
+    for (let i = 0; i < GUEST_DAILY_CREDITS + 2; i++) recordAiUse();
     expect(getAiQuota().remaining).toBe(0);
-    expect(consumeAiCredit()).toBe(false);
   });
 
-  it('unlocks local squad slots for all users in Open Beta and scales AI credits on upgrade', () => {
-    expect(getMaxGymBuddies()).toBe(4);
-
-    upgradeToPro('yearly');
-    expect(getAiQuota().isPro).toBe(true);
-    expect(getAiQuota().remaining).toBe(Infinity);
-    expect(consumeAiCredit()).toBe(true);
-    expect(getMaxGymBuddies()).toBe(4);
-
-    upgradeToPro('family');
-    expect(getMaxGymBuddies()).toBe(4);
-
-    cancelPro();
-    expect(getAiQuota().isPro).toBe(false);
-    expect(getMaxGymBuddies()).toBe(4);
+  it('sunucunun bildirdiği kalan hakkı esas alır', () => {
+    recordAiUse(3);
+    expect(getAiQuota().remaining).toBe(3);
   });
 
   it('stores and retrieves semantic AI cache entries', () => {
@@ -167,21 +152,16 @@ describe('i18n translation engine', () => {
     localStorage.clear();
   });
 
-  it('switches across tr, en, de, es and interpolates variables', () => {
-    setLang('en');
-    expect(getLang()).toBe('en');
-    expect(translate('nav.today')).toBe('Home');
-
-    setLang('de');
-    expect(translate('nav.today')).toBe('Heute');
-
-    setLang('es');
-    expect(translate('nav.today')).toBe('Hoy');
-
-    setLang('tr');
+  it('yalnızca Türkçe sunar; önceden seçilmiş başka dil Türkçeye döner', async () => {
+    localStorage.setItem('fit-lang-v1', 'en');
+    expect(LANGUAGES.map((l) => l.code)).toEqual(['tr']);
+    expect(getLang()).toBe('tr');
+    await setLang('de');
+    expect(getLang()).toBe('tr');
     expect(translate('nav.today')).toBe('Ana Sayfa');
-    expect(translate('hero.readyPct', { score: 83 })).toBe('%83 Hazır');
-    expect(translate('hero.movesMeta', { count: 5 })).not.toContain('{count}');
+    const meta = translate('hero.movesMeta', { count: 5 });
+    expect(meta).toContain('5');
+    expect(meta).not.toContain('{count}');
   });
 });
 
@@ -336,7 +316,7 @@ describe('Power Athlete Calculations (Plates, Units, PRs)', () => {
 });
 
 describe('Cover Image Uniqueness & Asset Integrity', () => {
-  it('guarantees every Leap program card and Tools card has a unique existing cover asset', () => {
+  it('guarantees every program card has a unique existing cover asset', () => {
     const publicDir = path.resolve(process.cwd(), 'public');
     const progImages = PROGRAMS.map((p) => p.image);
     expect(new Set(progImages).size).toBe(PROGRAMS.length);
@@ -345,17 +325,6 @@ describe('Cover Image Uniqueness & Asset Integrity', () => {
       expect(imgPath).toMatch(/^\/images\/programs\/.+\.jpg$/);
       const diskPath = path.join(publicDir, imgPath.replace(/^\//, ''));
       expect(fs.existsSync(diskPath)).toBe(true);
-    }
-
-    const toolsSrc = fs.readFileSync(path.resolve(process.cwd(), 'src/views/ToolsView.jsx'), 'utf8');
-    const toolImageMatches = [...toolsSrc.matchAll(/image:\s*'([^']+)'/g)].map((m) => m[1]);
-    expect(toolImageMatches.length).toBeGreaterThanOrEqual(11);
-    expect(new Set(toolImageMatches).size).toBe(toolImageMatches.length);
-
-    for (const imgPath of toolImageMatches) {
-      expect(progImages).not.toContain(imgPath);
-      const diskPath = path.join(publicDir, imgPath.replace(/^\//, ''));
-      expect(diskPath && fs.existsSync(diskPath)).toBe(true);
     }
   });
 });
@@ -383,12 +352,8 @@ describe('Pro Biometrics, DOTS/Wilks, Katch-McArdle & i18n telemetry label', () 
     expect(navyBf).toBeLessThan(25);
   });
 
-  it('has no trailing colon on telemetry.remaining across all 4 locales', () => {
-    for (const locale of ['tr', 'en', 'de', 'es']) {
-      setLang(locale);
-      expect(translate('telemetry.remaining').endsWith(':')).toBe(false);
-    }
-    setLang('tr');
+  it('has no trailing colon on telemetry.remaining', () => {
+    expect(translate('telemetry.remaining').endsWith(':')).toBe(false);
   });
 });
 
@@ -410,18 +375,15 @@ describe('Multi-Account Family Plan Engine (4 seats, independent accounts)', () 
     const code = normalizeInviteCode(created.group.inviteCode);
     expect(code).toMatch(/^FIT-FAM-[A-Z0-9]+$/);
     expect(buildFamilyInviteUrl(code, 'https://fit.app')).toBe(`https://fit.app/?family=${code}`);
-    expect(getAiMembership().plan).toBe('family');
-    expect(getAiMembership().isPro).toBe(true);
+    expect(getGroupMembership()).not.toBeNull();
 
-    // Unrelated account starts Free (accounts are strictly isolated)
+    // Unrelated account has no group (accounts are strictly isolated)
     setQuotaUserScope(friend1.id);
-    expect(getAiMembership().isPro).toBe(false);
+    expect(getGroupMembership()).toBeNull();
 
-    // Friend 1 joins using THEIR OWN account & code -> gets Family Pro on their own account
+    // Friend 1 joins using THEIR OWN account & code -> joins the group on their own account
     await joinFamilyByCode(friend1, code, 'Ali');
-    expect(getAiMembership().isPro).toBe(true);
-    expect(getAiMembership().plan).toBe('family');
-    expect(getAiMembership().familyRole).toBe('member');
+    expect(getGroupMembership()?.familyRole).toBe('member');
 
     // Fill seats 3 and 4
     setQuotaUserScope(friend2.id);
@@ -433,15 +395,15 @@ describe('Multi-Account Family Plan Engine (4 seats, independent accounts)', () 
     // Seat #5 must be rejected (max 4 accounts)
     setQuotaUserScope(friend4.id);
     await expect(joinFamilyByCode(friend4, code, 'Extra')).rejects.toThrow(/4 kişilik/);
-    expect(getAiMembership().isPro).toBe(false);
+    expect(getGroupMembership()).toBeNull();
 
-    // Owner removes friend1 -> friend1's own account drops back to Free & seat opens
+    // Owner removes friend1 -> friend1's own account leaves the group & seat opens
     setQuotaUserScope(owner.id);
     await leaveOrRemoveFamilyMember(owner, friend1.id);
     setQuotaUserScope(friend1.id);
     const f1Status = await getFamilyStatus(friend1);
     expect(f1Status.group).toBeNull();
-    expect(getAiMembership().isPro).toBe(false);
+    expect(getGroupMembership()).toBeNull();
   });
 });
 
@@ -609,29 +571,14 @@ describe('Daily Quests & Full-Sweep Combo Engine', () => {
     expect(getStoredQuestExtraXp()).toBe(0);
   });
 
-  it('localizes Daily Quests & header.aiEnergy cleanly without duplicate colons across all 4 languages', async () => {
-    const { translate } = await import('../i18n.js');
+  it('Daily Quests metinleri Türkçe çözülür', async () => {
     const { buildDailyQuests, getCustomQuestPresets } = await import('../dailyQuests.js');
-
-    for (const lang of ['tr', 'en', 'de', 'es']) {
-      const energyLabel = translate('header.aiEnergy', {}, lang);
-      expect(energyLabel.trim().endsWith(':')).toBe(false);
-      expect(translate('quests.eyebrow', {}, lang)).not.toBe('quests.eyebrow');
-      const presets = getCustomQuestPresets((k, v) => translate(k, v, lang));
-      expect(presets).toHaveLength(4);
-      expect(presets.every((p) => !p.startsWith('quests.'))).toBe(true);
-    }
-
-    const enSummary = buildDailyQuests({
-      day: '2026-11-14',
-      target: { protein: 150, water: 3000 },
-      totals: { protein: 0 },
-      water: 0,
-      t: (k, v) => translate(k, v, 'en')
-    });
-    expect(enSummary.quests[0].title).toBe('Complete Today’s Workout');
-    expect(enSummary.quests[1].title).toContain('Hit Protein Goal');
-    expect(enSummary.quests[2].title).toContain('Hydration Target');
+    expect(translate('quests.eyebrow')).not.toBe('quests.eyebrow');
+    const presets = getCustomQuestPresets(translate);
+    expect(presets).toHaveLength(4);
+    expect(presets.every((p) => !p.startsWith('quests.'))).toBe(true);
+    const summary = buildDailyQuests({ day: '2026-11-14', target: { protein: 150, water: 3000 }, totals: { protein: 0 }, water: 0, t: translate });
+    expect(summary.quests.every((q) => q.title && !q.title.startsWith('quests.'))).toBe(true);
   });
 
   it('merges multi-device Daily Quests cloud snapshots losslessly (two-way sync safety)', async () => {
@@ -921,7 +868,7 @@ describe('Personal Nutrition Plan, Daily/Weekly Tracking & Gym Buddy Sharing', (
     const { default: DailyTelemetryCard } = await import('../../components/DailyTelemetryCard.jsx');
     const { default: NutritionPlanStudio } = await import('../../components/NutritionPlanStudio.jsx');
     const { default: GymBuddyStudio } = await import('../../components/GymBuddyStudio.jsx');
-    const { default: SubscriptionModal } = await import('../../components/SubscriptionModal.jsx');
+    const { default: FamilyGroup } = await import('../../components/FamilyGroup.jsx');
     const { default: LegalModal } = await import('../../components/LegalModal.jsx');
     const { default: SettingsView } = await import('../../views/SettingsView.jsx');
     const { buildLocalNutritionPlan, saveNutritionProgram } = await import('../nutritionPlan.js');
@@ -993,7 +940,7 @@ describe('Personal Nutrition Plan, Daily/Weekly Tracking & Gym Buddy Sharing', (
     );
     expect(buddyHtml).toContain('FIT-NUT');
 
-    expect(renderToStaticMarkup(React.createElement(SubscriptionModal, { onClose: () => {} }))).toContain('Aile');
+    expect(renderToStaticMarkup(React.createElement(FamilyGroup, { name: 'Eren' }))).toContain('Aile');
     expect(renderToStaticMarkup(React.createElement(LegalModal, { type: 'privacy', onClose: () => {} }))).toContain('KVKK');
     expect(
       renderToStaticMarkup(
@@ -1004,7 +951,7 @@ describe('Personal Nutrition Plan, Daily/Weekly Tracking & Gym Buddy Sharing', (
           setMessage: () => {}
         })
       )
-    ).toContain('Tüm Profil Bilgilerini Kaydet');
+    ).toContain('Profili kaydet');
   });
 
   it('has pre-configured native Android and iOS Capacitor projects, permissions, deep-links & icons', async () => {

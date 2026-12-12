@@ -1,11 +1,12 @@
 import React from 'react';
 
-export default function EmptyState({ icon: Icon, title, description }) {
+export default function EmptyState({ icon: Icon, title, description, children }) {
   return (
-    <div className="emptyState">
-      {Icon && <Icon size={48} strokeWidth={1} />}
-      <h4>{title}</h4>
-      <p>{description}</p>
+    <div className="dz-empty">
+      {Icon && <Icon size={28} aria-hidden="true" />}
+      <b>{title}</b>
+      {description && <p>{description}</p>}
+      {children}
     </div>
   );
 }

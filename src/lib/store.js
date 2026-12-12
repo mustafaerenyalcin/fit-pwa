@@ -75,6 +75,67 @@ export function setStoreUser(uid) {
   notify();
 }
 
+const GUEST_ID = 'local-primary';
+
+/**
+ * Hesaba özel cihaz anahtarı. Aynı telefonu kullanan iki hesabın verisi karışmasın diye
+ * kullanıcı kimliği eklenir; eski ortak kayıt ilk okuyan hesaba geçer.
+ */
+export function scopedKey(base) {
+  const key = `${base}:${activeUserId || GUEST_ID}`;
+  try {
+    const shared = localStorage.getItem(base);
+    if (shared !== null) {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, shared);
+      localStorage.removeItem(base);
+    }
+  } catch {}
+  return key;
+}
+
+const CLAIM_KEY = 'fit-guest-claim';
+
+/** Cihazda misafir kaydı varsa sahibinin adını ve kayıt sayısını döndürür. */
+export function guestSummary() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(userKey(GUEST_ID)) || 'null');
+    const count = saved?.records?.length || 0;
+    return count ? { name: String(saved.settings?.profile?.name || ''), count } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Misafir kayıtları yeni hesaba ancak kullanıcı bunu istediyse taşınır. */
+export function setGuestClaim(allowed) {
+  try {
+    localStorage.setItem(CLAIM_KEY, allowed ? '1' : '0');
+  } catch {}
+}
+
+/**
+ * Misafirken girilen kayıtları ve fotoğrafları yeni açılan hesaba taşır. Hesabın bu cihazda
+ * zaten verisi varsa dokunmaz. setStoreUser'dan önce çağrılır.
+ */
+export function claimGuestData(uid) {
+  try {
+    if (localStorage.getItem(CLAIM_KEY) === '0') return false;
+    const guest = localStorage.getItem(userKey(GUEST_ID));
+    if (!guest || localStorage.getItem(userKey(uid)) !== null) return false;
+    for (const key of Object.keys(localStorage)) {
+      const [base, owner] = key.split(':');
+      // AI kotası kimliğe bağlıdır, taşınmaz
+      if (owner !== GUEST_ID || base.startsWith('fit-ai')) continue;
+      const value = localStorage.getItem(key);
+      localStorage.removeItem(key);
+      localStorage.setItem(`${base}:${uid}`, value);
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** @returns {string|null} */
 export function getStoreUser() {
   return activeUserId;
@@ -255,7 +316,13 @@ export function add(category, day, payload) {
   };
 
   store.records.push(record);
-  persist();
+  try {
+    persist();
+  } catch (err) {
+    // Diske yazılamayan kayıt ekranda da durmasın; yeniden denenince iki kez eklenmez
+    store.records.pop();
+    throw err;
+  }
   return id;
 }
 
@@ -353,12 +420,21 @@ export function importBackup(raw) {
     }
   }
 
-  db = {
-    settings: obj.data.settings,
-    records: obj.data.records,
-    deleted: obj.data.deleted
+  // Yedek, şu anki verinin yerine geçer. Bulutla eşitlenince geri alınmasın diye eski kayıtlar
+  // silinmiş sayılır, yedektekiler yeni kimlik ve tarihle yazılır.
+  const previous = getStore();
+  const stamp = now();
+  const next = {
+    settings: Object.fromEntries(Object.entries(obj.data.settings).map(([k, v]) => [k, { ...v, modified: stamp }])),
+    records: obj.data.records.map((r) => ({ ...r, id: generateId(), modified: stamp })),
+    deleted: [...previous.deleted, ...previous.records.map((r) => ({ id: r.id, modified: stamp }))]
   };
 
-  persist();
+  try {
+    persist(next);
+  } catch (err) {
+    db = previous;
+    throw err;
+  }
   return true;
 }

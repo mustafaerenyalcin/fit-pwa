@@ -1,16 +1,7 @@
 import React from 'react';
+import { Card } from './ui.jsx';
 
-export default function Panel({ title, sub, children, action }) {
-  return (
-    <section className="panel">
-      <div className="panelHeading">
-        <div>
-          <h3>{title}</h3>
-          {sub && <p>{sub}</p>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
+/** Card ile aynı; eski ekranların "sub" adını korur */
+export default function Panel({ sub, ...rest }) {
+  return <Card subtitle={sub} {...rest} />;
 }

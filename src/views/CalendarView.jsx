@@ -22,6 +22,10 @@ export default function CalendarView({
 }) {
   const weekDates = getWeekDates(day);
 
+  const plans = weekDates.map((_, idx) => getWorkoutForDay(profile.training || 'home', idx));
+  const isRestPlan = (plan) => !plan || plan.rest || !plan.moves?.length;
+  const goal = plans.filter((plan) => !isRestPlan(plan)).length;
+
   // Calculate week stats
   let completedWorkouts = 0;
   let totalWeekVolume = 0;
@@ -37,7 +41,7 @@ export default function CalendarView({
   });
 
   return (
-    <div className="dz-training">
+    <div className="dz-training" lang="tr">
       <header className="dz-pageHead">
         <h2>Haftalık takvim</h2>
         <p>Bu haftanın antrenman ve dinlenme günleri. Bir güne dokunursan o günün antrenmanı açılır.</p>
@@ -48,9 +52,9 @@ export default function CalendarView({
           const isSelected = item.date === day;
           const dayWorkouts = entries.workout.filter((e) => e.day === item.date);
           const isDone = dayWorkouts.length > 0;
-          const plan = getWorkoutForDay(profile.training || 'home', idx);
+          const plan = plans[idx];
           const dayFocus = plan?.focus || '';
-          const isRest = idx >= 5;
+          const isRest = isRestPlan(plan);
           return (
             <li key={item.date}>
               <button
@@ -68,7 +72,7 @@ export default function CalendarView({
                 </span>
                 <strong className="dz-num">{item.dayNumber}</strong>
                 <span className="dz-calFocus">{isRest ? 'Dinlenme' : dayFocus}</span>
-                <b>{isDone ? `${dayWorkouts.length} antrenman yapıldı` : isRest ? 'Aktif dinlenme' : 'Planlandı'}</b>
+                <b>{isDone ? `${dayWorkouts.length} antrenman yapıldı` : isRest ? 'Hafif hareket' : 'Planlandı'}</b>
               </button>
             </li>
           );
@@ -82,7 +86,7 @@ export default function CalendarView({
         <dl className="dz-summary">
           <div>
             <dt>Tamamlanan antrenman</dt>
-            <dd className="dz-num">{completedWorkouts} / 5</dd>
+            <dd className="dz-num">{completedWorkouts} / {goal}</dd>
           </div>
           <div>
             <dt>Toplam hacim</dt>
@@ -90,7 +94,7 @@ export default function CalendarView({
           </div>
           <div>
             <dt>Kalan seans</dt>
-            <dd className="dz-num">{completedWorkouts >= 5 ? 'Hedef tamam' : 5 - completedWorkouts}</dd>
+            <dd className="dz-num">{completedWorkouts >= goal ? 'Hedef tamam' : goal - completedWorkouts}</dd>
           </div>
         </dl>
         <p className="dz-footnote">
@@ -105,13 +109,13 @@ export default function CalendarView({
         <ul className="dz-history">
           <li>
             <span>
-              <b>Cumartesi: aktif dinlenme</b>
+              <b>Aktif dinlenme</b>
               <small>Hafif tempolu yürüyüş ve esneme kan akışını hızlandırır.</small>
             </span>
           </li>
           <li>
             <span>
-              <b>Pazar: tam dinlenme</b>
+              <b>Tam dinlenme</b>
               <small>Ağır efordan kaçın, yeni haftanın öğünlerini planla.</small>
             </span>
           </li>

@@ -1,14 +1,17 @@
 /**
- * Zero-Waste AI Architecture: Quota, Semantic Cache & Pro Membership Engine
- * Eliminates redundant LLM calls and manages Free vs Pro usage tiers.
+ * AI kullanım hakkı, yanıt önbelleği ve aile grubu kaydı.
+ * Uygulama ücretsizdir; günlük sınırlar netlify/functions/fit-coach.js ile aynı olmalı
+ * (AI_GUEST_DAILY_LIMIT / AI_DAILY_LIMIT). Asıl denetim sunucudadır.
  */
 
-const STORAGE_MEMBERSHIP_KEY = 'fit-ai-membership-v1';
+const STORAGE_GROUP_KEY = 'fit-ai-membership-v1';
 const STORAGE_QUOTA_KEY = 'fit-ai-daily-quota-v1';
 const STORAGE_CACHE_KEY = 'fit-ai-semantic-cache-v1';
 const ACTIVE_USER_KEY = 'fit-active-user-id';
+const ACTIVE_USER_GUEST_KEY = 'fit-active-user-guest';
 
-export const FREE_DAILY_CREDITS = 5;
+export const GUEST_DAILY_CREDITS = 10;
+export const MEMBER_DAILY_CREDITS = 40;
 export const MAX_CACHE_ENTRIES = 80;
 
 function getScopedKey(baseKey) {
@@ -23,179 +26,97 @@ function getScopedKey(baseKey) {
 }
 
 /**
- * Aktif kullanıcı kimliğine göre üyelik/kota alanını ayırır (çoklu hesap izolasyonu).
+ * Aktif kullanıcıyı bildirir: kota ve grup kaydı hesap başına ayrı tutulur.
+ * Misafir oturumun günlük hakkı sunucudaki gibi daha düşüktür.
  */
-export function setQuotaUserScope(userId) {
+export function setQuotaUserScope(userId, { guest = true } = {}) {
   if (typeof window === 'undefined') return;
   try {
     if (userId) {
       localStorage.setItem(ACTIVE_USER_KEY, String(userId));
+      localStorage.setItem(ACTIVE_USER_GUEST_KEY, guest ? '1' : '0');
     } else {
       localStorage.removeItem(ACTIVE_USER_KEY);
+      localStorage.removeItem(ACTIVE_USER_GUEST_KEY);
     }
   } catch {}
   notifyChange();
 }
 
-export function clearProForUser(userId) {
+/** Sunucu günü UTC ile sayar; yerel sayaç da aynı anda yenilensin */
+const quotaDay = () => new Date().toISOString().slice(0, 10);
+
+function groupKey(userId) {
+  return userId && userId !== 'default' ? `${STORAGE_GROUP_KEY}:${userId}` : getScopedKey(STORAGE_GROUP_KEY);
+}
+
+/** Aktif hesabın aile grubu kaydı; grup yoksa null */
+export function getGroupMembership() {
+  if (typeof window === 'undefined') return null;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(groupKey()) || 'null');
+    return parsed?.familyGroupId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setGroupMembership(userId, meta) {
   if (typeof window === 'undefined') return;
   try {
-    const key = userId && userId !== 'default' ? `${STORAGE_MEMBERSHIP_KEY}:${userId}` : STORAGE_MEMBERSHIP_KEY;
-    localStorage.removeItem(key);
+    localStorage.setItem(groupKey(userId), JSON.stringify(meta));
   } catch {}
   notifyChange();
 }
 
-export function setProForUser(userId, plan = 'family', extraMeta = null) {
+export function clearGroupMembership(userId) {
   if (typeof window === 'undefined') return;
-  const isYearly = plan === 'yearly' || plan === 'family_yearly';
-  const expiresAt = Date.now() + (isYearly ? 365 : 30) * 24 * 60 * 60 * 1000;
-  const data = {
-    isPro: true,
-    plan,
-    startedAt: Date.now(),
-    expiresAt,
-    ...(extraMeta && typeof extraMeta === 'object' ? extraMeta : {})
-  };
-  const key = userId && userId !== 'default' ? `${STORAGE_MEMBERSHIP_KEY}:${userId}` : STORAGE_MEMBERSHIP_KEY;
   try {
-    localStorage.setItem(key, JSON.stringify(data));
+    localStorage.removeItem(groupKey(userId));
   } catch {}
   notifyChange();
 }
 
-const getTodayIso = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-};
-
-/**
- * Membership status
- */
-export function getAiMembership() {
-  if (typeof window === 'undefined') return { isPro: false, plan: 'free' };
+function dailyLimit() {
   try {
-    const raw = localStorage.getItem(getScopedKey(STORAGE_MEMBERSHIP_KEY));
-    if (!raw) return { isPro: false, plan: 'free' };
-    const parsed = JSON.parse(raw);
-    if (parsed.isPro) {
-      // Check expiration if set
-      if (parsed.expiresAt && Date.now() > parsed.expiresAt) {
-        cancelPro();
-        return { isPro: false, plan: 'free' };
-      }
-      return parsed;
-    }
+    if (localStorage.getItem(ACTIVE_USER_GUEST_KEY) === '0') return MEMBER_DAILY_CREDITS;
   } catch {}
-  return { isPro: false, plan: 'free' };
+  return GUEST_DAILY_CREDITS;
 }
 
-/**
- * Upgrade to Atelier Black (Pro / Family Squad)
- * Supports 'monthly', 'yearly', and 'family' (4-person Squad)
- */
-export function upgradeToPro(plan = 'yearly', extraMeta = null) {
-  if (typeof window === 'undefined') return;
-  const isYearly = plan === 'yearly' || plan === 'family_yearly';
-  const expiresAt = Date.now() + (isYearly ? 365 : 30) * 24 * 60 * 60 * 1000;
-  const data = {
-    isPro: true,
-    plan,
-    startedAt: Date.now(),
-    expiresAt,
-    ...(extraMeta && typeof extraMeta === 'object' ? extraMeta : {})
-  };
-  localStorage.setItem(getScopedKey(STORAGE_MEMBERSHIP_KEY), JSON.stringify(data));
-  notifyChange();
-}
-
-/**
- * Ekip / Aile planı slot limiti (maks. 4 farklı hesap: 1 sahip + 3 arkadaş).
- */
-export function getMaxGymBuddies() {
-  return 4;
-}
-
-/**
- * Cancel or revert to Core Free tier (useful for testing)
- */
-export function cancelPro() {
-  if (typeof window === 'undefined') return;
-  localStorage.removeItem(getScopedKey(STORAGE_MEMBERSHIP_KEY));
-  notifyChange();
-}
-
-/**
- * Daily Quota status
- */
+/** Bugünkü AI hakkı */
 export function getAiQuota() {
-  const membership = getAiMembership();
-  if (membership.isPro) {
-    return {
-      isPro: true,
-      plan: membership.plan,
-      remaining: Infinity,
-      max: Infinity,
-      usedToday: 0
-    };
-  }
-
-  const today = getTodayIso();
+  const max = typeof window === 'undefined' ? GUEST_DAILY_CREDITS : dailyLimit();
+  const date = quotaDay();
   let used = 0;
-
   try {
-    const raw = localStorage.getItem(STORAGE_QUOTA_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed.date === today) {
-        used = Number(parsed.used) || 0;
-      }
-    }
+    const parsed = JSON.parse(localStorage.getItem(getScopedKey(STORAGE_QUOTA_KEY)) || 'null');
+    if (parsed?.date === date) used = Number(parsed.used) || 0;
   } catch {}
-
-  const remaining = Math.max(0, FREE_DAILY_CREDITS - used);
-  return {
-    isPro: false,
-    plan: 'free',
-    remaining,
-    max: FREE_DAILY_CREDITS,
-    usedToday: used,
-    date: today
-  };
+  return { remaining: Math.max(0, max - used), max, usedToday: used, date };
 }
 
-/**
- * Consume 1 AI credit.
- * Returns true if allowed, false if quota is depleted.
- */
-export function consumeAiCredit() {
-  const membership = getAiMembership();
-  if (membership.isPro) {
-    return true;
-  }
-
-  const quota = getAiQuota();
-  if (quota.remaining <= 0) {
-    return false;
-  }
-
-  const nextUsed = quota.usedToday + 1;
+function writeUsed(used) {
   try {
-    localStorage.setItem(
-      STORAGE_QUOTA_KEY,
-      JSON.stringify({
-        date: quota.date,
-        used: nextUsed
-      })
-    );
+    localStorage.setItem(getScopedKey(STORAGE_QUOTA_KEY), JSON.stringify({ date: quotaDay(), used }));
   } catch {}
-
   notifyChange();
-  return true;
 }
 
 /**
- * Local Semantic Cache to avoid redundant API calls
+ * Başarılı bir AI isteğinden sonra çağrılır.
+ * @param {number|null} [serverRemaining] sunucunun bildirdiği kalan hak; varsa yerel sayacın yerine geçer
+ */
+export function recordAiUse(serverRemaining = null) {
+  const quota = getAiQuota();
+  const used = Number.isFinite(serverRemaining) ? quota.max - serverRemaining : quota.usedToday + 1;
+  writeUsed(Math.max(0, used));
+}
+
+export const QUOTA_DEPLETED_MESSAGE = 'Bugünkü AI hakkın doldu. Yarın yenilenir.';
+
+/**
+ * Aynı isteği tekrar göndermemek için yerel yanıt önbelleği
  */
 export function getAiCache(key) {
   if (!key) return null;

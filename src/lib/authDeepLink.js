@@ -24,11 +24,11 @@ function getStorage() {
 }
 
 /** OAuth akışı başlatılmadan hemen önce çağrılır. */
-export function markOAuthPending(now = Date.now()) {
+export function markOAuthPending(now = Date.now(), ttl = OAUTH_PENDING_TTL_MS) {
   const storage = getStorage();
   if (!storage) return;
   try {
-    storage.setItem(OAUTH_PENDING_KEY, JSON.stringify({ startedAt: now }));
+    storage.setItem(OAUTH_PENDING_KEY, JSON.stringify({ startedAt: now, ttl }));
   } catch {}
 }
 
@@ -45,8 +45,8 @@ export function consumeOAuthPending(now = Date.now()) {
   }
   if (!raw) return false;
   try {
-    const startedAt = Number(JSON.parse(raw)?.startedAt);
-    return Number.isFinite(startedAt) && startedAt <= now && now - startedAt <= OAUTH_PENDING_TTL_MS;
+    const { startedAt, ttl = OAUTH_PENDING_TTL_MS } = JSON.parse(raw) || {};
+    return Number.isFinite(startedAt) && startedAt <= now && now - startedAt <= ttl;
   } catch {
     return false;
   }

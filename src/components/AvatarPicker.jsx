@@ -1,144 +1,90 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Upload, Trash2, Check, Sparkles, User } from 'lucide-react';
+import { Camera, Check, Trash2 } from 'lucide-react';
 import { PRESET_AVATARS } from '../lib/avatarPresets.js';
-import { sounds } from '../lib/audio.js';
+import { Card } from './ui.jsx';
+import UserAvatar from './UserAvatar.jsx';
+
+const SIZE = 256;
+
+/** Seçilen görseli kare kırpıp küçük bir JPEG'e çevirir. */
+async function toAvatar(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const side = Math.min(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement('canvas');
+    canvas.width = SIZE;
+    canvas.height = SIZE;
+    canvas
+      .getContext('2d')
+      .drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, SIZE, SIZE);
+    return canvas.toDataURL('image/jpeg', 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 export default function AvatarPicker({ avatarUrl, userName = 'Sporcu', onSelectAvatar }) {
-  const fileInputRef = useRef(null);
-  const [loading, setLoading] = useState(false);
+  const inputRef = useRef(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  // Compress & crop image to lightweight base64 data URL
-  const handleFileChange = (e) => {
+  const onFile = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-    setLoading(true);
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        const size = 256;
-        canvas.width = size;
-        canvas.height = size;
-        const ctx = canvas.getContext('2d');
-
-        // Center square crop
-        const minDim = Math.min(img.width, img.height);
-        const sx = (img.width - minDim) / 2;
-        const sy = (img.height - minDim) / 2;
-
-        ctx.drawImage(img, sx, sy, minDim, minDim, 0, 0, size, size);
-        const compressedDataUrl = canvas.toDataURL('image/jpeg', 0.85);
-
-        sounds.success();
-        onSelectAvatar(compressedDataUrl);
-        setLoading(false);
-      };
-      img.src = event.target.result;
-    };
-    reader.readAsDataURL(file);
+    setBusy(true);
+    setError('');
+    try {
+      onSelectAvatar(await toAvatar(file));
+    } catch {
+      setError('Bu dosya açılamadı. JPG veya PNG bir fotoğraf seç.');
+    } finally {
+      setBusy(false);
+    }
   };
-
-  const handleSelectPreset = (preset) => {
-    sounds.tap();
-    onSelectAvatar(`preset:${preset.id}`);
-  };
-
-  const handleRemove = () => {
-    sounds.tap();
-    onSelectAvatar('');
-  };
-
-  const isPreset = avatarUrl?.startsWith('preset:');
-  const activePreset = isPreset ? PRESET_AVATARS.find((p) => p.id === avatarUrl.replace('preset:', '')) : null;
 
   return (
-    <div className="fx-avatarPickerBox">
-      <div className="fx-avatarPickerHero">
-        <div className="fx-avatarPreviewCircle">
-          {avatarUrl ? (
-            isPreset && activePreset ? (
-              <div
-                className="fx-avatarPresetPreview"
-                style={{ background: activePreset.bg, borderColor: activePreset.border }}
-              >
-                <span>{activePreset.symbol}</span>
-              </div>
-            ) : (
-              <img src={avatarUrl} alt={userName} className="fx-avatarImg" />
-            )
-          ) : (
-            <div className="fx-avatarInitials">
-              {userName.charAt(0).toUpperCase()}
-            </div>
-          )}
-
-          <button
-            type="button"
-            className="fx-avatarUploadTrigger"
-            onClick={() => fileInputRef.current?.click()}
-            title="Fotoğraf Yükle"
-          >
-            <Camera size={14} />
+    <Card title="Profil resmi">
+      <div className="dz-avatarRow">
+        <UserAvatar avatarUrl={avatarUrl} name={userName} size={72} />
+        <div className="dz-btnRow">
+          <button type="button" className="fx-btn fx-btn--ghost" onClick={() => inputRef.current?.click()} disabled={busy}>
+            <Camera size={18} aria-hidden="true" /> {busy ? 'Yükleniyor…' : 'Fotoğraf seç'}
           </button>
-        </div>
-
-        <div className="fx-avatarPickerMeta">
-          <h4>{userName}</h4>
-          <p>Kişisel profil fotoğrafını yükle veya pro atlet avatarlarından birini seç.</p>
-          <div className="fx-avatarBtnRow">
-            <button
-              type="button"
-              className="fx-btn fx-solarBtn fx-btn--sm"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={loading}
-            >
-              <Upload size={14} /> {loading ? 'Yükleniyor…' : 'Fotoğraf Yükle'}
+          {avatarUrl && (
+            <button type="button" className="dz-iconBtn" onClick={() => onSelectAvatar('')} aria-label="Profil resmini kaldır">
+              <Trash2 size={18} aria-hidden="true" />
             </button>
-            {avatarUrl && (
-              <button
-                type="button"
-                className="fx-btn fx-btn--ghost fx-btn--sm"
-                onClick={handleRemove}
-                style={{ color: '#ff6b6b' }}
-              >
-                <Trash2 size={13} /> Kaldır
-              </button>
-            )}
-          </div>
-          <input
-            type="file"
-            ref={fileInputRef}
-            style={{ display: 'none' }}
-            accept="image/*"
-            onChange={handleFileChange}
-          />
+          )}
         </div>
+        <input ref={inputRef} type="file" accept="image/*" hidden onChange={onFile} />
       </div>
-
-      {/* HAZIR SPORCU AVATAR SEÇENEKLERİ */}
-      <div className="fx-presetAvatarsSection">
-        <span className="fx-subLabel">VEYA LÜKS ATLET AVATARI SEÇ:</span>
-        <div className="fx-presetAvatarsGrid">
-          {PRESET_AVATARS.map((preset) => {
-            const isSelected = avatarUrl === `preset:${preset.id}`;
-            return (
-              <button
-                key={preset.id}
-                type="button"
-                className={`fx-presetAvatarBtn ${isSelected ? 'selected' : ''}`}
-                style={{ background: preset.bg, borderColor: isSelected ? 'var(--fx-accent)' : preset.border }}
-                onClick={() => handleSelectPreset(preset)}
-                title={preset.name}
-              >
-                <span className="fx-presetSymbol">{preset.symbol}</span>
-                {isSelected && <Check size={12} className="fx-presetCheck" />}
-              </button>
-            );
-          })}
-        </div>
+      {error && (
+        <p className="dz-msg dz-msg--error" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="dz-swatches" role="group" aria-label="Avatar rengi">
+        {PRESET_AVATARS.map((p) => {
+          const on = avatarUrl === `preset:${p.id}`;
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className="dz-swatch"
+              style={{ background: p.bg }}
+              aria-pressed={on}
+              aria-label={p.name}
+              onClick={() => onSelectAvatar(`preset:${p.id}`)}
+            >
+              {on && <Check size={20} aria-hidden="true" />}
+            </button>
+          );
+        })}
       </div>
-    </div>
+    </Card>
   );
 }

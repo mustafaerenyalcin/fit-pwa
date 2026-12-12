@@ -88,13 +88,6 @@ export default function DailyTelemetryCard({
       y = rect.top;
     }
     celebration.waterSplash({ x, y });
-    celebration.floatingBadge({
-      text: `+${amount} ml`,
-      x,
-      y: y - 20,
-      icon: '💧',
-      color: '#38bdf8'
-    });
     if (onQuickWaterAdd) onQuickWaterAdd(amount);
   };
 

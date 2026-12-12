@@ -1,29 +1,21 @@
 import React, { useState, useMemo } from 'react';
-import {
-  ChartNoAxesCombined,
-  Target,
-  Plus,
-  Trash2,
-  Calendar,
-  Camera,
-  Lock,
-  TrendingUp,
-  Award,
-  Image as ImageIcon,
-  Dumbbell,
-  ArrowLeftRight,
-  Activity,
-  Sparkles
-} from 'lucide-react';
-import Metric from '../components/Metric.jsx';
-import Panel from '../components/Panel.jsx';
+import { ChartNoAxesCombined, Dumbbell, Trash2 } from 'lucide-react';
+import { Card, Field, PageHead, Pills, Tiles } from '../components/ui.jsx';
 import MiniChart from '../components/MiniChart.jsx';
 import EmptyState from '../components/EmptyState.jsx';
-import PhotoCompareModal from '../components/PhotoCompareModal.jsx';
+import ProgressPhotos from '../components/ProgressPhotos.jsx';
 import { getExerciseHistory } from '../lib/exerciseStats.js';
 import { calculateBMI, calculateWaistToHeightRatio } from '../lib/calculations.js';
-import { getStoreUser } from '../lib/store.js';
 import { useI18n } from '../lib/i18n.js';
+
+const COMMON_LIFTS = [
+  'Dumbbell Floor Press',
+  'Dumbbell Shoulder Press',
+  'Lateral Raise',
+  'Single-arm DB Row',
+  'Goblet Squat',
+  'DB Romanian Deadlift'
+];
 
 export default function ProgressView({
   day,
@@ -32,71 +24,16 @@ export default function ProgressView({
   onAddWeight,
   onRemoveWeight
 }) {
-  const { t } = useI18n();
+  const { t, speechLang } = useI18n();
   const [timeFilter, setTimeFilter] = useState('all'); // '7d' | '30d' | '90d' | 'all'
-  const [selectedExChart, setSelectedExChart] = useState('Dumbbell Floor Press');
-  const [showCompareModal, setShowCompareModal] = useState(false);
+  // Önce kullanıcının gerçekten kaydettiği hareketler, sonra yaygın olanlar
+  const exerciseNames = useMemo(() => {
+    const logged = (entries.workout || []).flatMap((w) => Object.keys(w.payload?.sets || {}));
+    return [...new Set([...logged, ...COMMON_LIFTS])];
+  }, [entries.workout]);
+  const [selectedExChart, setSelectedExChart] = useState(exerciseNames[0]);
 
-  // Input states
-  const [weight, setWeight] = useState('');
-  const [waist, setWaist] = useState('');
-  const [chest, setChest] = useState('');
-  const [arms, setArms] = useState('');
-  const [shoulders, setShoulders] = useState('');
-  const [legs, setLegs] = useState('');
-
-  // Private Photos stored in localStorage per user (base64)
-  const photoKey = `fit-private-photos:${getStoreUser() || 'anon'}`;
-  const [photos, setPhotos] = useState(() => {
-    try {
-      const own = localStorage.getItem(photoKey);
-      if (own) return JSON.parse(own) || [];
-      const legacy = localStorage.getItem('fit-private-photos');
-      return legacy ? JSON.parse(legacy) || [] : [];
-    } catch {
-      return [];
-    }
-  });
-
-  const handlePhotoUpload = (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 2_500_000) {
-      alert('Fotoğraf boyutu 2.5 MB altında olmalıdır.');
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      const base64 = ev.target?.result;
-      if (base64) {
-        const newPhoto = {
-          id: 'photo-' + Date.now(),
-          day,
-          dataUrl: base64,
-          label: 'Gelişim Fotoğrafı'
-        };
-        const updated = [newPhoto, ...photos];
-        setPhotos(updated);
-        try {
-          localStorage.setItem(photoKey, JSON.stringify(updated));
-        } catch (err) {
-          alert('Cihaz depolama alanı yetersiz olabilir.');
-        }
-      }
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  };
-
-  const removePhoto = (id) => {
-    const updated = photos.filter((p) => p.id !== id);
-    setPhotos(updated);
-    try {
-      localStorage.setItem(photoKey, JSON.stringify(updated));
-    } catch {}
-  };
+  const [form, setForm] = useState({});
 
   // Filter weight entries based on time filter
   const filteredEntries = useMemo(() => {
@@ -106,7 +43,7 @@ export default function ProgressView({
     const daysCount = timeFilter === '7d' ? 7 : timeFilter === '30d' ? 30 : 90;
     const cutoff = new Date();
     cutoff.setDate(cutoff.getDate() - daysCount);
-    const cutoffStr = cutoff.toISOString().slice(0, 10);
+    const cutoffStr = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
 
     return sorted.filter((e) => e.day >= cutoffStr);
   }, [entries.weight, timeFilter]);
@@ -125,359 +62,122 @@ export default function ProgressView({
     return getExerciseHistory(entries.workout, selectedExChart);
   }, [entries.workout, selectedExChart]);
 
-  const handleSubmitMeasurement = () => {
-    if (!weight) return;
-    onAddWeight({
-      weight: Number(weight),
-      waist: waist ? Number(waist) : null,
-      chest: chest ? Number(chest) : null,
-      arms: arms ? Number(arms) : null,
-      shoulders: shoulders ? Number(shoulders) : null,
-      legs: legs ? Number(legs) : null
-    });
-    setWeight('');
-    setWaist('');
-    setChest('');
-    setArms('');
-    setShoulders('');
-    setLegs('');
+  const handleSubmitMeasurement = (e) => {
+    e.preventDefault();
+    if (!form.weight) return;
+    const num = (k) => (form[k] ? Number(form[k]) : null);
+    onAddWeight(Object.fromEntries(['weight', 'waist', 'chest', 'arms', 'shoulders', 'legs'].map((k) => [k, num(k)])));
+    setForm({});
   };
 
+  const delta = Math.round((latestWeight - initialWeight) * 10) / 10;
+  const series = (key) => filteredEntries.map((e) => ({ day: e.day, value: e.payload?.[key] }));
+  const longDate = (iso) =>
+    new Date(`${iso}T12:00:00`).toLocaleDateString(speechLang, { day: 'numeric', month: 'long', year: 'numeric' });
+
   return (
-    <div className="progressView">
-      <div className="intro">
-        <h2>{t('prog.title')}</h2>
-        <p>{t('prog.sub')}</p>
-      </div>
+    <div className="dz-stack">
+      <PageHead title={t('prog.title')}>{t('prog.sub')}</PageHead>
 
-      {/* Stats Summary */}
-      <div className="metrics four">
-        <Metric
-          label={t('prog.startWeight')}
-          value={`${initialWeight} kg`}
-          extra="Baseline"
-          icon={Target}
-        />
-        <Metric
-          label={t('prog.lastWeight')}
-          value={`${latestWeight} kg`}
-          extra={`Δ ${Math.round((latestWeight - initialWeight) * 10) / 10} kg`}
-          icon={ChartNoAxesCombined}
-        />
-        <Metric
-          label={t('prog.bmi')}
-          value={`${bmiData.bmi}`}
-          extra={bmiData.label}
-          icon={Activity}
-        />
-        <Metric
-          label={t('prog.waistRatio')}
-          value={waistRatioData ? `${waistRatioData.ratio}` : '—'}
-          extra={waistRatioData ? waistRatioData.status : '—'}
-          icon={TrendingUp}
-        />
-      </div>
+      <Tiles
+        items={[
+          [t('prog.lastWeight'), `${latestWeight} kg`, `${delta > 0 ? '+' : ''}${delta} kg`],
+          [t('prog.startWeight'), `${initialWeight} kg`],
+          [t('prog.bmi'), `${bmiData.bmi}`, bmiData.label],
+          [t('prog.waistRatio'), waistRatioData ? `${waistRatioData.ratio}` : '–', waistRatioData ? waistRatioData.status : 'bel ölçüsü gir']
+        ]}
+      />
 
-      {/* New Measurement Input Panel */}
-      <Panel
-        title={t('prog.addTitle')}
-        sub={t('prog.addSub')}
-      >
-        <div className="formGrid threeCols">
-          <label>
-            {t('prog.weightKg')}
-            <input
-              type="number"
-              min="30"
-              max="300"
-              step="0.1"
-              placeholder="77.0"
-              value={weight}
-              onChange={(e) => setWeight(e.target.value)}
-            />
-          </label>
-          <label>
-            Bel Çevresi (cm)
-            <input
-              type="number"
-              min="40"
-              max="200"
-              step="0.5"
-              placeholder="82.0"
-              value={waist}
-              onChange={(e) => setWaist(e.target.value)}
-            />
-          </label>
-          <label>
-            Omuz Çevresi (cm)
-            <input
-              type="number"
-              min="50"
-              max="200"
-              step="0.5"
-              placeholder="118.0"
-              value={shoulders}
-              onChange={(e) => setShoulders(e.target.value)}
-            />
-          </label>
-          <label>
-            Göğüs Çevresi (cm)
-            <input
-              type="number"
-              min="50"
-              max="200"
-              step="0.5"
-              placeholder="102.0"
-              value={chest}
-              onChange={(e) => setChest(e.target.value)}
-            />
-          </label>
-          <label>
-            Kol / Pazı Çevresi (cm)
-            <input
-              type="number"
-              min="20"
-              max="70"
-              step="0.5"
-              placeholder="36.5"
-              value={arms}
-              onChange={(e) => setArms(e.target.value)}
-            />
-          </label>
-          <label>
-            Bacak / Uyluk Çevresi (cm)
-            <input
-              type="number"
-              min="30"
-              max="100"
-              step="0.5"
-              placeholder="56.0"
-              value={legs}
-              onChange={(e) => setLegs(e.target.value)}
-            />
-          </label>
-        </div>
-
-        <div className="profileAction">
-          <button
-            type="button"
-            className="primary"
-            disabled={!weight}
-            onClick={handleSubmitMeasurement}
-          >
-            <Plus size={16} /> Ölçümleri Kaydet
-          </button>
-        </div>
-      </Panel>
-
-      {/* Interactive Charts Panel with Time Range Filters */}
-      <Panel
-        title="Gelişim Grafikleri"
-        sub="Ağırlık ve çevre ölçümlerinin zamana göre değişimi"
-        action={
-          <div className="timeFilterButtons">
-            {['7d', '30d', '90d', 'all'].map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                className={`filterPill ${timeFilter === filter ? 'active' : ''}`}
-                onClick={() => setTimeFilter(filter)}
-              >
-                {filter === '7d' ? '7 Gün' : filter === '30d' ? '30 Gün' : filter === '90d' ? '90 Gün' : 'Tümü'}
-              </button>
-            ))}
-          </div>
-        }
-      >
-        <div className="chartGrid">
-          <MiniChart
-            title="Kilo Grafiği"
-            unit="kg"
-            rows={filteredEntries.map((e) => ({
-              day: e.day,
-              value: e.payload?.weight
-            }))}
-          />
-
-          <MiniChart
-            title="Bel Çevresi"
-            unit="cm"
-            rows={filteredEntries
-              .filter((e) => e.payload?.waist)
-              .map((e) => ({
-                day: e.day,
-                value: e.payload?.waist
-              }))}
-          />
-        </div>
-
-        {/* Shoulders and Arms progression */}
-        <div className="chartGrid" style={{ marginTop: 20 }}>
-          <MiniChart
-            title="Omuz Çevresi"
-            unit="cm"
-            rows={filteredEntries
-              .filter((e) => e.payload?.shoulders)
-              .map((e) => ({
-                day: e.day,
-                value: e.payload?.shoulders
-              }))}
-          />
-
-          <MiniChart
-            title="Kol (Pazı) Çevresi"
-            unit="cm"
-            rows={filteredEntries
-              .filter((e) => e.payload?.arms)
-              .map((e) => ({
-                day: e.day,
-                value: e.payload?.arms
-              }))}
-          />
-        </div>
-      </Panel>
-
-      {/* Strength Progression (Hareket Bazlı Güç Gelişimi) */}
-      <Panel
-        title="Hareket Bazlı Güç Gelişimi"
-        sub="Zaman içindeki dambıl ağırlığı artış trendi"
-        action={
-          <select
-            value={selectedExChart}
-            onChange={(e) => setSelectedExChart(e.target.value)}
-            className="exSelectInput"
-          >
-            <option value="Dumbbell Floor Press">Dumbbell Floor Press</option>
-            <option value="Dumbbell Shoulder Press">Dumbbell Shoulder Press</option>
-            <option value="Lateral Raise">Lateral Raise</option>
-            <option value="Single-arm DB Row">Single-arm DB Row</option>
-            <option value="Goblet Squat">Goblet Squat</option>
-            <option value="DB Romanian Deadlift">DB Romanian Deadlift</option>
-          </select>
-        }
-      >
-        {exerciseHistory.length >= 2 ? (
-          <MiniChart
-            title={`${selectedExChart} (Maks Kg)`}
-            unit="kg"
-            rows={exerciseHistory}
-          />
-        ) : (
-          <EmptyState
-            icon={Dumbbell}
-            title="Yeterli veri yok"
-            description={`${selectedExChart} için grafik oluşturmak amacıyla en az 2 farklı antrenman kaydet.`}
-          />
-        )}
-      </Panel>
-
-      {/* Private Progress Photos Section (Özel Gelişim Fotoğrafları) */}
-      <Panel
-        title="Özel Gelişim Fotoğrafları"
-        sub="Yalnızca bu cihazda yerel saklanır · Hiçbir sunucuya veya buluta yüklenmez"
-        action={
-          <div className="photoActionsTop">
-            {photos.length >= 2 && (
-              <button
-                type="button"
-                className="secondary"
-                onClick={() => setShowCompareModal(true)}
-              >
-                <ArrowLeftRight size={14} /> Öncesi / Sonrası Karşılaştır
-              </button>
-            )}
-            <label className="primary uploadPhotoBtn">
-              <Camera size={16} /> Fotoğraf Ekle
+      <Card title={t('prog.addTitle')} subtitle={t('prog.addSub')}>
+        <form className="dz-formGrid" onSubmit={handleSubmitMeasurement}>
+          {[
+            ['weight', t('prog.weightKg'), 30, 300, '77'],
+            ['waist', 'Bel (cm)', 40, 200, '82'],
+            ['shoulders', 'Omuz (cm)', 50, 200, '118'],
+            ['chest', 'Göğüs (cm)', 50, 200, '102'],
+            ['arms', 'Kol (cm)', 20, 70, '36'],
+            ['legs', 'Bacak (cm)', 30, 100, '56']
+          ].map(([key, label, min, max, placeholder]) => (
+            <Field key={key} label={label}>
               <input
-                type="file"
-                accept="image/*"
-                hidden
-                onChange={handlePhotoUpload}
+                className="dz-input"
+                type="number"
+                inputMode="decimal"
+                min={min}
+                max={max}
+                step="0.1"
+                placeholder={placeholder}
+                value={form[key] || ''}
+                required={key === 'weight'}
+                onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
               />
-            </label>
-          </div>
-        }
-      >
-        <div className="securityNotice">
-          <Lock size={15} />
-          <span>
-            <b>Tamamen Özel & Gizli:</b> Yüklediğin fotoğraflar şifreli olarak cihaz hafızasında
-            tutulur. Hiçbir sunucuya aktarılmaz.
-          </span>
-        </div>
+            </Field>
+          ))}
+          <button type="submit" className="fx-btn fx-btn--primary dz-field--wide" disabled={!form.weight}>
+            Ölçümü kaydet
+          </button>
+        </form>
+      </Card>
 
-        {photos.length > 0 ? (
-          <div className="photoGalleryGrid">
-            {photos.map((p) => (
-              <div key={p.id} className="photoCard">
-                <img src={p.dataUrl} alt="Gelişim" className="photoImg" />
-                <div className="photoMetaRow">
-                  <span>{p.day}</span>
-                  <button
-                    type="button"
-                    className="dangerIconBtn"
-                    onClick={() => removePhoto(p.id)}
-                    title="Fotoğrafı sil"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={Camera}
-            title="Henüz gelişim fotoğrafı yok"
-            description="Benzer ışık altında çektiğin fotoğrafları ekleyerek kas dolgunluğu ve bel incelmesini görsel olarak takip et."
-          />
-        )}
-      </Panel>
-
-      {/* Measurement History Table */}
-      <Panel title="Ölçüm Kayıt Geçmişi">
-        <div className="history">
-          {entries.weight.length ? (
-            entries.weight.map((e) => (
-              <div className="historyRow" key={e.id}>
-                <div>
-                  <b>{e.day}</b>
-                  <small>
-                    {e.payload?.weight} kg
-                    {e.payload?.waist ? ` · Bel: ${e.payload.waist} cm` : ''}
-                    {e.payload?.shoulders ? ` · Omuz: ${e.payload.shoulders} cm` : ''}
-                    {e.payload?.chest ? ` · Göğüs: ${e.payload.chest} cm` : ''}
-                    {e.payload?.arms ? ` · Kol: ${e.payload.arms} cm` : ''}
-                    {e.payload?.legs ? ` · Bacak: ${e.payload.legs} cm` : ''}
-                  </small>
-                </div>
-                <button
-                  type="button"
-                  className="danger"
-                  onClick={() => onRemoveWeight(e.id)}
-                  title="Sil"
-                >
-                  <Trash2 size={16} />
-                </button>
-              </div>
-            ))
-          ) : (
-            <EmptyState
-              icon={ChartNoAxesCombined}
-              title="Henüz ölçüm girilmedi"
-              description="Yukarıdan ilk kilonu ve bel ölçünü kaydederek başla."
-            />
-          )}
-        </div>
-      </Panel>
-
-      {/* Before / After Photo Compare Modal */}
-      {showCompareModal && (
-        <PhotoCompareModal
-          photos={photos}
-          onClose={() => setShowCompareModal(false)}
+      <Card title="Grafikler">
+        <Pills
+          label="Zaman aralığı"
+          value={timeFilter}
+          onChange={setTimeFilter}
+          options={[['7d', '7 gün'], ['30d', '30 gün'], ['90d', '90 gün'], ['all', 'Tümü']]}
         />
-      )}
+        <div className="dz-cols">
+          <MiniChart title="Kilo" unit="kg" rows={series('weight')} />
+          <MiniChart title="Bel" unit="cm" rows={series('waist')} />
+          <MiniChart title="Omuz" unit="cm" rows={series('shoulders')} />
+          <MiniChart title="Kol" unit="cm" rows={series('arms')} />
+        </div>
+      </Card>
+
+      <Card title="Güç gelişimi" subtitle="Seçtiğin harekette kaldırdığın en yüksek ağırlık.">
+        <Field label="Hareket">
+          <select className="dz-input" value={selectedExChart} onChange={(e) => setSelectedExChart(e.target.value)}>
+            {exerciseNames.map((n) => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
+        </Field>
+        {exerciseHistory.length >= 2 ? (
+          <MiniChart title={selectedExChart} unit="kg" rows={exerciseHistory} />
+        ) : (
+          <EmptyState icon={Dumbbell} title="Henüz yeterli kayıt yok" description="Bu hareketi ağırlığıyla iki antrenmanda kaydedince grafik çıkar." />
+        )}
+      </Card>
+
+      <ProgressPhotos day={day} weight={latestWeight} />
+
+      <Card title="Ölçüm geçmişi">
+        {entries.weight.length ? (
+          <ul className="dz-rows">
+            {entries.weight.map((e) => (
+              <li className="dz-row" key={e.id}>
+                <span className="dz-rowText">
+                  <b>{e.payload?.weight} kg</b>
+                  <small>
+                    {[
+                      longDate(e.day),
+                      ...[['waist', 'bel'], ['shoulders', 'omuz'], ['chest', 'göğüs'], ['arms', 'kol'], ['legs', 'bacak']]
+                        .filter(([k]) => e.payload?.[k])
+                        .map(([k, label]) => `${label} ${e.payload[k]} cm`)
+                    ].join(' · ')}
+                  </small>
+                </span>
+                <button type="button" className="dz-iconBtn" onClick={() => onRemoveWeight(e.id)} aria-label={`${longDate(e.day)} ölçümünü sil`}>
+                  <Trash2 size={18} aria-hidden="true" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState icon={ChartNoAxesCombined} title="Henüz ölçüm yok" description="Yukarıdan kilonu girerek başla." />
+        )}
+      </Card>
+
     </div>
   );
 }

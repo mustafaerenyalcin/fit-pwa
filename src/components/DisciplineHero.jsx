@@ -88,7 +88,7 @@ export default function DisciplineHero({ name, greeting, level, streak, discipli
           {t('dz.best')}: <b>{streak?.best || 0} {t('dz.days')}</b>
         </span>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <Shield size={14} aria-hidden="true" /> {t('dz.shields')}: <b>{streak?.shieldsRemaining ?? 2}</b>
+          <Shield size={14} aria-hidden="true" /> {t('dz.shields')}: <b>{streak?.shieldsRemaining ?? 1}</b>
         </span>
       </div>
     </section>

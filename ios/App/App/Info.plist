@@ -5,7 +5,7 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>tr</string>
 	<key>CFBundleDisplayName</key>
         <string>FIT. ATELIER</string>
 	<key>CFBundleExecutable</key>
@@ -68,6 +68,10 @@
 	<false/>
 	<key>NSCameraUsageDescription</key>
 	<string>Barkod tarayıcı ile besin değerlerini okutmak ve yemek/antrenman formu fotoğrafını analiz etmek için kamera erişimi gerekir.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Koça veya öğün kaydına sesle yazabilmen için mikrofon erişimi gerekir.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Söylediklerini yazıya çevirmek için konuşma tanıma kullanılır.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Öğün analizi ve yalnızca cihazınızda yerel olarak saklanan gelişim fotoğraflarını seçmek için fotoğraf galerisi erişimi gerekir.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>

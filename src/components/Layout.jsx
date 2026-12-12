@@ -9,8 +9,6 @@ import {
   ChevronLeft,
   ChevronRight,
   WifiOff,
-  Settings,
-  Globe,
   Home,
   Layers
 } from 'lucide-react';
@@ -21,11 +19,11 @@ import UserAvatar from './UserAvatar.jsx';
 import { sounds } from '../lib/audio.js';
 
 const TABS = [
-  ['today', 'nav.today', Home, '🏠'],
-  ['training', 'nav.training', Dumbbell, '🏋️'],
-  ['nutrition', 'nav.nutrition', Utensils, '🥗'],
-  ['coach', 'nav.coach', Bot, '🤖'],
-  ['tools', 'nav.tools', Layers, '⚡']
+  ['today', 'nav.today', Home],
+  ['training', 'nav.training', Dumbbell],
+  ['nutrition', 'nav.nutrition', Utensils],
+  ['coach', 'nav.coach', Bot],
+  ['tools', 'nav.tools', Layers]
 ];
 
 const shiftDay = (iso, delta) => {
@@ -35,7 +33,7 @@ const shiftDay = (iso, delta) => {
 };
 
 export default function Layout({ tab, setTab, day, setDay, profile, online = true, children }) {
-  const { lang, setLang, t, locale, languages } = useI18n();
+  const { t, locale } = useI18n();
   const userName = profile?.name || t('today.champ');
   const showDate = ['today', 'training', 'nutrition'].includes(tab);
   const isToday = day === today();
@@ -56,21 +54,13 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
     });
   };
 
-  const cycleLang = () => {
-    const idx = languages.findIndex((l) => l.code === lang);
-    const next = languages[(idx + 1) % languages.length];
-    setLang(next.code);
-  };
-
-  const currentLangMeta = languages.find((l) => l.code === lang) || languages[0];
-
   return (
     <div className="fx-spatialShell fx-atelierShell fx-modernAppShell">
       {/* Sade ve Temiz Üst Uygulama Barı */}
       <header className="fx-spatialHeaderWrap">
         <div className="fx-spatialHeader fx-atelierHeader">
           <div className="fx-spatialBrandGroup">
-            <button type="button" className="fx-spatialLogoBtn" onClick={() => setTab('today')}>
+            <button type="button" className="fx-spatialLogoBtn" onClick={() => setTab('today')} aria-label={t('nav.today')}>
               <span className="fx-logo fx-atelierLogo">
                 FIT<span>.</span>
               </span>
@@ -78,7 +68,7 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
           </div>
 
           {/* Masaüstü Sekmeler */}
-          <nav className="fx-spatialTopNav fx-atelierNav" aria-label="Primary">
+          <nav className="fx-spatialTopNav fx-atelierNav" aria-label={t('header.menu')}>
             {TABS.map(([id, key, Icon]) => {
               const active = tab === id;
               return (
@@ -86,6 +76,7 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
                   key={id}
                   type="button"
                   className={`fx-spatialNavPill fx-atelierNavBtn ${active ? 'active' : ''}`}
+                  aria-current={active ? 'page' : undefined}
                   onClick={() => {
                     sounds.tap();
                     setTab(id);
@@ -101,8 +92,8 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
           {/* Sağ Kontroller */}
           <div className="fx-spatialControls">
             {!online && (
-              <span className="fx-offline" title={t('header.offline')}>
-                <WifiOff size={14} />
+              <span className="fx-offline" role="img" aria-label={t('header.offline')} title={t('header.offline')}>
+                <WifiOff size={16} aria-hidden="true" />
               </span>
             )}
 
@@ -129,10 +120,9 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
               type="button"
               className="fx-iconBtn fx-spatialOrbBtn"
               onClick={toggleTheme}
-              title={theme === 'dark' ? t('header.themeLight') : t('header.themeDark')}
-              aria-label="Theme"
+              aria-label={theme === 'dark' ? t('header.themeLight') : t('header.themeDark')}
             >
-              {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+              {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
             </button>
 
             <button
@@ -141,9 +131,8 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
               onClick={() => setTab('settings')}
               aria-label={t('nav.settings')}
             >
-              <UserAvatar avatarUrl={profile?.avatarUrl} name={userName} size={28} />
+              <UserAvatar avatarUrl={profile?.avatarUrl} name={userName} size={32} />
               <span className="fx-spatialUserName">{userName}</span>
-              <Settings size={14} className="fx-mutedIcon" />
             </button>
           </div>
         </div>
@@ -156,7 +145,7 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
 
       {/* Mobil Alt Menü Barı */}
       <div className="fx-floatingDockWrap">
-        <nav className="fx-floatingDock" aria-label="Mobile Dock">
+        <nav className="fx-floatingDock" aria-label={t('header.menu')}>
           {TABS.map(([id, key, Icon]) => {
             const active = tab === id;
             return (
@@ -173,7 +162,7 @@ export default function Layout({ tab, setTab, day, setDay, profile, online = tru
                 <div className="fx-dockIconBox">
                   <Icon size={21} strokeWidth={active ? 2.5 : 1.9} />
                 </div>
-                <span>{id === 'coach' ? 'AI Koç' : t(key)}</span>
+                <span>{id === 'coach' ? t('nav.coachShort') : t(key)}</span>
               </button>
             );
           })}

@@ -1,86 +1,61 @@
-import React, { useState, useRef } from 'react';
-import { Camera, Upload, Sparkles, Check, ShieldCheck, RefreshCw, AlertTriangle } from 'lucide-react';
-import AiEnergyPill from './AiEnergyPill.jsx';
-import SubscriptionModal from './SubscriptionModal.jsx';
-import { consumeAiCredit, getAiQuota } from '../lib/aiQuota.js';
+import React, { useRef, useState } from 'react';
+import { Camera, Loader2 } from 'lucide-react';
+import { Card, Field } from './ui.jsx';
+import AiQuotaNote from './AiQuotaNote.jsx';
 import { callAI } from '../lib/api.js';
-import { sounds } from '../lib/audio.js';
 import { useI18n } from '../lib/i18n.js';
 
-const EXERCISE_PROTOCOLS = {
+/** Hareket başına, fotoğraf olmadan da kullanılan kontrol listesi */
+const EXERCISES = {
   squat: {
-    name: 'Barbell Back Squat',
-    joints: [
-      { name: 'Diz Hizalaması (Valgus Kontrolü)', status: 'Kontrol Et', detail: 'Dizler ayak parmakları hizasında açılmalı; içe çökme olmamalıdır.' },
-      { name: 'Kalça Derinliği (Full ROM)', status: 'Standart', detail: 'Kalça kıvrımı diz kapağı paralelliğine veya hemen altına inmelidir.' },
-      { name: 'Bel & Omurga Nötrlüğü', status: 'Güvenli', detail: 'Alt noktada bel yuvarlanmasını (butt wink) önlemek için core kilitli kalmalıdır.' },
-      { name: 'Bar Yolu (Bar Path)', status: 'Dikey', detail: 'Bar ağırlık merkezi orta ayak çizgisinden dikey inip çıkmalıdır.' }
-    ],
-    tips: [
-      'İniş öncesi diyafram nefesi alıp karın duvarını dışa doğru kilitleyin (Bracing).',
-      'Ayak tabanını 3 noktada (başparmak kökü, serçe kökü, topuk) zemine vidalayın.',
-      'Kalkışta göğüs ve kalça aynı hızda yükselmeli; kalça önce fırlamamalıdır.'
+    name: 'Back squat',
+    checks: [
+      ['Dizler', 'Ayak parmaklarıyla aynı yöne baksın, içe çökmesin.'],
+      ['Derinlik', 'Kalça en az diz hizasına insin, bel yuvarlanmadan inebildiğin kadar.'],
+      ['Sırt', 'İnmeden nefes al ve karnını sık; sırtın düz kalsın.'],
+      ['Bar yolu', 'Bar ayağının ortasının üstünde dikey insin ve çıksın.']
     ]
   },
   deadlift: {
-    name: 'Conventional Deadlift',
-    joints: [
-      { name: 'Bel Nötrlüğü (Lumbar Neutral)', status: 'Kritik', detail: 'Çekiş öncesi lat kaslarını sıkıp sırtı düz hat üzerinde sabitleyin.' },
-      { name: 'Bar – Kaval Mesafesi', status: 'Yakın', detail: 'Bar kaval kemiğine çok yakın (~2–3 cm) dikey hat üzerinde yükselmelidir.' },
-      { name: 'Omuz Başlangıç Pozisyonu', status: 'Hizalı', detail: 'Kürek kemikleri (skapula) barın tam dikey iz düşümünde konumlanmalıdır.' }
-    ],
-    tips: [
-      'Barı yerden koparmadan önce bardaki boşluğu ("slack") alın ve bacakla yeri itin.',
-      'Bar diz kapağını geçtiği anda kalçayı kontrollü biçimde öne kilitleyin.',
-      'Tepe noktasında beli geriye fazla bükerek hiperekstansiyon yapmayın.'
+    name: 'Deadlift',
+    checks: [
+      ['Sırt', 'Çekmeden önce sırtını sık ve düz tut.'],
+      ['Bar mesafesi', 'Bar bacağına yakın kalsın.'],
+      ['Başlangıç', 'Bardaki boşluğu al, sonra yeri ayağınla it.'],
+      ['Bitiş', 'Dik dur, belini geriye bükme.']
     ]
   },
   bench: {
-    name: 'Barbell Bench Press',
-    joints: [
-      { name: 'Skapula Retraksiyonu', status: 'Kilitli', detail: 'Kürek kemikleri geri ve aşağı çekilerek sehpaya sabitlenmelidir.' },
-      { name: 'Dirsek Açısı (~45°–75°)', status: 'Güvenli', detail: 'Dirsekleri 90° yana açmak yerine gövdeyle 45°–75° açıda tutun.' },
-      { name: 'Bacak İtişi (Leg Drive)', status: 'Aktif', detail: 'Ayaklar yere tam basılı olmalı, gövde stabilizasyonu alt vücuttan desteklenmelidir.' }
-    ],
-    tips: [
-      'Barı köprücük kemiğine değil göğsün alt–orta hattına (sternum) indirin.',
-      'İndirişte kontrolü koruyun; göğüste sektirme yapmayın.',
-      'İtiş boyunca bilekleri düz tutun ve kürek kemiklerini bozmayın.'
+    name: 'Bench press',
+    checks: [
+      ['Kürek kemikleri', 'Geri ve aşağı çek, set boyunca sehpada sabit kalsın.'],
+      ['Dirsekler', 'Gövdeyle 45–75 derece; tam yana açma.'],
+      ['Temas noktası', 'Barı göğsünün alt-orta hattına kontrollü indir, sektirme.'],
+      ['Ayaklar', 'Yere tam bassın.']
     ]
   },
   ohp: {
-    name: 'Standing Overhead Press',
-    joints: [
-      { name: 'Core & Kalça Kilidi', status: 'Gergin', detail: 'Kalça ve karın sıkılarak belde aşırı kavislilik önlenmelidir.' },
-      { name: 'Önkol Dikeyliği', status: 'Dikey', detail: 'İtiş başlangıcında önkollar yere dik ve bar üst göğüste olmalıdır.' },
-      { name: 'Baş Geçişi (Lockout)', status: 'Hizalı', detail: 'Bar alnı geçince kafa öne girer ve tepe noktada kulakların üstünde biter.' }
-    ],
-    tips: [
-      'Dirsekleri barın hafif önüne yerleştirip tricep ve ön omuzu hizalayın.',
-      'Bel ağrısı oluşuyorsa dizleri kilitlemeden kalçayı aktif tutun.',
-      'Ağırlığı baş hizasında düz dikey hatta itin.'
+    name: 'Overhead press',
+    checks: [
+      ['Gövde', 'Karnını ve kalçanı sık, belini geriye bükme.'],
+      ['Önkol', 'Başlangıçta yere dik olsun.'],
+      ['Bitiş', 'Bar kulaklarının üstünde, dirsekler kilitli bitsin.']
     ]
   },
   row: {
-    name: 'Bent-Over Row',
-    joints: [
-      { name: 'Kalça Menteşesi (Hip Hinge)', status: 'Stabil', detail: 'Gövde 30°–45° açıda kilitli kalmalı, tekrarlarda savrulmamalıdır.' },
-      { name: 'Kürek Kemiği Çekişi', status: 'Aktif', detail: 'Çekişi ellerle değil dirsekleri kalçaya doğru çekerek başlatın.' }
-    ],
-    tips: [
-      'Barı veya dambılları göğüse değil göbek/alt kaburga hattına çekin.',
-      'Ağır kilolarda momentum kullanıp beli dikleştirmekten kaçının.'
+    name: 'Bent-over row',
+    checks: [
+      ['Gövde', 'Öne 30–45 derece eğil ve tekrarlarda sallanma.'],
+      ['Çekiş', 'Dirseğini kalçana doğru çek, barı karnına getir.'],
+      ['Sırt', 'Bel düz kalsın; kalamıyorsa ağırlığı azalt.']
     ]
   },
   bulgarian: {
-    name: 'Bulgarian Split Squat',
-    joints: [
-      { name: 'Ön Diz Takibi', status: 'Doğru', detail: 'Ön diz ayak ucunu hafif geçebilir ancak içe çökmeden hizalı kalmalıdır.' },
-      { name: 'Gövde Eğimi', status: 'Dengeli', detail: 'Kalça odağı için gövde hafif öne, kuadriseps odağı için daha dik tutulabilir.' }
-    ],
-    tips: [
-      'Arka ayağa yüklenmeyin; kuvvetin %85+ kısmı ön bacaktan gelmelidir.',
-      'Adım mesafesi çok dar olursa diz sıkışır, çok geniş olursa kalça bükülmesi bozulur.'
+    name: 'Bulgarian split squat',
+    checks: [
+      ['Ön diz', 'Ayak ucunu geçebilir ama içe çökmesin.'],
+      ['Yük', 'Ağırlığın çoğu ön ayakta olsun, arka ayak yalnızca denge için.'],
+      ['Adım mesafesi', 'Dizin sıkışıyorsa öne, kalçan zorlanıyorsa geriye al.']
     ]
   }
 };
@@ -149,213 +124,108 @@ async function extractCompressedFrame(file) {
 
 export default function AiFormCheckStudio() {
   const { t } = useI18n();
-  const [selectedEx, setSelectedEx] = useState('squat');
-  const [analyzing, setAnalyzing] = useState(false);
-  const [aiReport, setAiReport] = useState(null);
-  const [errorMsg, setErrorMsg] = useState('');
-  const [uploadedPreview, setUploadedPreview] = useState(null);
-  const [showSubModal, setShowSubModal] = useState(false);
-  const fileInputRef = useRef(null);
+  const [exercise, setExercise] = useState('squat');
+  const [busy, setBusy] = useState(false);
+  const [report, setReport] = useState(null);
+  const [error, setError] = useState('');
+  const [preview, setPreview] = useState(null);
+  const inputRef = useRef(null);
+  const selected = EXERCISES[exercise];
 
-  const protocol = EXERCISE_PROTOCOLS[selectedEx];
-
-  const handleSelectEx = (key) => {
-    sounds.tap();
-    setSelectedEx(key);
-    setAiReport(null);
-    setErrorMsg('');
-  };
-
-  const handleFileUpload = async (e) => {
+  const analyze = async (e) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
-
-    const quota = getAiQuota();
-    if (!quota.isPro && quota.remaining <= 0) {
-      setShowSubModal(true);
-      return;
-    }
-
-    sounds.tap();
-    setAnalyzing(true);
-    setErrorMsg('');
-    setAiReport(null);
-
+    setBusy(true);
+    setError('');
+    setReport(null);
     try {
-      const frameDataUrl = await extractCompressedFrame(file);
-      setUploadedPreview(frameDataUrl);
-
-      const res = await callAI('form_check', {
-        exerciseName: protocol.name,
-        image: frameDataUrl
-      });
-
-      const data = res?.data;
-      if (!data) throw new Error('Vision AI yanıtı çözümlenemedi.');
-
-      consumeAiCredit();
-      sounds.success();
-      setAiReport(data);
+      const image = await extractCompressedFrame(file);
+      setPreview(image);
+      const res = await callAI('form_check', { exerciseName: selected.name, image });
+      if (!res?.data) throw new Error('Yanıt okunamadı. Tekrar dene.');
+      setReport(res.data);
     } catch (err) {
-      setErrorMsg(err?.message || t('formCheck.offlineWarn'));
+      setError(err?.message || t('formCheck.offlineWarn'));
     } finally {
-      setAnalyzing(false);
-      if (e.target) e.target.value = '';
+      setBusy(false);
     }
   };
 
-  const activeJoints = aiReport?.joints?.length ? aiReport.joints : protocol.joints;
-  const activeTips = aiReport?.tips?.length ? aiReport.tips : protocol.tips;
+  const valid = report && report.valid !== false;
 
   return (
-    <div className="fx-stack fx-aiFormStudio">
-      <div className="fx-cardHead" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
-        <div>
-          <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, margin: 0 }}>
-            <Sparkles size={20} color="#06b6d4" /> {t('formCheck.title')}
-          </h3>
-          <p style={{ margin: '4px 0 0', fontSize: 13, color: 'var(--fx-muted)' }}>
-            {t('formCheck.sub')}
-          </p>
-        </div>
-        <AiEnergyPill onOpenSubscription={() => setShowSubModal(true)} />
-      </div>
-
-      {/* EGZERSİZ SEÇİCİ */}
-      <div className="fx-formExPills">
-        {Object.entries(EXERCISE_PROTOCOLS).map(([key, item]) => (
-          <button
-            key={key}
-            type="button"
-            className={`fx-formExBtn ${selectedEx === key ? 'active' : ''}`}
-            onClick={() => handleSelectEx(key)}
+    <div className="dz-stack">
+      <Card title={t('formCheck.title')} subtitle="Hareketin en zor anından, yandan çekilmiş bir fotoğraf seç. Videodan tek bir kare alınır." action={<AiQuotaNote />}>
+        <Field label="Hareket">
+          <select
+            className="dz-input"
+            value={exercise}
+            onChange={(e) => {
+              setExercise(e.target.value);
+              setReport(null);
+              setError('');
+            }}
           >
-            {item.name}
-          </button>
-        ))}
-      </div>
-
-      <div className="fx-grid2" style={{ gap: 16 }}>
-        {/* SOL: FOTOĞRAF / VİDEO YÜKLEME */}
-        <div className="fx-card fx-glassModule fx-formUploadCard">
-          <span className="fx-subLabel">EGZERSİZ GÖRÜNTÜSÜ / VİDEO KARESİ:</span>
-
-          <div
-            className="fx-formDropzone"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            {uploadedPreview ? (
-              <img src={uploadedPreview} alt="Form Analizi" className="fx-formPreviewImg" />
-            ) : (
-              <div className="fx-dropzoneContent">
-                <Camera size={44} color="#ff4d1c" />
-                <b>Fotoğraf veya Video Seç</b>
-                <p>Squat, Deadlift, Press veya Row hareketini yandan/çaprazdan çeken bir kare yükle; videodan kare otomatik alınır.</p>
-                <button type="button" className="fx-btn fx-solarBtn fx-btn--sm">
-                  <Upload size={14} /> Görsel / Video Seç
-                </button>
-              </div>
-            )}
-            <input
-              type="file"
-              ref={fileInputRef}
-              style={{ display: 'none' }}
-              accept="image/*,video/*"
-              onChange={handleFileUpload}
-            />
-          </div>
-
-          {analyzing && (
-            <div className="fx-analyzingBanner animate-pulse">
-              <RefreshCw size={16} className="animate-spin" />
-              <span>Gemini Vision biyomekanik eklem hizalamasını inceliyor…</span>
-            </div>
-          )}
-
-          {errorMsg && (
-            <div
-              style={{
-                marginTop: 10,
-                padding: '10px 12px',
-                borderRadius: 12,
-                background: 'rgba(245, 158, 11, 0.12)',
-                border: '1px solid rgba(245, 158, 11, 0.3)',
-                color: 'var(--fx-text)',
-                fontSize: 12.5,
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: 8
-              }}
-            >
-              <AlertTriangle size={16} color="#f59e0b" style={{ flexShrink: 0, marginTop: 1 }} />
-              <span>{errorMsg}</span>
-            </div>
-          )}
-        </div>
-
-        {/* SAĞ: GERÇEK VISION ANALİZİ veya DÜRÜST ÇEVRİMDIŞI KONTROL LİSTESİ */}
-        <div className="fx-card fx-glassModule fx-formScoreCard">
-          <div className="fx-formScoreHead">
-            <div>
-              <small>{aiReport ? 'GEMINI VISION PUANI' : t('formCheck.checklistMode')}</small>
-              <div className="fx-formBigScore">
-                {aiReport?.valid && aiReport?.score != null ? (
-                  <>
-                    <b className="fx-monoVal" style={{ color: '#06b6d4' }}>{aiReport.score}</b>
-                    <span>/ 10</span>
-                  </>
-                ) : (
-                  <b className="fx-monoVal" style={{ color: 'var(--fx-muted)', fontSize: 18 }}>
-                    {aiReport && aiReport.valid === false ? 'Geçersiz Kare' : 'Hazır'}
-                  </b>
-                )}
-              </div>
-            </div>
-            <div className="fx-formScoreBadge">
-              <ShieldCheck size={18} color={aiReport?.valid ? '#10b981' : '#ff4d1c'} />
-              <span>{aiReport?.riskLabel || 'TEKNİK REHBERİ'}</span>
-            </div>
-          </div>
-
-          {aiReport?.note && (
-            <p style={{ margin: '0 0 10px', fontSize: 13, color: 'var(--fx-text)' }}>
-              {aiReport.note}
-            </p>
-          )}
-
-          <div className="fx-jointsList">
-            <span className="fx-subLabel" style={{ marginBottom: 6 }}>EKLEM &amp; POSTÜR KONTROLÜ:</span>
-            {activeJoints.map((j, idx) => (
-              <div key={idx} className="fx-jointRow">
-                <div className="fx-jointHeader">
-                  <b>{j.name}</b>
-                  <span className="fx-badgeOk"><Check size={12} /> {j.status}</span>
-                </div>
-                <p>{j.detail}</p>
-              </div>
+            {Object.entries(EXERCISES).map(([key, item]) => (
+              <option key={key} value={key}>{item.name}</option>
             ))}
-          </div>
-        </div>
-      </div>
+          </select>
+        </Field>
+        {preview && <img src={preview} alt="İncelenen kare" className="dz-formPhoto" />}
+        {error && <p className="dz-msg dz-msg--error" role="alert">{error}</p>}
+        <button
+          type="button"
+          className="fx-btn fx-btn--primary fx-btn--block"
+          disabled={busy}
+          onClick={() => inputRef.current?.click()}
+        >
+          {busy ? <Loader2 size={18} className="dz-spin" aria-hidden="true" /> : <Camera size={18} aria-hidden="true" />}
+          {busy ? 'İnceleniyor…' : preview ? 'Başka görsel seç' : 'Fotoğraf veya video seç'}
+        </button>
+        <input ref={inputRef} type="file" accept="image/*,video/*" aria-label="Hareket görseli" hidden onChange={analyze} />
+      </Card>
 
-      {/* BİYOMEKANİK İPUÇLARI */}
-      <div className="fx-card">
-        <h4 style={{ margin: '0 0 12px 0', fontSize: 14, color: 'var(--fx-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
-          <Sparkles size={16} color="#ff4d1c" /> {protocol.name} — TEKNİK İYİLEŞTİRME ADIMLARI
-        </h4>
-        <div className="fx-stack" style={{ gap: 8 }}>
-          {activeTips.map((tip, idx) => (
-            <div key={idx} className="fx-formTipRow">
-              <span className="fx-tipNum">0{idx + 1}</span>
-              <p>{tip}</p>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {showSubModal && (
-        <SubscriptionModal onClose={() => setShowSubModal(false)} />
+      {report && (
+        <Card
+          title={valid ? 'AI değerlendirmesi' : 'Bu kare değerlendirilemedi'}
+          subtitle={report.note}
+          action={valid && report.score != null && <span className="dz-chip">{report.score} / 10</span>}
+        >
+          {valid && report.joints?.length > 0 && (
+            <ul className="dz-rows">
+              {report.joints.map((j) => (
+                <li key={j.name} className="dz-row">
+                  <span className="dz-rowText">
+                    <b>{j.name}</b>
+                    <small>{j.detail}</small>
+                  </span>
+                  <span className="dz-chip">{j.status}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {valid && report.tips?.length > 0 && (
+            <ul className="dz-bullets">
+              {report.tips.map((tip) => <li key={tip}>{tip}</li>)}
+            </ul>
+          )}
+          <p className="dz-footnote">Tek kareden yapılan tahmindir. Ağrın varsa bir uzmana görün.</p>
+        </Card>
       )}
+
+      <Card title={`${selected.name}: kendin kontrol et`}>
+        <ul className="dz-rows">
+          {selected.checks.map(([label, detail]) => (
+            <li key={label} className="dz-row">
+              <span className="dz-rowText">
+                <b>{label}</b>
+                <small>{detail}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Card>
     </div>
   );
 }

@@ -1,10 +1,10 @@
 import React, { useRef, useState } from 'react';
-import { Camera, Sparkles, Loader2, Trash2, Check, X, Mic, MicOff } from 'lucide-react';
+import { Camera, Loader2, Trash2, Mic, Square } from 'lucide-react';
 import { callAI, compressImage } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.js';
-import AiEnergyPill from './AiEnergyPill.jsx';
-import SubscriptionModal from './SubscriptionModal.jsx';
-import { consumeAiCredit, getAiCache, setAiCache } from '../lib/aiQuota.js';
+import { Card, Field, Pills } from './ui.jsx';
+import AiQuotaNote from './AiQuotaNote.jsx';
+import { getAiCache, setAiCache } from '../lib/aiQuota.js';
 
 const CATEGORIES = ['Kahvaltı', 'Öğle', 'Akşam', 'Ara Öğün'];
 
@@ -29,7 +29,6 @@ export default function AiMealLogger({ profile, onAddMeal }) {
   const [listening, setListening] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null); // { items, category, note, photo }
-  const [showSubModal, setShowSubModal] = useState(false);
   const fileRef = useRef(null);
   const recRef = useRef(null);
 
@@ -73,17 +72,10 @@ export default function AiMealLogger({ profile, onAddMeal }) {
     const query = text.trim();
     if (!query) return;
 
-    // 1. Önce akıllı yerel önbelleğe bak (Zero Waste!)
+    // Aynı metin daha önce hesaplandıysa hak harcama
     const cached = getAiCache(query);
     if (cached) {
       accept(cached);
-      return;
-    }
-
-    // 2. Kota kontrolü
-    if (!consumeAiCredit()) {
-      setShowSubModal(true);
-      setError('Günlük ücretsiz AI analiz hakkın doldu. Ayarlar → Açık Beta erişimini açarak devam edebilirsin.');
       return;
     }
 
@@ -103,14 +95,6 @@ export default function AiMealLogger({ profile, onAddMeal }) {
   const analyzePhoto = async (file) => {
     if (!file) return;
 
-    // Kota kontrolü
-    if (!consumeAiCredit()) {
-      setShowSubModal(true);
-      setError('Günlük ücretsiz AI analiz hakkın doldu. Ayarlar → Açık Beta erişimini açarak devam edebilirsin.');
-      if (fileRef.current) fileRef.current.value = '';
-      return;
-    }
-
     setBusy(true);
     setError('');
     try {
@@ -118,7 +102,7 @@ export default function AiMealLogger({ profile, onAddMeal }) {
       const res = await callAI('meal_photo', { profile, image, question: text.trim() || undefined });
       accept(res.data, image);
     } catch (err) {
-      setError(err.code === 'NO_VISION' ? err.message : `Fotoğraf analiz edilemedi: ${err.message}`);
+      setError(err.message);
     } finally {
       setBusy(false);
       if (fileRef.current) fileRef.current.value = '';
@@ -177,89 +161,75 @@ export default function AiMealLogger({ profile, onAddMeal }) {
 
   if (result) {
     return (
-      <section className="fx-card fx-mealResult">
-        <header className="fx-cardHead">
-          <div>
-            <h3>Bunu mu yedin?</h3>
-            <p>Değerleri kontrol et, gerekirse düzelt ve kaydet.</p>
-          </div>
-          <button type="button" className="fx-iconBtn" onClick={() => setResult(null)} aria-label="Vazgeç">
-            <X size={18} />
-          </button>
-        </header>
+      <Card title="Doğru mu?" subtitle="AI tahminidir. Yanlış değeri düzeltip kaydet.">
+        {result.photo && <img src={result.photo} alt="Çektiğin öğün" className="dz-mealPhoto" />}
 
-        {result.photo && <img src={result.photo} alt="Öğün fotoğrafı" className="fx-mealPhoto" />}
-
-        <div className="fx-mealItems">
+        <ul className="dz-mealEdit">
           {result.items.map((it, i) => (
-            <div key={i} className="fx-mealItem">
-              <div className="fx-mealItemTop">
-                <input value={it.name} onChange={(e) => updateItem(i, 'name', e.target.value)} aria-label="Yemek adı" />
-                <button type="button" className="fx-iconBtn" onClick={() => removeItem(i)} aria-label="Sil">
-                  <Trash2 size={15} />
+            <li key={i}>
+              <div className="dz-mealEditTop">
+                <Field label="Yemek">
+                  <input className="dz-input" value={it.name} onChange={(e) => updateItem(i, 'name', e.target.value)} />
+                </Field>
+                <button type="button" className="dz-iconBtn" onClick={() => removeItem(i)} aria-label={`${it.name} satırını sil`}>
+                  <Trash2 size={18} aria-hidden="true" />
                 </button>
               </div>
-              <input className="fx-portion" value={it.portion} onChange={(e) => updateItem(i, 'portion', e.target.value)} aria-label="Porsiyon" />
-              <div className="fx-macroInputs">
+              <Field label="Porsiyon">
+                <input className="dz-input" value={it.portion} onChange={(e) => updateItem(i, 'portion', e.target.value)} />
+              </Field>
+              <div className="dz-macroInputs">
                 {[
                   ['calories', 'kcal'],
-                  ['protein', 'P g'],
-                  ['carbs', 'K g'],
-                  ['fat', 'Y g']
+                  ['protein', 'Protein'],
+                  ['carbs', 'Karb'],
+                  ['fat', 'Yağ']
                 ].map(([k, l]) => (
-                  <label key={k}>
-                    <input type="number" inputMode="numeric" value={it[k]} onChange={(e) => updateItem(i, k, e.target.value)} />
-                    <small>{l}</small>
-                  </label>
+                  <Field key={k} label={l}>
+                    <input
+                      className="dz-input"
+                      type="number"
+                      inputMode="numeric"
+                      value={it[k]}
+                      onChange={(e) => updateItem(i, k, e.target.value)}
+                    />
+                  </Field>
                 ))}
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
 
-        <div className="fx-mealTotal">
-          <b>{total.calories} kcal</b>
-          <span>
-            {total.protein} g protein · {total.carbs} g karb · {total.fat} g yağ
-          </span>
-        </div>
-        {result.note && <p className="fx-muted fx-small">{result.note}</p>}
+        <p className="dz-msg">
+          <b>Toplam {total.calories} kcal</b> · {total.protein} g protein · {total.carbs} g karb · {total.fat} g yağ
+        </p>
+        {result.note && <p className="dz-footnote">{result.note}</p>}
 
-        <div className="fx-choiceRow wrap">
-          {CATEGORIES.map((c) => (
-            <button
-              key={c}
-              type="button"
-              className={`fx-chip ${result.category === c ? 'active' : ''}`}
-              onClick={() => setResult((r) => ({ ...r, category: c }))}
-            >
-              {c}
-            </button>
-          ))}
-        </div>
+        <Pills
+          label="Öğün"
+          value={result.category}
+          onChange={(c) => setResult((r) => ({ ...r, category: c }))}
+          options={CATEGORIES.map((c) => [c, c])}
+        />
 
-        <button type="button" className="fx-btn fx-btn--primary fx-btn--block" onClick={save} disabled={!result.items.length}>
-          <Check size={18} /> {t('meal.saveBtn')}
-        </button>
-      </section>
+        <div className="dz-btnRow">
+          <button type="button" className="fx-btn fx-btn--ghost" onClick={() => setResult(null)}>
+            Vazgeç
+          </button>
+          <button type="button" className="fx-btn fx-btn--primary" onClick={save} disabled={!result.items.length}>
+            {t('meal.saveBtn')}
+          </button>
+        </div>
+      </Card>
     );
   }
 
   return (
-    <section className="fx-card fx-mealLogger">
-      <header className="fx-cardHead" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <h3>
-            <Sparkles size={16} className="fx-accentIcon" /> {t('meal.title')}
-          </h3>
-          <p>{t('meal.subtitle')}</p>
-        </div>
-        <AiEnergyPill onOpenSubscription={() => setShowSubModal(true)} />
-      </header>
-
-      <div className="fx-mealInputRow">
+    <Card title={t('meal.title')} subtitle={t('meal.subtitle')} action={<AiQuotaNote />}>
+      <Field label="Ne yedin?">
         <textarea
-          rows={2}
+          className="dz-input"
+          rows={3}
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder={t('meal.placeholder')}
@@ -271,47 +241,33 @@ export default function AiMealLogger({ profile, onAddMeal }) {
             }
           }}
         />
-      </div>
+      </Field>
 
-      {listening && (
-        <div className="fx-voiceActiveBanner">
-          <span className="liveDot" /> {t('meal.listening')}
-        </div>
-      )}
+      {listening && <p className="dz-msg" role="status">{t('meal.listening')}</p>}
+      {error && <p className="dz-msg dz-msg--error" role="alert">{error}</p>}
 
-      {error && <div className="fx-alert fx-alert--error">{error}</div>}
-
-      <div className="fx-mealActions">
-        <button
-          type="button"
-          className={`fx-btn fx-btn--ghost ${listening ? 'fx-btn--listening' : ''}`}
-          onClick={toggleVoiceInput}
-          disabled={busy}
-          title={t('meal.voiceBtn')}
-        >
-          {listening ? <MicOff size={18} /> : <Mic size={18} />}
+      <button type="button" className="fx-btn fx-btn--primary fx-btn--block" onClick={analyzeText} disabled={busy || !text.trim()}>
+        {busy && <Loader2 size={18} className="dz-spin" aria-hidden="true" />}
+        {busy ? t('meal.analyzing') : t('meal.calcBtn')}
+      </button>
+      <div className="dz-btnRow">
+        <button type="button" className="fx-btn fx-btn--ghost" onClick={toggleVoiceInput} disabled={busy} aria-pressed={listening}>
+          {listening ? <Square size={16} aria-hidden="true" /> : <Mic size={18} aria-hidden="true" />}
           {listening ? t('meal.stopVoice') : t('meal.voiceBtn')}
         </button>
         <button type="button" className="fx-btn fx-btn--ghost" onClick={() => fileRef.current?.click()} disabled={busy}>
-          <Camera size={18} /> {t('meal.photoBtn')}
-        </button>
-        <button type="button" className="fx-btn fx-btn--primary fx-grow" onClick={analyzeText} disabled={busy || !text.trim()}>
-          {busy ? <Loader2 size={18} className="fx-spin" /> : <Sparkles size={18} />}
-          {busy ? t('meal.analyzing') : t('meal.calcBtn')}
+          <Camera size={18} aria-hidden="true" /> {t('meal.photoBtn')}
         </button>
         <input
           ref={fileRef}
           type="file"
           accept="image/*"
           capture="environment"
+          aria-label="Yemek fotoğrafı"
           hidden
           onChange={(e) => analyzePhoto(e.target.files?.[0])}
         />
       </div>
-
-      {showSubModal && (
-        <SubscriptionModal onClose={() => setShowSubModal(false)} />
-      )}
-    </section>
+    </Card>
   );
 }

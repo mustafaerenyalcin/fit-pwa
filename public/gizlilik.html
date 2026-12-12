@@ -5,23 +5,23 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Gizlilik Politikası — FIT. ATELIER</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #080b0f; color: #ecf1f8; margin: 0; padding: 32px 20px; line-height: 1.65; }
-    main { max-width: 720px; margin: 0 auto; background: #121a25; border: 1px solid #233041; border-radius: 18px; padding: 28px 24px; }
-    h1 { color: #ff6b35; margin-top: 0; font-size: 26px; }
+    body { font-family: system-ui, -apple-system, sans-serif; background: #0b0d10; color: #ecf1f8; margin: 0; padding: 32px 20px; line-height: 1.65; }
+    main { max-width: 720px; margin: 0 auto; background: #13161b; border: 1px solid #252a33; border-radius: 18px; padding: 28px 24px; }
+    h1 { color: #ff4d3b; margin-top: 0; font-size: 26px; }
     h2 { font-size: 18px; margin-top: 24px; color: #ecf1f8; }
     p, li { color: #9aa8ba; font-size: 15px; }
-    a { color: #ff6b35; font-weight: 600; }
+    a { color: #ff4d3b; font-weight: 600; }
   </style>
 </head>
 <body>
   <main>
     <h1>Gizlilik Politikası (KVKK Aydınlatma Metni)</h1>
-    <p>Son güncelleme: Kasım 2026 · FIT. ATELIER (com.fitatelier.app)</p>
+    <p>Son güncelleme: Aralık 2026 · FIT. ATELIER (com.fitatelier.app)</p>
 
     <h2>1. Toplanan Veriler</h2>
     <p>FIT. ATELIER uygulamasını kullandığınızda aşağıdaki veriler yalnızca size hizmet sunmak amacıyla işlenir:</p>
     <ul>
-      <li><strong>Hesap bilgileri:</strong> E-posta, Google ile Giriş veya Apple ile Giriş belirteçleri (kimlik doğrulama, cihazlar arası senkronizasyon ve 4 kişilik Aile Planı koltuk eşlemesi).</li>
+      <li><strong>Hesap bilgileri:</strong> E-posta, Google ile Giriş veya Apple ile Giriş belirteçleri (kimlik doğrulama, cihazlar arası senkronizasyon ve en fazla 4 kişilik aile grubu üyeliği).</li>
       <li><strong>Fiziksel profil ve hedefler:</strong> Boy, kilo, yaş, cinsiyet, ekipman ve antrenman tercihleri.</li>
       <li><strong>Kayıtlar:</strong> Antrenman setleri, öğün/barkod kayıtları, su/uyku/adım verileri ve vücut ölçümleri.</li>
       <li><strong>Misafir kullanım:</strong> Hesap açmadan kullanırken verileriniz yalnızca cihazınızda tutulur. AI özelliklerini kötüye kullanıma karşı korumak için anonim (isimsiz) bir oturum kimliği ve günlük kullanım sayacı oluşturulur; bu kimlik kişisel bilgi içermez ve hesap silindiğinde kaldırılır.</li>
@@ -31,8 +31,10 @@
     <h2>2. Verilerin Kullanımı ve Üçüncü Taraflar</h2>
     <p>Verileriniz reklam amacıyla kullanılmaz ve üçüncü kişilere satılmaz. Hizmetin çalışması için yalnızca şu altyapılar kullanılır:</p>
     <ul>
+      <li><strong>Cloudflare Turnstile:</strong> Kayıt, giriş ve misafir AI kullanımında robotları ayırmak için çalışır. Cloudflare bu sırada IP adresini ve tarayıcı bilgilerini işler.</li>
       <li><strong>Supabase:</strong> Güvenli kimlik doğrulama ve şifreli bulut veritabanı (Row Level Security ile her kullanıcı yalnızca kendi verisine erişebilir).</li>
       <li><strong>AI Sağlayıcıları (DeepSeek / Google Gemini):</strong> Koç yanıtları, günlük plan ve beslenme analizi üretmek için güvenli sunucu fonksiyonu üzerinden iletilir. İlk AI kullanımından önce uygulama içinde açık onayınız alınır; sorduğunuz soru, ilgili profil bilgileri, son antrenman/beslenme özeti ve seçtiğiniz fotoğraf yalnızca yanıt üretimi için gönderilir. AI yanıtları tıbbi tavsiye değildir.</li>
+      <li><strong>Aile grubu:</strong> Katıldığınız gruptaki kişiler adınızı ve yalnızca siz paylaşımı açtıysanız günlük beslenme özetinizi görür.</li>
       <li><strong>Open Food Facts:</strong> Barkod okutulduğunda yalnızca barkod numarası, besin aramasında ise yalnızca yazdığınız arama kelimesi (paketli ürün sonuçları için) bu açık veri servisine gönderilir. Kimlik veya hesap bilgisi gönderilmez.</li>
     </ul>
 

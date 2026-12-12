@@ -1,21 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import {
-  Sparkles,
-  Utensils,
-  Check,
-  RefreshCw,
-  Users,
-  Lock,
-  Flame,
-  Calendar,
-  ChevronDown,
-  ChevronUp,
-  RotateCcw,
-  Loader2,
-  SlidersHorizontal
-} from 'lucide-react';
-import Panel from './Panel.jsx';
-import SubscriptionModal from './SubscriptionModal.jsx';
+import { Sparkles, Check, RefreshCw, Loader2, SlidersHorizontal, Undo2 } from 'lucide-react';
+import { Bar, Card, Field, Pills } from './ui.jsx';
+import AiQuotaNote from './AiQuotaNote.jsx';
 import {
   NUTRITION_STYLES,
   EXCLUSION_CHIPS,
@@ -29,7 +15,6 @@ import {
   computeWeeklyNutritionTracking,
   buildNutritionBuddySnapshot
 } from '../lib/nutritionPlan.js';
-import { consumeAiCredit, getAiQuota } from '../lib/aiQuota.js';
 import { getAuthState } from '../lib/supabase.js';
 import { publishFamilyNutritionSnapshot } from '../lib/familyPlan.js';
 import { subscribe } from '../lib/store.js';
@@ -54,7 +39,6 @@ export default function NutritionPlanStudio({
   const [busyAi, setBusyAi] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
-  const [showSubModal, setShowSubModal] = useState(false);
   const [altIndexes, setAltIndexes] = useState({});
 
   useEffect(() => {
@@ -117,18 +101,12 @@ export default function NutritionPlanStudio({
     saveNutritionProgram(plan);
     setProgram(plan);
     setShowBuilder(false);
-    setStatusMsg('Öneri beslenme programın boy, kilo, hedefin ve isteklerine göre hazırlandı!');
+    setStatusMsg('Programın boyuna, kilona, hedefine ve isteklerine göre hazır.');
     celebration.sparks({ color: 'var(--dz-up)', count: 22 });
     setTimeout(() => setStatusMsg(''), 4000);
   };
 
   const handleGenerateAi = async () => {
-    const quota = getAiQuota();
-    if (!quota.isPro && quota.remaining <= 0) {
-      setShowSubModal(true);
-      return;
-    }
-
     sounds.tap();
     setBusyAi(true);
     setErrorMsg('');
@@ -141,16 +119,19 @@ export default function NutritionPlanStudio({
         mealCount,
         exclusions
       });
-      consumeAiCredit();
       saveNutritionProgram(aiPlan);
       setProgram(aiPlan);
       setShowBuilder(false);
       sounds.success();
       celebration.confetti({ count: 55 });
-      setStatusMsg('AI Şef isteğine özel beslenme programını oluşturdu!');
+      setStatusMsg('AI programın hazır.');
       setTimeout(() => setStatusMsg(''), 4500);
     } catch (err) {
-      // Çevrimdışıysa veya AI sunucusuna ulaşılamıyorsa yerel motorla kesintisiz devam et
+      if (err?.code === 'CONSENT') {
+        setErrorMsg(err.message);
+        return;
+      }
+      // AI'a ulaşılamazsa programı cihazda hesapla
       const fallbackPlan = buildLocalNutritionPlan({
         profile,
         preferenceText,
@@ -162,7 +143,7 @@ export default function NutritionPlanStudio({
       setProgram(fallbackPlan);
       setShowBuilder(false);
       setErrorMsg(
-        `AI bağlantısı şu an kullanılamadı (${err?.message || 'çevrimdışı'}); yerel akıllı motorla programın anında oluşturuldu.`
+        `${err?.message || 'AI şu an yanıt vermiyor.'} Programın bunun yerine cihazında hesaplandı.`
       );
     } finally {
       setBusyAi(false);
@@ -214,361 +195,142 @@ export default function NutritionPlanStudio({
     setAltIndexes((prev) => ({ ...prev, [slot.slotId]: (curIdx + 1) % slot.alternatives.length }));
   };
 
+  const shared = program?.shareWithBuddy === true;
+
   return (
-    <div id="nutrition-plan-studio" className="fx-stack fx-nutPlanStudio">
-      <Panel
-        title="Kişisel Beslenme Programı & Takip"
-        sub={`${bio.height} cm · ${bio.weight} kg · ${bio.goalLabel} · Hedef ${bio.calories} kcal / ${bio.protein}g P`}
-        action={
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            {program && (
-              <button
-                type="button"
-                className={`fx-btn fx-btn--sm ${program.shareWithBuddy === true ? 'fx-btn--ghost' : 'fx-btn--ghost'}`}
-                onClick={handleToggleShareBuddy}
-                title="Gym Buddy Squad ekranında beslenme programın ve takibin görünsün mü?"
-                style={{
-                  borderColor: program.shareWithBuddy === true ? 'rgba(16, 185, 129, 0.45)' : undefined,
-                  color: program.shareWithBuddy === true ? '#10b981' : undefined
-                }}
-              >
-                {program.shareWithBuddy === true ? <Users size={14} /> : <Lock size={14} />}
-                <span>{program.shareWithBuddy === true ? 'Gym Buddy Görüyor' : 'Sadece Ben'}</span>
-              </button>
-            )}
-            <button
-              type="button"
-              className="fx-btn fx-btn--ghost fx-btn--sm"
-              onClick={() => {
-                sounds.tap();
-                setShowBuilder((v) => !v);
-              }}
-            >
-              <SlidersHorizontal size={14} />
-              <span>{program ? (showBuilder ? 'Formu Gizle' : 'İsteğini Düzenle') : 'Ayarla'}</span>
-              {showBuilder ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
+    <Card
+      title="Beslenme programın"
+      subtitle={`${bio.weight} kg · ${bio.goalLabel} · ${bio.calories} kcal, ${bio.protein} g protein`}
+      action={
+        program && (
+          <button type="button" className="fx-btn fx-btn--ghost" aria-expanded={showBuilder} onClick={() => setShowBuilder((v) => !v)}>
+            <SlidersHorizontal size={16} aria-hidden="true" /> {showBuilder ? 'Kapat' : 'Düzenle'}
+          </button>
+        )
+      }
+    >
+      {showBuilder && (
+        <div className="dz-panel">
+          <Field label="Programda ne olsun, ne olmasın?" hint="İsteğe bağlı. Boş bırakırsan profiline göre hazırlanır.">
+            <textarea
+              className="dz-input"
+              rows={3}
+              placeholder="Örn: Öğlen tavuk pilav olsun, sabah yumurta yemem, akşam hafif geçsin."
+              value={preferenceText}
+              onChange={(e) => setPreferenceText(e.target.value)}
+              maxLength={280}
+            />
+          </Field>
+          <div className="dz-stack dz-stack--tight">
+            <h4 className="dz-h4">Beslenme tarzı</h4>
+            <Pills label="Beslenme tarzı" value={style} onChange={setStyle} options={NUTRITION_STYLES.map((s) => [s.id, s.label])} />
+            <p className="dz-footnote">{NUTRITION_STYLES.find((s) => s.id === style)?.desc}</p>
+          </div>
+          <div className="dz-stack dz-stack--tight">
+            <h4 className="dz-h4">Günde kaç öğün?</h4>
+            <Pills label="Günlük öğün sayısı" value={mealCount} onChange={setMealCount} options={[[2, '2'], [3, '3'], [4, '4'], [5, '5']]} />
+          </div>
+          <div className="dz-stack dz-stack--tight">
+            <h4 className="dz-h4">Bunları koyma</h4>
+            <Pills label="Hariç tutulacaklar" value={exclusions} onChange={toggleExclusion} options={EXCLUSION_CHIPS.map((c) => [c, c])} />
+          </div>
+          <div className="dz-btnRow">
+            <button type="button" className="fx-btn fx-btn--primary" onClick={handleGenerateLocal} disabled={busyAi}>
+              Program oluştur
+            </button>
+            <button type="button" className="fx-btn fx-btn--ghost" onClick={handleGenerateAi} disabled={busyAi}>
+              {busyAi ? <Loader2 size={16} className="dz-spin" aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
+              {busyAi ? 'Hazırlanıyor…' : 'AI ile oluştur'}
             </button>
           </div>
-        }
-      >
-        {/* 1. BİYOMETRİK ÖZET ŞERİDİ (GİRİŞTE ALINAN BOY/KİLO/HEDEF BİLGİLERİ) */}
-        <div className="fx-nutBioBanner">
-          <div className="fx-nutBioItem">
-            <small>BOY / KİLO</small>
-            <b>{bio.height} cm · {bio.weight} kg</b>
-          </div>
-          <div className="fx-nutBioItem">
-            <small>HEDEF</small>
-            <b>{bio.goalLabel}</b>
-          </div>
-          <div className="fx-nutBioItem">
-            <small>KALORİ HEDEFİ</small>
-            <b style={{ color: 'var(--dz-accent)' }}>{bio.calories} kcal</b>
-          </div>
-          <div className="fx-nutBioItem">
-            <small>MAKRO HEDEFİ</small>
-            <b style={{ color: 'var(--dz-text)' }}>
-              {bio.protein}g P · {bio.carbs}g K · {bio.fat}g Y
-            </b>
+          <div>
+            <AiQuotaNote />
           </div>
         </div>
+      )}
 
-        {/* 2. KULLANICIDAN NE İSTEDİĞİNİ ALAN PROGRAM OLUŞTURUCU */}
-        {showBuilder && (
-          <div className="fx-nutBuilderBox animate-fade-in">
-            <label className="fx-field" style={{ margin: 0 }}>
-              <span style={{ fontWeight: 700, fontSize: 13 }}>
-                Beslenme programında özellikle ne istersin?
-              </span>
-              <textarea
-                rows={2}
-                placeholder="Örn: Öğlen tavuk pilav olsun, sabah yumurta yemem, ekonomik ve pratik hazırlansın, akşam hafif geçsin..."
-                value={preferenceText}
-                onChange={(e) => setPreferenceText(e.target.value)}
-                maxLength={280}
-              />
-            </label>
+      {statusMsg && <p className="dz-msg dz-msg--up" role="status">{statusMsg}</p>}
+      {errorMsg && <p className="dz-msg dz-msg--warn" role="alert">{errorMsg}</p>}
 
-            <div className="fx-nutFormRow">
-              <div>
-                <small className="fx-subLabel">BESLENME TARZI</small>
-                <div className="fx-choiceRow wrap" style={{ marginTop: 6 }}>
-                  {NUTRITION_STYLES.map((s) => (
-                    <button
-                      key={s.id}
-                      type="button"
-                      className={`fx-chip ${style === s.id ? 'active' : ''}`}
-                      onClick={() => {
-                        sounds.tap();
-                        setStyle(s.id);
-                      }}
-                      title={s.desc}
-                    >
-                      {s.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <small className="fx-subLabel">GÜNLÜK ÖĞÜN SAYISI</small>
-                <div className="fx-choiceRow wrap" style={{ marginTop: 6 }}>
-                  {[
-                    [2, '2 Öğün (16:8)'],
-                    [3, '3 Öğün'],
-                    [4, '4 Öğün'],
-                    [5, '5 Öğün']
-                  ].map(([cnt, lbl]) => (
-                    <button
-                      key={cnt}
-                      type="button"
-                      className={`fx-chip ${mealCount === cnt ? 'active' : ''}`}
-                      onClick={() => {
-                        sounds.tap();
-                        setMealCount(cnt);
-                      }}
-                    >
-                      {lbl}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <small className="fx-subLabel">İSTEMEDİĞİN / HARİÇ TUTULACAKLAR</small>
-              <div className="fx-choiceRow wrap" style={{ marginTop: 6 }}>
-                {EXCLUSION_CHIPS.map((chip) => {
-                  const active = exclusions.includes(chip);
-                  return (
-                    <button
-                      key={chip}
-                      type="button"
-                      className={`fx-chip ${active ? 'active' : ''}`}
-                      onClick={() => toggleExclusion(chip)}
-                    >
-                      {active ? '✕ ' : '+ '}{chip}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div className="fx-nutBuilderActions">
-              <button
-                type="button"
-                className="fx-btn fx-solarBtn fx-grow"
-                onClick={handleGenerateLocal}
-                disabled={busyAi}
-                style={{ fontWeight: 800 }}
-              >
-                <Utensils size={16} /> Öneri Beslenme Programı Oluştur
-              </button>
-              <button
-                type="button"
-                className="fx-btn fx-btn--ghost"
-                onClick={handleGenerateAi}
-                disabled={busyAi}
-                title="Bulut Yapay Zeka ile özelleştirilmiş program üretir"
-              >
-                {busyAi ? <Loader2 size={15} className="fx-spin" /> : <Sparkles size={15} color="#00f0ff" />}
-                <span>{busyAi ? 'AI Hazırlıyor…' : 'AI Şef ile Üret'}</span>
-              </button>
-            </div>
+      {program && (
+        <>
+          <div className="dz-stack dz-stack--tight">
+            <h4 className="dz-h4">{program.name}</h4>
+            <p className="dz-sub">{program.summary}</p>
+            <Bar value={dayTracking.adherencePct} label="Bugünkü uyum" up={dayTracking.adherencePct >= 80} />
+            <p className="dz-footnote">
+              Bugün {dayTracking.coveredSlots}/{dayTracking.totalSlots} öğün · hedefe uyum %{dayTracking.adherencePct}
+            </p>
           </div>
-        )}
 
-        {statusMsg && (
-          <div className="fx-alert fx-alert--ok" style={{ marginTop: 10 }}>
-            {statusMsg}
-          </div>
-        )}
-        {errorMsg && (
-          <div className="fx-alert fx-alert--info" style={{ marginTop: 10 }}>
-            {errorMsg}
-          </div>
-        )}
-
-        {/* 3. AKTİF ÖNERİ BESLENME PROGRAMI & GÜNLÜK TAKİP */}
-        {program && (
-          <div className="fx-stack" style={{ marginTop: 14 }}>
-            {/* Program Özeti & Günlük Uyum Barı */}
-            <div className="fx-nutTrackerSummary">
-              <div className="fx-nutTrackerTop">
-                <div>
-                  <span className="fx-eyebrow">
-                    {program.source === 'ai' ? 'AI BESLENME PROGRAMI' : 'ÖNERİ BESLENME PROGRAMIN'}
-                  </span>
-                  <h4 style={{ margin: '4px 0 2px' }}>{program.name}</h4>
-                  <small className="fx-muted">{program.summary}</small>
-                </div>
-
-                <div className="fx-nutAdherenceBadge">
-                  <b>%{dayTracking.adherencePct}</b>
-                  <small>
-                    {dayTracking.coveredSlots}/{dayTracking.totalSlots} öğün takibi
-                  </small>
-                </div>
-              </div>
-
-              <div className="fx-nutProgressTrack" aria-label={`Beslenme uyumu %${dayTracking.adherencePct}`}>
-                <span
-                  className="fx-nutProgressFill"
-                  style={{
-                    width: `${dayTracking.adherencePct}%`,
-                    background:
-                      dayTracking.adherencePct >= 80
-                        ? '#10b981'
-                        : dayTracking.adherencePct >= 45
-                          ? '#f59e0b'
-                          : '#ff4d1c'
-                  }}
-                />
-              </div>
-
-              <div className="fx-nutMacroStatusRow">
-                <span>
-                  <Flame size={13} color="#ff4d1c" /> Alınan: <b>{totals.calories}</b> / {dayTracking.targets.calories} kcal
-                </span>
-                <span>
-                  Protein: <b>{totals.protein}g</b> / {dayTracking.targets.protein}g (%{dayTracking.proteinPct})
-                </span>
-                <span>
-                  Karb: <b>{totals.carbs}g</b> / {dayTracking.targets.carbs}g
-                </span>
-                <span>
-                  Yağ: <b>{totals.fat}g</b> / {dayTracking.targets.fat}g
-                </span>
-              </div>
-              {program.strategyNote && (
-                <p className="fx-muted fx-small" style={{ margin: '6px 0 0' }}>
-                  {program.strategyNote}
-                </p>
-              )}
-            </div>
-
-            {/* Öğün Programı Kartları */}
-            <div className="fx-nutSlotsGrid">
-              {dayTracking.slots.map((slot) => {
-                const isDone = slot.status === 'done';
-                const isOther = slot.status === 'logged_other';
-                return (
-                  <div
-                    key={slot.slotId}
-                    className={`fx-nutSlotCard ${isDone ? 'done' : isOther ? 'partial' : ''}`}
-                  >
-                    <div className="fx-nutSlotHead">
-                      <div className="fx-nutSlotTimeTag">
-                        <span className="mealCatBadge">{slot.category}</span>
-                        <small>{slot.time}</small>
-                      </div>
-                      <span className="fx-nutSlotMacros">
-                        <b>{slot.calories} kcal</b> · {slot.protein}g P · {slot.carbs}g K · {slot.fat}g Y
+          <ul className="dz-mealPlan">
+            {dayTracking.slots.map((slot) => {
+              const isDone = slot.status === 'done';
+              return (
+                <li key={slot.slotId} className={isDone ? 'is-done' : ''}>
+                  <div className="dz-mealPlanTop">
+                    <small>
+                      {slot.category} · {slot.time}
+                    </small>
+                    <small className="dz-num">
+                      {slot.calories} kcal · {slot.protein} g protein
+                    </small>
+                  </div>
+                  <h4>{slot.title}</h4>
+                  <p>{(slot.items || []).join(' · ')}</p>
+                  {slot.prepNote && <p className="dz-footnote">{slot.prepNote}</p>}
+                  {isDone ? (
+                    <div className="dz-mealPlanDone">
+                      <span className="dz-chip dz-chip--up">
+                        <Check size={14} aria-hidden="true" /> Yendi
                       </span>
-                    </div>
-
-                    <h4 className="fx-nutSlotTitle">{slot.title}</h4>
-
-                    <ul className="fx-nutItemsList">
-                      {(slot.items || []).map((it, idx) => (
-                        <li key={idx}>{it}</li>
-                      ))}
-                    </ul>
-
-                    {slot.prepNote && (
-                      <small className="fx-muted" style={{ display: 'block', marginBottom: 10 }}>
-                        {slot.prepNote}
-                      </small>
-                    )}
-
-                    <div className="fx-nutSlotActions">
-                      {isDone ? (
-                        <>
-                          <span className="fx-nutDonePill">
-                            <Check size={14} /> Bugün Uygulandı
-                          </span>
-                          {onRemoveMeal && slot.matchedEntryId && (
-                            <button
-                              type="button"
-                              className="fx-btn fx-btn--text fx-btn--sm"
-                              onClick={() => onRemoveMeal(slot.matchedEntryId)}
-                            >
-                              <RotateCcw size={13} /> Geri Al
-                            </button>
-                          )}
-                        </>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="fx-btn fx-btn--primary fx-btn--sm fx-grow"
-                            onClick={(e) => handleLogPlannedMeal(slot, e)}
-                          >
-                            <Check size={14} />{' '}
-                            {isOther ? 'Programdakini de Ekle' : 'Yedim & Kaydet'}
-                          </button>
-                          {slot.alternatives?.length > 0 && (
-                            <button
-                              type="button"
-                              className="fx-btn fx-btn--ghost fx-btn--sm"
-                              onClick={() => handleSwapSlot(slot)}
-                              title="Bu öğünü alternatif başka bir seçenekle değiştir"
-                            >
-                              <RefreshCw size={13} /> Alternatif
-                            </button>
-                          )}
-                        </>
+                      {onRemoveMeal && slot.matchedEntryId && (
+                        <button type="button" className="dz-linkBtn" onClick={() => onRemoveMeal(slot.matchedEntryId)}>
+                          <Undo2 size={16} aria-hidden="true" /> Geri al
+                        </button>
                       )}
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-
-            {/* 7 Günlük Beslenme Takibi Şeridi */}
-            <div className="fx-nutWeeklyStrip">
-              <div className="fx-nutWeeklyHead">
-                <div>
-                  <b style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13 }}>
-                    <Calendar size={14} color="#00f0ff" /> Son 7 Günlük Beslenme Takibi
-                  </b>
-                  <small className="fx-muted">
-                    {weeklyTracking.trackedDaysCount}/7 gün kayıt · {weeklyTracking.hitDaysCount} gün hedef uyum (%75+) · Ort.{' '}
-                    {weeklyTracking.avgCalories || 0} kcal / {weeklyTracking.avgProtein || 0}g protein
-                  </small>
-                </div>
-                <span className="fx-tag" style={{ color: 'var(--dz-up)' }}>
-                  Ort. Uyum: %{weeklyTracking.avgAdherencePct}
-                </span>
-              </div>
-
-              <div className="fx-nutWeekDaysRow">
-                {weeklyTracking.days.map((d) => {
-                  const tone =
-                    !d.hasData
-                      ? 'empty'
-                      : d.adherencePct >= 75
-                        ? 'hit'
-                        : 'partial';
-                  return (
-                    <div
-                      key={d.day}
-                      className={`fx-nutWeekDayPill ${tone} ${d.isToday ? 'today' : ''}`}
-                      title={`${d.day}: ${d.calories} kcal, ${d.protein}g protein (%${d.adherencePct} uyum)`}
-                    >
-                      <small>{d.label}</small>
-                      <b>{d.hasData ? `%${d.adherencePct}` : '—'}</b>
-                      <span>{d.hasData ? `${d.protein}g P` : 'Kayıt yok'}</span>
+                  ) : (
+                    <div className="dz-btnRow">
+                      <button type="button" className="fx-btn fx-btn--primary" onClick={(e) => handleLogPlannedMeal(slot, e)}>
+                        {slot.status === 'logged_other' ? 'Bunu da ekle' : 'Yedim'}
+                      </button>
+                      {slot.alternatives?.length > 0 && (
+                        <button type="button" className="fx-btn fx-btn--ghost" onClick={() => handleSwapSlot(slot)}>
+                          <RefreshCw size={16} aria-hidden="true" /> Değiştir
+                        </button>
+                      )}
                     </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-        )}
-      </Panel>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
 
-      {showSubModal && <SubscriptionModal onClose={() => setShowSubModal(false)} />}
-    </div>
+          <div className="dz-stack dz-stack--tight">
+            <h4 className="dz-h4">Son 7 gün</h4>
+            <ol className="dz-week7">
+              {weeklyTracking.days.map((d) => (
+                <li key={d.day} className={`${d.isToday ? 'is-today' : ''} ${d.hasData && d.adherencePct >= 75 ? 'is-hit' : ''}`}>
+                  <small>{d.label}</small>
+                  <b className="dz-num">{d.hasData ? d.adherencePct : '–'}</b>
+                </li>
+              ))}
+            </ol>
+            <p className="dz-footnote">
+              Sayılar yüzde uyumu gösterir. {weeklyTracking.trackedDaysCount}/7 gün kayıt var, ortalama uyum %{weeklyTracking.avgAdherencePct}.
+            </p>
+          </div>
+
+          <button type="button" role="switch" aria-checked={shared} className="dz-row" onClick={handleToggleShareBuddy}>
+            <span className="dz-rowText">
+              <b>Grubumla paylaş</b>
+              <small>{shared ? 'Grubundakiler programını ve günlük uyumunu görür.' : 'Programını yalnızca sen görürsün.'}</small>
+            </span>
+            <span className="dz-switch" aria-hidden="true" />
+          </button>
+        </>
+      )}
+    </Card>
   );
 }

@@ -1,21 +1,10 @@
-import React, { useState, useRef } from 'react';
-import {
-  Bot,
-  Send,
-  Sparkles,
-  User,
-  Lightbulb,
-  ChefHat,
-  RotateCcw,
-  Mic,
-  MicOff
-} from 'lucide-react';
-import { RichText } from '../components/ui.jsx';
+import React, { useEffect, useRef, useState } from 'react';
+import { ChefHat, Mic, RotateCcw, Send, Square } from 'lucide-react';
+import { Pills, RichText } from '../components/ui.jsx';
+import AiQuotaNote from '../components/AiQuotaNote.jsx';
 import { askCoach } from '../lib/aiCoach.js';
 import { buildContext } from '../lib/api.js';
-import { consumeAiCredit } from '../lib/aiQuota.js';
 import { useI18n } from '../lib/i18n.js';
-import SubscriptionModal from '../components/SubscriptionModal.jsx';
 
 export default function CoachView({
   profile,
@@ -33,9 +22,15 @@ export default function CoachView({
   const [inputQuestion, setInputQuestion] = useState('');
   const [busy, setBusy] = useState(false);
   const [listening, setListening] = useState(false);
-  const [showSubModal, setShowSubModal] = useState(false);
   const [showPantry, setShowPantry] = useState(false);
   const recRef = useRef(null);
+  const endRef = useRef(null);
+  const canListen = typeof window !== 'undefined' && Boolean(window.SpeechRecognition || window.webkitSpeechRecognition);
+
+  // Yeni mesaj gelince sohbetin sonuna in
+  useEffect(() => {
+    if (messages.length > 1) endRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [messages.length, busy]);
 
   // Recipe Wizard state
   const [selectedIngredients, setSelectedIngredients] = useState([]);
@@ -98,12 +93,6 @@ export default function CoachView({
     const q = questionText || inputQuestion;
     if (!q.trim() || busy) return;
 
-    // Ücretsiz kotası kontrolü: Günlük hak bitmişse abonelik modalı açılır
-    if (!consumeAiCredit()) {
-      setShowSubModal(true);
-      return;
-    }
-
     const userMsg = { sender: 'user', text: q.trim() };
     setMessages((prev) => [...prev, userMsg]);
     setInputQuestion('');
@@ -114,8 +103,7 @@ export default function CoachView({
       const answer = await askCoach(profile, context, q.trim());
       setMessages((prev) => [...prev, { sender: 'coach', text: answer }]);
     } catch (err) {
-      const msg = err.message || 'İstek başarısız oldu.';
-      setMessages((prev) => [...prev, { sender: 'coach', text: `${msg}` }]);
+      setMessages((prev) => [...prev, { sender: 'error', text: err.message || 'Yanıt alınamadı. Tekrar dene.' }]);
     } finally {
       setBusy(false);
     }
@@ -129,169 +117,100 @@ export default function CoachView({
   };
 
   return (
-    <div className="coachView">
-      {messages.length > 1 && (
-        <div className="fx-rowEnd">
+    <section className="dz-card dz-chat">
+      <header className="dz-chatHead">
+        <AiQuotaNote />
+        {messages.length > 1 && (
           <button
             type="button"
-            className="fx-btn fx-btn--text fx-btn--sm"
-            onClick={() =>
-              setMessages([
-                {
-                  sender: 'coach',
-                  text: t('coach.resetMsg')
-                }
-              ])
-            }
+            className="dz-linkBtn"
+            onClick={() => setMessages([{ sender: 'coach', text: t('coach.resetMsg') }])}
           >
-            <RotateCcw size={14} /> {t('coach.reset')}
+            <RotateCcw size={16} aria-hidden="true" /> {t('coach.reset')}
           </button>
-        </div>
-      )}
+        )}
+      </header>
 
-      {/* Quick Suggestion Pills (EN ÜSTTE) */}
-      <div className="aiSuggestions">
-        {quickQuestions.map((q) => (
-          <button
-            key={q}
-            type="button"
-            className="suggestionPill"
-            disabled={busy}
-            onClick={() => handleAsk(q)}
-          >
-            <Lightbulb size={13} /> {q}
-          </button>
+      <div className="dz-chatLog" role="log" aria-label="Koç sohbeti">
+        {messages.map((m, idx) => (
+          <div key={idx} className={`dz-bubble dz-bubble--${m.sender}`}>
+            {m.sender === 'coach' ? <RichText text={m.text} /> : <p>{m.text}</p>}
+          </div>
         ))}
-        <button
-          type="button"
-          className="suggestionPill"
-          onClick={() => setShowPantry((v) => !v)}
-          style={{ borderColor: 'rgba(16, 185, 129, 0.45)', color: 'var(--dz-up)' }}
-        >
-          <ChefHat size={13} /> {showPantry ? '▲ Malzeme Dolabını Gizle' : 'Evdeki Malzemelerle Tarif Üret'}
-        </button>
+        {busy && (
+          <div className="dz-bubble dz-bubble--coach" role="status">
+            <p>Yanıt hazırlanıyor…</p>
+          </div>
+        )}
+        <span ref={endRef} />
       </div>
 
-      {/* Pantry Recipe Assistant Card (Açılır Kutu) */}
-      {showPantry && (
-        <div className="recipeWizardCard animate-fade-in">
-          <div className="recipeWizardHeader">
-            <ChefHat size={18} className="chefIcon" />
-            <b>{t('coach.pantryTitle')}</b>
-          </div>
-          <p className="smallHelp" style={{ margin: '4px 0 10px' }}>
-            {t('coach.pantrySub')}
-          </p>
-
-          <div className="ingredientChips">
-            {commonPantry.map((ing) => {
-              const isSelected = selectedIngredients.includes(ing);
-              return (
-                <button
-                  key={ing}
-                  type="button"
-                  className={`ingChip ${isSelected ? 'active' : ''}`}
-                  onClick={() => toggleIngredient(ing)}
-                >
-                  {isSelected ? '✓ ' : '+ '}
-                  {ing}
-                </button>
-              );
-            })}
-          </div>
-
-          {selectedIngredients.length > 0 && (
-            <button
-              type="button"
-              className="primary recipeSubmitBtn"
-              disabled={busy}
-              onClick={askRecipeWithIngredients}
-            >
-              <Sparkles size={14} /> {t('coach.pantryBtn', { count: selectedIngredients.length })}
+      {messages.length === 1 && (
+        <div className="dz-pills" role="group" aria-label="Örnek sorular">
+          {quickQuestions.map((q) => (
+            <button key={q} type="button" className="dz-pill dz-pill--text" disabled={busy} onClick={() => handleAsk(q)}>
+              {q}
             </button>
-          )}
+          ))}
         </div>
       )}
 
-      {/* Chat Messages Log */}
-      <div className="chatContainer">
-        <div className="chatMessages">
-          {messages.map((m, idx) => (
-            <div
-              key={idx}
-              className={`chatBubbleWrapper ${m.sender === 'user' ? 'isUser' : 'isCoach'}`}
-            >
-              <div className="bubbleAvatar">
-                {m.sender === 'user' ? <User size={16} /> : <Bot size={16} />}
-              </div>
-              <div className="chatBubble">
-                <div className="chatBubbleHeader">
-                  <b>{m.sender === 'user' ? (profile.name || 'Sporcu') : 'Fit AI Koç'}</b>
-                </div>
-                <div className="chatBubbleBody">
-                  {m.sender === 'coach' ? <RichText text={m.text} /> : m.text}
-                </div>
-              </div>
-            </div>
-          ))}
-
-          {busy && (
-            <div className="chatBubbleWrapper isCoach">
-              <div className="bubbleAvatar">
-                <Bot size={16} />
-              </div>
-              <div className="chatBubble thinking">
-                <div className="typingDots">
-                  <span />
-                  <span />
-                  <span />
-                </div>
-                <small>Koç verilerini analiz ediyor ve yanıt hazırlıyor…</small>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Input Bar */}
-        <form
-          className="chatInputBar"
-          onSubmit={(e) => {
-            e.preventDefault();
-            handleAsk();
-          }}
-        >
-          <button
-            type="button"
-            className={`fx-iconBtn ${listening ? 'fx-btn--listening' : ''}`}
-            onClick={toggleVoice}
-            title="Sesle sor (Türkçe)"
-          >
-            {listening ? <MicOff size={18} /> : <Mic size={18} />}
-          </button>
-          <input
-            type="text"
-            placeholder={
-              listening
-                ? 'Dinleniyor… Sorunu Türkçe söyleyebilirsin'
-                : 'Koçuna bir şey sor… (Örn: Omuz antrenmanımda ağırlığı ne zaman artırmalıyım?)'
-            }
-            value={inputQuestion}
-            onChange={(e) => setInputQuestion(e.target.value)}
-            disabled={busy}
+      <button type="button" className="dz-linkBtn" aria-expanded={showPantry} onClick={() => setShowPantry((v) => !v)}>
+        <ChefHat size={16} aria-hidden="true" /> {t('coach.pantryTitle')}
+      </button>
+      {showPantry && (
+        <div className="dz-panel">
+          <p className="dz-sub">{t('coach.pantrySub')}</p>
+          <Pills
+            label={t('coach.pantryTitle')}
+            value={selectedIngredients}
+            onChange={toggleIngredient}
+            options={commonPantry.map((ing) => [ing, ing])}
           />
           <button
-            type="submit"
-            className="primary sendBtn"
-            disabled={busy || !inputQuestion.trim()}
+            type="button"
+            className="fx-btn fx-btn--primary fx-btn--block"
+            disabled={busy || !selectedIngredients.length}
+            onClick={askRecipeWithIngredients}
           >
-            <Send size={16} />
+            {t('coach.pantryBtn', { count: selectedIngredients.length })}
           </button>
-        </form>
-      </div>
-
-      {showSubModal && (
-        <SubscriptionModal onClose={() => setShowSubModal(false)} />
+        </div>
       )}
-    </div>
+
+      <form
+        className="dz-chatForm"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleAsk();
+        }}
+      >
+        <input
+          className="dz-input"
+          type="text"
+          aria-label="Koça sorun"
+          placeholder={listening ? t('meal.listening') : 'Bir şey sor'}
+          value={inputQuestion}
+          onChange={(e) => setInputQuestion(e.target.value)}
+          disabled={busy}
+          enterKeyHint="send"
+        />
+        {canListen && (
+          <button
+            type="button"
+            className="dz-iconBtn"
+            onClick={toggleVoice}
+            aria-pressed={listening}
+            aria-label={listening ? 'Dinlemeyi durdur' : 'Sesle sor'}
+          >
+            {listening ? <Square size={18} aria-hidden="true" /> : <Mic size={20} aria-hidden="true" />}
+          </button>
+        )}
+        <button type="submit" className="fx-btn fx-btn--primary" disabled={busy || !inputQuestion.trim()} aria-label="Gönder">
+          <Send size={18} aria-hidden="true" />
+        </button>
+      </form>
+      <p className="dz-footnote">AI yanıtları yanlış olabilir ve tıbbi tavsiye değildir.</p>
+    </section>
   );
 }
