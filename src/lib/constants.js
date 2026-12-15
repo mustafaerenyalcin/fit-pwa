@@ -29,7 +29,7 @@ export const PROFILE_GOALS = [
   ['cut', 'Yağ yak', 'Kasını koruyarak yağ oranını düşür.']
 ];
 export const PROFILE_OPTIONS = {
-  sex: [['male', 'Erkek'], ['female', 'Kadın'], ['', 'Belirtmek istemiyorum']],
+  sex: [['male', 'Erkek'], ['female', 'Kadın'], ['', 'Belirtmiyorum']],
   activity: [['low', 'Az: masa başı'], ['medium', 'Orta: gün içinde hareketli'], ['high', 'Çok: fiziksel iş']],
   focus: [['balanced', 'Tüm vücut'], ['upper-body', 'Üst vücut'], ['shoulders-abs', 'Omuz ve karın'], ['glutes-legs', 'Bacak ve kalça']],
   experience: [['beginner', 'Yeni başlayan'], ['returning', 'Ara verdim'], ['intermediate', 'Orta veya ileri']],

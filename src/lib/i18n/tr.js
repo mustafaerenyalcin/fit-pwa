@@ -97,7 +97,7 @@ export default {
   'hero.restDefaultSub': 'Bugün kaslarının dinlenme ve büyüme günü. Hafif yürüyüş veya esneme yapabilirsin.',
   'hero.movesMeta': '{count} hareket · dinlenme sayacı dahil',
   'hero.startBtn': 'Antrenmana başla',
-  'hero.completedBtn': 'Antrenman tamamlandı',
+  'hero.completedBtn': 'Tamamlandı',
   'hero.shareStory': 'Özeti Paylaş',
   'hero.restDetailsBtn': 'Başka Antrenman Seç →',
   'telemetry.remaining': 'Kalan',
