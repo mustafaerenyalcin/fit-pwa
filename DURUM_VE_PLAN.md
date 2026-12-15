@@ -6,6 +6,9 @@
 | `npm test` | 98/98 test geçti |
 | `npm run build` | Başarılı. Ana paket 382 KB (gzip 126 KB), CSS 150 KB |
 | İnternetsiz açılış | Derlenmiş uygulama sunucu kapalıyken altı sekmede açılıyor |
+| iOS derlemesi | GitHub Actions (macOS 26) üzerinde imzasız arşiv başarılı |
+| Android derlemesi | APK ve AAB yerelde ve GitHub Actions'ta başarılı; emülatörde misafir akışı ve antrenman kaydı denendi |
+| Mağaza görselleri | `store/` klasöründe, App Store ve Play boyutlarında |
 | Denetim | Bağımsız güvenlik ve erişilebilirlik incelemesi yapıldı, önemli bulgular düzeltildi |
 
 ## Kodla çözülmeyen, yayından önce yapılması gerekenler

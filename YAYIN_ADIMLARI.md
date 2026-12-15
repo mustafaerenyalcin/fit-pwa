@@ -1,4 +1,4 @@
-# iOS yayın adımları (Mac gerekmez)
+# Yayın adımları: App Store ve Google Play (Mac gerekmez)
 
 Sırayı bozma: her adım bir sonrakinin ihtiyacını karşılar. Gizli anahtarları sohbete veya dosyaya yazma, yalnızca belirtilen ekranlara gir.
 
@@ -36,7 +36,16 @@ Kontrol: `https://SITE/.netlify/functions/captcha` boş sayfa açmalı; 404 veya
 2. App Store Connect → TestFlight'ta build işlenince kendini iç test kullanıcısı yap, iPhone'a TestFlight uygulamasından kur.
 3. Dene: misafir başla; kayıt ol ve e-postayı onayla; çıkış ve giriş; şifre sıfırla; AI koça soru sor (CAPTCHA); barkod; antrenman sırasında ekranı kilitle; uçak modunda aç; ikinci cihazda eşitleme; hesabı sil.
 
-## 6. Yayın
-Test temizse App Store Connect'te `MAGAZA_METINLERI.md` metinlerini, ekran görüntülerini, gizlilik adresini (`/gizlilik.html`) ve inceleme hesabını gir, build'i seçip incelemeye gönder. Gizlilik sayfasına önce veri sorumlusunun adını ve iletişim e-postasını ekle.
+## 6. Google Play
+1. Play Console hesabı (tek sefer 25 USD) ve yeni uygulama: dil Türkçe, ücretsiz.
+2. İmza anahtarını bir kez oluştur ve **iki ayrı yerde yedekle**:
+   `keytool -genkeypair -v -keystore fit-release.jks -alias fit -keyalg RSA -keysize 2048 -validity 10000`
+   (Android Studio içindeki `jbr\bin\keytool.exe`). Anahtar ve şifre aynı olsun.
+3. GitHub Secrets: `ANDROID_KEYSTORE_B64` (dosyanın base64 hali), `ANDROID_KEYSTORE_PASSWORD`.
+4. Actions → Android → Run workflow. Çıkan `fit-android-N` paketindeki `.aab` dosyasını Play Console → Internal testing'e yükle. Play App Signing'i aç.
+5. Görseller `store/android/`, metinler `MAGAZA_METINLERI.md`. Data Safety ve Health apps beyanı oradaki tabloda.
+
+## 7. Yayın
+Test temizse App Store Connect'te `MAGAZA_METINLERI.md` metinlerini, ekran görüntülerini, gizlilik adresini (`/gizlilik.html`) ve inceleme hesabını gir, build'i seçip incelemeye gönder. Gizlilik sayfasına önce veri sorumlusunun adını ve iletişim e-postasını ekle. App Store görselleri `store/ios/` klasöründe.
 
 Google/Apple ile giriş ilk sürümde gizli. Supabase'de ikisini de kurunca `VITE_OAUTH_PROVIDERS=google,apple` ile açılır.
