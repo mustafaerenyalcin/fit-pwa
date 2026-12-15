@@ -9,8 +9,9 @@ h1 em{color:#ff4d3b;font-style:normal}
 .ph{position:absolute;left:30px;top:200px;width:380px;height:820px;border-radius:44px;overflow:hidden;border:6px solid #1c1f25;box-shadow:0 30px 80px rgba(0,0,0,.6)}
 iframe{border:0;width:390px;height:842px;transform:scale(.9744);transform-origin:0 0}
 </style><link rel=stylesheet href="/assets/__fonts.css"></head><body><h1 id=t></h1><div class=ph><iframe id=f></iframe></div></body></html>`;
-const srv=http.createServer((q,r)=>{const u=decodeURIComponent(q.url.split('?')[0]);if(u==='/__frame.html'){r.writeHead(200,{'content-type':'text/html'});return r.end(FRAME)}
- let f=path.join(D,u);if(!fs.existsSync(f)||fs.statSync(f).isDirectory())f=D+'/index.html';r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(4181);
+const ROOT=path.resolve(D);
+const srv=http.createServer((q,r)=>{let u;try{u=decodeURIComponent(q.url.split('?')[0])}catch{r.writeHead(400);return r.end()}if(u==='/__frame.html'){r.writeHead(200,{'content-type':'text/html'});return r.end(FRAME)}
+ let f=path.resolve(ROOT,'.'+u);if(f!==ROOT&&!f.startsWith(ROOT+path.sep)){r.writeHead(403);return r.end()}if(!fs.existsSync(f)||fs.statSync(f).isDirectory())f=D+'/index.html';r.writeHead(200,{'content-type':T[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(4181,'127.0.0.1');
 const B='http://localhost:4181', sl=ms=>new Promise(r=>setTimeout(r,ms));
 const b=await puppeteer.launch({executablePath:'C:/Program Files/Google/Chrome/Application/chrome.exe',headless:true});
 const p=await b.newPage(); await p.setViewport({width:440,height:956,deviceScaleFactor:3});
