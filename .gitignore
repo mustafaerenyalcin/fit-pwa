@@ -14,3 +14,4 @@ ios/App/build/
 android/keystore.properties
 *.jks
 *.keystore
+_teslim/

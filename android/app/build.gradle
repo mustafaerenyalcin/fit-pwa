@@ -6,8 +6,10 @@ apply plugin: 'com.android.application'
 //   keyAlias=fit
 //   keyPassword=...
 def keystorePropsFile = rootProject.file('keystore.properties')
+// -Pimzasiz: imzasız paket üretir; tools/android-imzala.ps1 sonra şifreyi sorup imzalar
+def imzala = keystorePropsFile.exists() && !project.hasProperty('imzasiz')
 def keystoreProps = new Properties()
-if (keystorePropsFile.exists()) {
+if (imzala) {
     keystorePropsFile.withInputStream { keystoreProps.load(it) }
 }
 
@@ -30,7 +32,7 @@ android {
     }
     signingConfigs {
         release {
-            if (keystorePropsFile.exists()) {
+            if (imzala) {
                 storeFile file(keystoreProps['storeFile'])
                 storePassword keystoreProps['storePassword']
                 keyAlias keystoreProps['keyAlias']
@@ -40,7 +42,7 @@ android {
     }
     buildTypes {
         release {
-            if (keystorePropsFile.exists()) {
+            if (imzala) {
                 signingConfig signingConfigs.release
             }
             minifyEnabled false

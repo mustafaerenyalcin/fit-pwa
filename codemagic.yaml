@@ -1,0 +1,46 @@
+# FIT. ATELIER iOS derlemesi (Codemagic, bulut macOS). Elle başlatılır.
+# Yalnız TestFlight içindir; App Store incelemesine göndermez.
+# Gerekenler: App Store Connect'te com.fitatelier.app kaydı; Codemagic'te bu bundle id için
+# App Store provisioning profili ve dağıtım sertifikası.
+# Supabase adresi ve herkese açık anahtarı src/lib/supabase.js'teki varsayılanlardan gelir.
+# Farklı proje kullanılacaksa Codemagic > Environment variables: VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY.
+# service_role veya AI anahtarları buraya asla girilmez.
+workflows:
+  ios-testflight:
+    name: iOS TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    integrations:
+      app_store_connect: "Mustafa Eren Yalçın"
+    environment:
+      node: 22
+      xcode: latest
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.fitatelier.app
+    scripts:
+      - name: Bağımlılıklar
+        script: npm ci
+      - name: Testler
+        script: npm test
+      - name: Web derlemesi ve Capacitor eşitleme
+        script: |
+          npm run build
+          npx cap sync ios
+      - name: İmza profillerini uygula
+        script: xcode-project use-profiles --project ios/App/App.xcodeproj
+      - name: IPA derle
+        script: |
+          set -e
+          # TestFlight aynı derleme numarasını iki kez kabul etmez; BUILD_NUMBER her derlemede artar
+          NUMARA=$((BUILD_NUMBER + 1))
+          sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $NUMARA;/" ios/App/App.xcodeproj/project.pbxproj
+          xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
+        submit_to_app_store: false
