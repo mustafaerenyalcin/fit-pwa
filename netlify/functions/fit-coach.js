@@ -40,7 +40,7 @@ const MODES = new Set(['chat', 'checkin', 'meal', 'meal_photo', 'meal_plan', 'fo
 const MAX_BODY_BYTES = 4_500_000;
 
 const PRO_DAILY_LIMIT = Number(process.env.AI_PRO_DAILY_LIMIT || 200);
-const PRODUCTION_ORIGIN = 'https://lighthearted-gaufre-61028a.netlify.app';
+const PRODUCTION_ORIGIN = 'https://fit-atelier.netlify.app';
 // Capacitor native kabukları: Android (androidScheme https), iOS (iosScheme ionic / capacitor)
 const NATIVE_ORIGINS = ['https://localhost', 'capacitor://localhost', 'ionic://localhost'];
 const DEV_ORIGIN_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;

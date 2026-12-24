@@ -98,7 +98,7 @@ describe('fit-coach: CORS', () => {
   afterEach(() => vi.unstubAllEnvs());
 
   it('üretim, native ve yerel geliştirme origin\'lerine izin verir', () => {
-    expect(isAllowedOrigin('https://lighthearted-gaufre-61028a.netlify.app')).toBe(true);
+    expect(isAllowedOrigin('https://fit-atelier.netlify.app')).toBe(true);
     expect(isAllowedOrigin('https://localhost')).toBe(true);
     expect(isAllowedOrigin('capacitor://localhost')).toBe(true);
     expect(isAllowedOrigin('ionic://localhost')).toBe(true);

@@ -1,7 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 
 /** Canlı Netlify adresi. Telefon uygulaması sunucuya buradan ulaşır. */
-export const PRODUCTION_ORIGIN = 'https://lighthearted-gaufre-61028a.netlify.app';
+export const PRODUCTION_ORIGIN = 'https://fit-atelier.netlify.app';
 
 /**
  * Netlify fonksiyonunun tam adresi.
