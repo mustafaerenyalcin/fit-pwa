@@ -18,6 +18,8 @@ workflows:
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.fitatelier.app
+      vars:
+        APP_STORE_APPLE_ID: "6851709245"
     scripts:
       - name: Bağımlılıklar
         script: npm ci
@@ -32,8 +34,9 @@ workflows:
       - name: IPA derle
         script: |
           set -e
-          # TestFlight aynı derleme numarasını iki kez kabul etmez; BUILD_NUMBER her derlemede artar
-          NUMARA=$((BUILD_NUMBER + 1))
+          # TestFlight aynı derleme numarasını iki kez kabul etmez: son numaranın bir fazlası
+          SON=$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APPLE_ID" --all-versions 2>/dev/null || echo 0)
+          NUMARA=$((${SON:-0} + 1))
           sed -i '' -E "s/CURRENT_PROJECT_VERSION = [0-9]+;/CURRENT_PROJECT_VERSION = $NUMARA;/" ios/App/App.xcodeproj/project.pbxproj
           xcode-project build-ipa --project ios/App/App.xcodeproj --scheme App
     artifacts:
