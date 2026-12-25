@@ -4,8 +4,8 @@ $ErrorActionPreference = 'Stop'
 $kok = Split-Path $PSScriptRoot -Parent
 $jbr = 'C:\Program Files\Android\Android Studio\jbr\bin'
 $anahtar = Join-Path $kok 'android\fit-release.jks'
-$girdi = Join-Path $kok '_teslim\fit-atelier-imzasiz.aab'
-$cikti = Join-Path $kok '_teslim\fit-atelier.aab'
+$girdi = Join-Path $kok '_teslim\fit-atelier-3-imzasiz.aab'
+$cikti = Join-Path $kok '_teslim\fit-atelier-3.aab'
 
 if (-not (Test-Path $anahtar)) { throw "Imza anahtari bulunamadi: $anahtar" }
 if (-not (Test-Path $girdi)) { throw "Imzasiz paket bulunamadi: $girdi" }
