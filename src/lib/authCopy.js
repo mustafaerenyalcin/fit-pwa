@@ -11,10 +11,10 @@ const ROWS = {
   start: ['Hesapsız başla', 'Start without an account', 'Ohne Konto starten', 'Empezar sin cuenta'],
   resume: ['Kayıtlı profilimle devam et', 'Continue with my saved profile', 'Mit gespeichertem Profil weiter', 'Continuar con mi perfil guardado'],
   startHint: [
-    'Verilerin yalnızca bu cihazda kalır. İstediğin zaman hesap açabilirsin.',
-    'Your data stays on this device. You can create an account any time.',
-    'Deine Daten bleiben auf diesem Gerät. Ein Konto kannst du jederzeit anlegen.',
-    'Tus datos se quedan en este dispositivo. Puedes crear una cuenta cuando quieras.'
+    'Verilerin yalnızca bu cihazda kalır. Yapay zekâ koçu için ücretsiz hesap gerekir; istediğin zaman açabilirsin.',
+    'Your data stays on this device. The AI coach needs a free account; create one any time.',
+    'Deine Daten bleiben auf diesem Gerät. Der KI-Coach braucht ein kostenloses Konto; du kannst es jederzeit anlegen.',
+    'Tus datos se quedan en este dispositivo. El entrenador con IA necesita una cuenta gratuita; créala cuando quieras.'
   ],
   signin: ['Giriş yap', 'Sign in', 'Anmelden', 'Iniciar sesión'],
   signup: ['Hesap aç', 'Create account', 'Konto erstellen', 'Crear cuenta'],
@@ -64,6 +64,23 @@ const ROWS = {
     'Du hast eine Einladung zur Familiengruppe. Bestätige sie nach dem Anmelden in den Einstellungen.',
     'Tienes una invitación a un grupo familiar. Confírmala en Ajustes después de entrar.'
   ],
+  pendingTitle: ['E-postanı onayla', 'Confirm your email', 'Bestätige deine E-Mail', 'Confirma tu correo'],
+  pendingBody: [
+    '{email} adresine bir onay bağlantısı gönderdik. Onaylayana kadar kayıtların yalnızca bu cihazda durur ve yapay zekâ koçu çalışmaz. Gelmediyse spam klasörüne bak.',
+    'We sent a confirmation link to {email}. Until you confirm, your records stay on this device and the AI coach is off. Check your spam folder too.',
+    'Wir haben einen Bestätigungslink an {email} gesendet. Bis dahin bleiben deine Daten auf diesem Gerät und der KI-Coach ist aus. Prüfe auch den Spam-Ordner.',
+    'Enviamos un enlace de confirmación a {email}. Hasta que confirmes, tus datos se quedan en este dispositivo y el entrenador con IA no funciona. Revisa también el spam.'
+  ],
+  pendingDone: ['Onayladım, giriş yap', 'I confirmed it, sign in', 'Bestätigt, jetzt anmelden', 'Ya confirmé, iniciar sesión'],
+  resend: ['Bağlantıyı yeniden gönder', 'Send the link again', 'Link erneut senden', 'Reenviar el enlace'],
+  resent: ['Bağlantıyı yeniden gönderdik.', 'We sent the link again.', 'Wir haben den Link erneut gesendet.', 'Hemos reenviado el enlace.'],
+  aiAccountTitle: ['Yapay zekâ koçu için hesap aç', 'Create an account for the AI coach', 'Konto für den KI-Coach erstellen', 'Crea una cuenta para el entrenador con IA'],
+  aiAccountBody: [
+    'Ücretsizdir. Bu cihazdaki kayıtların yeni hesabına taşınır.',
+    'It is free. The records on this device move to your new account.',
+    'Es ist kostenlos. Die Daten dieses Geräts werden in dein neues Konto übernommen.',
+    'Es gratis. Los datos de este dispositivo pasan a tu cuenta nueva.'
+  ],
   setTitle: ['Yeni şifreni belirle', 'Set a new password', 'Neues Passwort festlegen', 'Crea una contraseña nueva'],
   save: ['Şifreyi kaydet', 'Save password', 'Passwort speichern', 'Guardar contraseña'],
   skip: ['Şimdi değil', 'Not now', 'Nicht jetzt', 'Ahora no'],
@@ -97,6 +114,12 @@ const ROWS = {
     'Die Überprüfung wurde nicht abgeschlossen. Versuche es erneut.',
     'La verificación no se completó. Inténtalo de nuevo.'
   ],
+  errMail: [
+    'Onay e-postası şu an gönderilemiyor. Bir saat sonra tekrar dene; bu arada hesapsız başlayabilirsin.',
+    'The confirmation email cannot be sent right now. Try again in an hour; you can start without an account meanwhile.',
+    'Die Bestätigungs-E-Mail kann gerade nicht gesendet werden. Versuche es in einer Stunde erneut; bis dahin kannst du ohne Konto starten.',
+    'Ahora no se puede enviar el correo de confirmación. Inténtalo en una hora; mientras tanto puedes empezar sin cuenta.'
+  ],
   errNet: ['Bağlantı kurulamadı. İnternetini kontrol et.', 'Could not connect. Check your internet.', 'Keine Verbindung. Prüfe dein Internet.', 'Sin conexión. Revisa tu internet.'],
   errSame: ['Yeni şifren eskisinden farklı olmalı.', 'Choose a password different from the old one.', 'Wähle ein anderes Passwort als bisher.', 'Elige una contraseña distinta a la anterior.'],
   errUnknown: ['Bir sorun oldu. Tekrar dene.', 'Something went wrong. Try again.', 'Etwas ist schiefgelaufen. Versuche es erneut.', 'Algo salió mal. Inténtalo de nuevo.']
@@ -116,6 +139,8 @@ export function authErrorKey(message = '') {
   if (m.includes('already') && m.includes('registered')) return 'errExists';
   if (m.includes('different from the old')) return 'errSame';
   if (m.includes('password should') || m.includes('weak')) return 'errPw';
+  if (m.includes('email rate limit') || m.includes('not authorized') || m.includes('error sending')) return 'errMail';
+  if (m.includes('email address') && m.includes('invalid')) return 'errEmail';
   if (m.includes('rate limit') || m.includes('security purposes')) return 'errRate';
   if (m.includes('provider is not enabled') || m.includes('unsupported provider')) return 'errProvider';
   if (m.includes('fetch') || m.includes('network')) return 'errNet';

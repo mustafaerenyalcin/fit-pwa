@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, X } from 'lucide-react';
 import { Bar, Choice, Field, NumberField, Tiles, useDialog } from './ui.jsx';
 import { PROFILE_GOALS, PROFILE_OPTIONS, profileNumberError } from '../lib/constants.js';
+import { aiAvailable } from '../lib/api.js';
 import { generateProgram } from '../lib/programGenerator.js';
 import { targets } from '../lib/calculations.js';
 
@@ -209,7 +210,8 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
               />
               {!goal.calories && <p className="dz-msg">Kalori hedefi için biyolojik cinsiyet bilgisi gerekiyor. İstersen sonra eklersin.</p>}
               <p className="dz-sub">
-                Hazır programla hemen başlayabilirsin. İstersen yapay zekâ, yazdığın ekipmana ve gün sayısına göre program hazırlar.
+                Hazır programla hemen başlayabilirsin.
+                {aiAvailable() && ' İstersen yapay zekâ, yazdığın ekipmana ve gün sayısına göre program hazırlar.'}
               </p>
             </>
           )}
@@ -225,7 +227,7 @@ export default function Onboarding({ initialProfile = {}, onComplete, onCancel }
           <button type="submit" className="fx-btn fx-btn--primary fx-btn--block" disabled={busy}>
             {step < LAST ? 'Devam' : onCancel ? 'Kaydet' : 'Hazır programla başla'}
           </button>
-          {step === LAST && (
+          {step === LAST && aiAvailable() && (
             <button type="button" className="fx-btn fx-btn--ghost fx-btn--block" disabled={busy} onClick={() => finish(true)}>
               {busy ? 'Hazırlanıyor, bir dakika sürebilir…' : 'AI ile program hazırla'}
             </button>

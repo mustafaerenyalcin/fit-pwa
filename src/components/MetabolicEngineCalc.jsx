@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Card, Facts, Field, NumberField, Pills, Tiles } from './ui.jsx';
 import MacroBars from './MacroBars.jsx';
-import { calculateBMR, calculateCalorieCycleSplit, calculateKatchMcArdleBMR } from '../lib/calculations.js';
+import { calculateBMR, calculateCalorieCycleSplit, calculateKatchMcArdleBMR, targets } from '../lib/calculations.js';
 import { ACTIVITY_LEVELS } from '../lib/constants.js';
 
 const GOALS = [
@@ -28,7 +28,7 @@ export default function MetabolicEngineCalc({ profile = {} }) {
   const bmr = usesLeanMass ? calculateKatchMcArdleBMR(weight, bodyFat) : calculateBMR(form);
   const tdee = bmr ? Math.round(bmr * ACTIVITY_LEVELS[form.activity].multiplier) : null;
   const kcal = tdee ? Math.max(1200, tdee + GOALS.find(([id]) => id === goal)[2]) : null;
-  const protein = Math.round(weight * 1.8);
+  const protein = weight ? targets({ weight, goal }).protein : 0;
   const fat = Math.round(weight * 0.8);
   const carbs = kcal ? Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4)) : 0;
   const cycle = kcal ? calculateCalorieCycleSplit(kcal, protein, fat, 150) : null;

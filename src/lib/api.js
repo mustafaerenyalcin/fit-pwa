@@ -5,7 +5,7 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import { supabase, getAuthState, getCredentials } from './supabase.js';
+import { accountKind, supabase, getAuthState, getCredentials } from './supabase.js';
 import { getLang } from './i18n.js';
 import { getSetting, scopedKey } from './store.js';
 import { PRODUCTION_ORIGIN, functionUrl } from './apiBase.js';
@@ -77,6 +77,12 @@ export async function deleteGuestAiIdentity() {
   }
 }
 
+/** Misafire AI yalnızca Supabase'de anonim giriş ve CAPTCHA açıldıktan sonra açılmalı. */
+export const GUEST_AI = import.meta.env.VITE_GUEST_AI === 'true';
+
+/** AI isteği şu anki kullanıcı için sunucuda kabul edilebilir mi? */
+export const aiAvailable = () => GUEST_AI || accountKind() === 'member';
+
 async function getToken() {
   if (supabase) {
     const { data } = await supabase.auth.getSession();
@@ -84,6 +90,14 @@ async function getToken() {
   }
   const { user } = getAuthState();
   if (user?.id && user.isLocal) {
+    if (!GUEST_AI) {
+      throw new AiError(
+        accountKind(user) === 'pending'
+          ? `Önce e-postanı onayla: ${user.email} adresine gönderdiğimiz bağlantıya dokun, sonra giriş yap.`
+          : 'Yapay zekâ koçu için ücretsiz hesap gerekir. Ayarlar > Hesap bölümünden açabilirsin.',
+        'ACCOUNT'
+      );
+    }
     const guestToken = await getGuestToken();
     if (guestToken) return guestToken;
     // Yalnızca yerel geliştirme sunucusunda (ALLOW_LOCAL_AI) kabul edilir
@@ -224,14 +238,14 @@ export async function callAI(mode, payload = {}) {
     throw new AiError(QUOTA_DEPLETED_MESSAGE, 'QUOTA');
   }
 
-  const consented = await askAiConsent();
-  if (!consented) {
-    throw new AiError(getAiDeclinedMessage(), 'CONSENT');
-  }
-
   const token = await getToken();
   if (!token) {
     throw new AiError('AI koçu kullanmak için giriş yapmalısın.', 'AUTH');
+  }
+
+  const consented = await askAiConsent();
+  if (!consented) {
+    throw new AiError(getAiDeclinedMessage(), 'CONSENT');
   }
 
   let resp;

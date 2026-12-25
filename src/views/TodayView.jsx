@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Sparkles, Users, ScanBarcode, Timer, Bot, ChevronDown } from 'lucide-react';
+import AccountNotice from '../components/AccountNotice.jsx';
 import DisciplineHero from '../components/DisciplineHero.jsx';
 import PerformancePanel from '../components/PerformancePanel.jsx';
 import HeroWorkoutCard from '../components/HeroWorkoutCard.jsx';
@@ -93,6 +94,8 @@ export default function TodayView({
         discipline={discipline}
         onOpenStreak={() => setShowStreakModal(true)}
       />
+
+      <AccountNotice pendingOnly />
 
       {/* 3. BUGÜNKÜ ANTRENMAN KARTI (HEVY / NIKE TRAINING TARZI) */}
       <HeroWorkoutCard

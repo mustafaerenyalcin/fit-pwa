@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
-import { signin, signup, signinWithGoogle, signinWithApple, resetPassword, continueAsLocalUser, updatePassword } from '../lib/supabase.js';
+import { signin, signup, signinWithGoogle, signinWithApple, resetPassword, continueAsLocalUser, updatePassword, readAuthStart, clearAuthStart } from '../lib/supabase.js';
 import { getPendingFamilyInvite } from '../lib/familyPlan.js';
 import { guestSummary, hasUnclaimedLegacyData, setGuestClaim } from '../lib/store.js';
 import { authCopy, authErrorKey } from '../lib/authCopy.js';
@@ -93,9 +93,10 @@ const PROVIDERS = (import.meta.env.VITE_OAUTH_PROVIDERS || '').split(',').map((p
 export default function AuthScreen() {
   const { lang, setLang, languages } = useI18n();
   const c = authCopy(lang);
-  const [mode, setMode] = useState('signin'); // 'signin' | 'signup' | 'reset'
+  const [start] = useState(readAuthStart);
+  const [mode, setMode] = useState(start.mode); // 'signin' | 'signup' | 'reset'
   const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(start.email);
   const [password, setPassword] = useState('');
   const [accepted, setAccepted] = useState(false);
   const [legal, setLegal] = useState(null);
@@ -106,6 +107,7 @@ export default function AuthScreen() {
   const [guest] = useState(guestSummary);
   const [claim, setClaim] = useState(true);
 
+  useEffect(clearAuthStart, []);
   // Google/Apple girişi sayfadan çıktığı için seçim cihazda tutulur
   useEffect(() => setGuestClaim(claim), [claim]);
 

@@ -46,12 +46,7 @@ const GOAL_LABELS = {
   strength: 'Güç & Performans'
 };
 
-const GOAL_CAL_ADJUST = {
-  cut: -400,
-  gain: 350,
-  recomp: 0,
-  strength: 200
-};
+const DEFAULT_CALORIES = 2200;
 
 /**
  * Profil verisinden (boy, kilo, yaş, cinsiyet, aktivite, hedef) günlük kalori ve makro hedeflerini çözer.
@@ -67,15 +62,11 @@ export function resolveNutritionBiometrics(profile = {}) {
   const bmr = calculateBMR(normalizedProfile) || Math.round(10 * weight + 6.25 * height - 5 * age + (sex === 'female' ? -161 : 5));
   const tdee = calculateTDEE(normalizedProfile) || Math.round(bmr * 1.55);
 
-  const calcCals = calculateCalories(normalizedProfile);
-  const calories =
-    goal === 'strength'
-      ? Math.max(1400, Math.round(tdee + GOAL_CAL_ADJUST.strength))
-      : calcCals || Math.max(1200, Math.round(tdee + (GOAL_CAL_ADJUST[goal] || 0)));
+  // Yaş veya cinsiyet yoksa tahmin yürütme: ana ekrandaki varsayılan hedefin aynısını kullan
+  const calories = calculateCalories(profile) || DEFAULT_CALORIES;
 
   const baseTargets = targets(normalizedProfile);
-  const proteinMultiplier = goal === 'cut' ? 2.0 : goal === 'gain' ? 1.9 : 1.8;
-  const protein = Math.max(baseTargets.protein, Math.round(weight * proteinMultiplier));
+  const protein = baseTargets.protein;
   const fat = Math.max(40, baseTargets.fat);
   const carbs = Math.max(50, Math.round((calories - (protein * 4 + fat * 9)) / 4));
   const bmi = calculateBMI(weight, height);
@@ -93,6 +84,7 @@ export function resolveNutritionBiometrics(profile = {}) {
     bmr,
     tdee,
     calories,
+    estimated: !calculateCalories(profile),
     protein,
     carbs,
     fat,
@@ -680,9 +672,9 @@ export function buildLocalNutritionPlan({
     summary: `${bio.height} cm · ${bio.weight} kg · ${bio.calories} kcal / ${bio.protein}g Protein · Tercih: ${reqSummary}`,
     strategyNote:
       bio.goal === 'cut'
-        ? `Günlük ${bio.tdee} kcal harcamana göre yağ yakımı için ~400 kcal açık oluşturuldu; kas kaybını önlemek için protein ${bio.protein}g seviyesinde sabitlendi.`
+        ? `${bio.estimated ? 'Yaş veya cinsiyet bilgin olmadığı için varsayılan kalori hedefi kullanıldı' : `Günlük ${bio.tdee} kcal harcamana göre yağ yakımı için kalori açığı oluşturuldu`}; kas kaybını önlemek için protein ${bio.protein}g seviyesinde sabitlendi.`
         : bio.goal === 'gain'
-          ? `Temiz kas gelişimi için kontrollü +350 kcal enerji fazlası ve antrenman performansını besleyen kompleks karbonhidrat dağılımı kuruldu.`
+          ? `Temiz kas gelişimi için kontrollü enerji fazlası ve antrenman performansını besleyen kompleks karbonhidrat dağılımı kuruldu.`
           : `Vücut kompozisyonunu iyileştirmek (recomposition) için dengeli kalori ve yüksek protein (${bio.protein}g/gün) planlandı.`,
     createdAt: new Date().toISOString(),
     source: 'smart-engine',

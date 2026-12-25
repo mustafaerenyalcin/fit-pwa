@@ -275,7 +275,8 @@ export async function signup(email, password, fullName = '') {
     return { loggedIn: true, message: 'Hesabın oluşturuldu. Hoş geldin!' };
   }
 
-  // Supabase e-posta onayı bekliyorsa bile kullanıcıyı kapıda bekletme; anında içeri al!
+  // E-posta onayı beklenirken uygulama cihazda kullanılabilir. Bulut ve AI onaydan sonra açılır;
+  // AccountNotice bunu söyler (bkz. accountKind → 'pending').
   if (data?.user?.id) {
     const tempUser = { ...data.user, isLocal: true };
     if (typeof window !== 'undefined') {
@@ -311,6 +312,8 @@ export async function signin(email, password) {
     throw error;
   }
 
+  // Onay bekleyen yerel oturum artık gereksiz; kalırsa çıkışta sahte oturuma dönülür
+  localStorage.removeItem(LOCAL_USER_KEY);
   currentUser = data.user;
   setStoreUser(currentUser.id);
   dispatchSyncChange();
@@ -367,6 +370,56 @@ export function continueAsLocalUser(name = '') {
   authReady = true;
   dispatchSyncChange();
   return localUser;
+}
+
+/**
+ * 'member' : onaylı bulut hesabı
+ * 'pending': hesap açıldı, e-posta onayı bekleniyor (oturum yok, veriler yalnızca cihazda)
+ * 'guest'  : hesapsız kullanım
+ */
+export function accountKind(user = currentUser) {
+  if (user && !user.isLocal) return 'member';
+  return user && user.id !== 'local-primary' ? 'pending' : 'guest';
+}
+
+/** Onay e-postasını yeniden gönderir. */
+export async function resendConfirmation(email) {
+  if (!supabase) throw new Error('Supabase yapılandırılmamış.');
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email,
+    options: { captchaToken: await getCaptchaToken(), emailRedirectTo: getAuthRedirectUrl(false) }
+  });
+  if (error) throw error;
+}
+
+const AUTH_START_KEY = 'fit-auth-start';
+
+/** Giriş ekranını istenen sekmede açar. Cihazdaki kayıtlar silinmez, girişten sonra yine açılır. */
+export async function startAuth(mode, email = '') {
+  try {
+    sessionStorage.setItem(AUTH_START_KEY, JSON.stringify({ mode, email }));
+  } catch {
+    /* yoksay */
+  }
+  await signout();
+}
+
+export function readAuthStart() {
+  try {
+    const start = JSON.parse(sessionStorage.getItem(AUTH_START_KEY) || 'null');
+    return { mode: start?.mode === 'signup' ? 'signup' : 'signin', email: String(start?.email || '') };
+  } catch {
+    return { mode: 'signin', email: '' };
+  }
+}
+
+export function clearAuthStart() {
+  try {
+    sessionStorage.removeItem(AUTH_START_KEY);
+  } catch {
+    /* yoksay */
+  }
 }
 
 /** Google veya Apple ile az önce açılmış hesap: misafirken girilen kayıtlar bu hesaba taşınır */

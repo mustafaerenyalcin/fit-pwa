@@ -74,7 +74,8 @@ export function targets(profile = {}) {
   const water = Number(profile.water) || 2500;
   const steps = Number(profile.steps) || 8000;
 
-  const protein = Math.round(weight * 1.8);
+  // Yağ yakarken ve kas kazanırken protein ihtiyacı biraz daha yüksektir
+  const protein = Math.round(weight * (profile.goal === 'cut' ? 2.0 : profile.goal === 'gain' ? 1.9 : 1.8));
   const fat = Math.round(weight * 0.8);
   // Yaş veya cinsiyet eksikse kalori hesaplanamaz; alanlar hiç eklenmez ki çağıranların varsayılanı ezilmesin
   const calories = calculateCalories(profile);

@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChefHat, Mic, RotateCcw, Send, Square } from 'lucide-react';
 import { Pills, RichText } from '../components/ui.jsx';
+import AccountNotice from '../components/AccountNotice.jsx';
 import AiQuotaNote from '../components/AiQuotaNote.jsx';
 import { askCoach } from '../lib/aiCoach.js';
-import { buildContext } from '../lib/api.js';
+import { aiAvailable, buildContext } from '../lib/api.js';
 import { useI18n } from '../lib/i18n.js';
 
 export default function CoachView({
@@ -115,6 +116,9 @@ export default function CoachView({
     handleAsk(q);
     setSelectedIngredients([]);
   };
+
+  // Hesap yokken soru kutusu yanıt veremez: önce ne yapılacağı gösterilir
+  if (!aiAvailable()) return <AccountNotice />;
 
   return (
     <section className="dz-card dz-chat">

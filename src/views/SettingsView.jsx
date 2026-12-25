@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ChevronRight, Download, FileText, LogOut, RefreshCw, Shield, ShieldOff, Trash2, Upload } from 'lucide-react';
 import ProfileView from './ProfileView.jsx';
+import AccountNotice from '../components/AccountNotice.jsx';
 import AiQuotaNote from '../components/AiQuotaNote.jsx';
 import AvatarPicker from '../components/AvatarPicker.jsx';
 import FamilyGroup from '../components/FamilyGroup.jsx';
 import LegalModal from '../components/LegalModal.jsx';
 import { Card, Field, Modal, PageHead, Pills, Segmented } from '../components/ui.jsx';
-import { getAuthState, getSyncState, sync, signout, deleteAccount } from '../lib/supabase.js';
+import { accountKind, getAuthState, getSyncState, sync, signout, deleteAccount } from '../lib/supabase.js';
 import { exportBackup, importBackup } from '../lib/store.js';
 import { revokeAiConsent } from '../lib/api.js';
 import { getTheme, setTheme, getReminderConfig, toggleMorningReminder } from '../lib/notifications.js';
@@ -179,10 +180,10 @@ export default function SettingsView({ profileKey, profile, onSaveProfile, insta
 
       {section === 'account' && (
         <>
-          <Card title="Hesap" subtitle={isGuest ? 'Misafir kullanıyorsun' : user.email} action={<AiQuotaNote />}>
+          <Card title="Hesap" subtitle={accountKind(user) === 'guest' ? 'Misafir kullanıyorsun' : user.email} action={<AiQuotaNote />}>
             {isGuest ? (
               <p className="dz-msg">
-                Verilerin yalnızca bu cihazda. Telefonunu değiştirirsen kaybolmaması için yedek al ya da çıkış yapıp hesap aç; kayıtların yeni hesabına taşınır.
+                Verilerin yalnızca bu cihazda. Telefonunu değiştirirsen kaybolmaması için yedek al ya da hesap aç.
               </p>
             ) : (
               <div className="dz-row">
@@ -203,6 +204,8 @@ export default function SettingsView({ profileKey, profile, onSaveProfile, insta
               </div>
             )}
           </Card>
+
+          <AccountNotice />
 
           <FamilyGroup name={profile?.name} />
 
