@@ -1,15 +1,20 @@
-# FIT. ATELIER — Durum Raporu ve Yol Planı (12 Aralık 2026)
+# FIT. ATELIER — Durum Raporu ve Yol Planı (26 Aralık 2026)
 
 ## Ölçülen durum
 | Kontrol | Sonuç |
 |---|---|
-| `npm test` | 98/98 test geçti |
-| `npm run build` | Başarılı. Ana paket 382 KB (gzip 126 KB), CSS 150 KB |
+| `npm test` | 124/124 test geçti |
+| `npm run build` | Başarılı. Ana paket 400 KB (gzip 133 KB), CSS 150 KB |
 | İnternetsiz açılış | Derlenmiş uygulama sunucu kapalıyken altı sekmede açılıyor |
 | iOS derlemesi | GitHub Actions (macOS 26) üzerinde imzasız arşiv başarılı |
 | Android derlemesi | APK ve AAB yerelde ve GitHub Actions'ta başarılı; emülatörde misafir akışı ve antrenman kaydı denendi |
 | Mağaza görselleri | `store/` klasöründe, App Store ve Play boyutlarında |
 | Denetim | Bağımsız güvenlik ve erişilebilirlik incelemesi yapıldı, önemli bulgular düzeltildi |
+
+## Öne çıkan özellik: Günün kararı
+`src/lib/decisions.js` antrenman, öğün, tartı ve uyku kayıtlarını birlikte okur, bugün için tek karar ve dayandığı rakamları verir. Telefonda çalışır; hesap, internet ve AI gerekmez. Kalori hedefi en fazla ±400 kcal oynar, bazalın altına inmez. 18 yaş altına ve zayıf kişiye kalori azaltma önermez; hızlı kilo kaybında uyarır.
+
+Son paketler: TestFlight 1.0 (4) yüklendi. Android 4 numaralı paket `_teslim/fit-atelier-4-imzasiz.aab`, imzayı bekliyor (`tools/android-imzala.ps1`).
 
 ## Kodla çözülmeyen, yayından önce yapılması gerekenler
 Adım adım: `YAYIN_ADIMLARI.md`. En önemlisi: **yeni sunucu kodu yayına çıkmadan önce SQL dosyaları çalıştırılmalı, yoksa AI özellikleri kapalı kalır** (kota okunamazsa istek artık reddediliyor).
