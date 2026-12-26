@@ -42,7 +42,7 @@ await p.setViewport({width:1024,height:500,deviceScaleFactor:1});
 await p.setContent(`<html><body style="margin:0;width:1024px;height:500px;background:radial-gradient(80% 120% at 80% 50%,#3a120d,#0b0d10 70%);font-family:system-ui;display:flex;align-items:flex-start;justify-content:space-between;padding:0 70px;box-sizing:border-box;overflow:hidden">
 <div style="align-self:center"><div style="color:#fff;font:800 110px/1 system-ui;letter-spacing:-4px">FIT<span style="color:#ff4d3b">.</span></div>
 <div style="color:#fff;font:600 34px/1.2 system-ui;margin-top:18px;max-width:520px">Bugün ne yapacağını<br>rakamlarıyla söyler</div>
-<div style="color:#9aa3ad;font:500 22px system-ui;margin-top:14px">Ücretsiz · Türkçe · Hesapsız başla</div></div>
+<div style="color:#9aa3ad;font:500 22px system-ui;margin-top:14px">Türkçe · Hesapsız başla</div></div>
 <div style="width:360px;height:470px;margin-top:60px;overflow:hidden;border-radius:36px 36px 0 0;box-shadow:0 30px 80px rgba(0,0,0,.6)"><img src="data:image/png;base64,${fs.readFileSync(OUT+'/ios/01.png').toString('base64')}" style="width:417px;margin:-170px 0 0 -28px"></div></body></html>`);
 await p.screenshot({path:`${OUT}/android/feature-graphic.png`});
 console.log('hatalar:',errs.length?errs:'yok'); await b.close(); srv.close();
