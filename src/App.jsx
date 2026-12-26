@@ -350,6 +350,12 @@ function MainApp() {
   const handleSaveProfile = async (next) => {
     try {
       const merged = { ...(storedProfile || {}), ...next };
+      // Kişisel kalori düzeltmesi eski hedefe göre hesaplanmıştı
+      const changed = ['goal', 'activity'].some((k) => next[k] !== undefined && storedProfile?.[k] !== undefined && next[k] !== storedProfile[k]);
+      if (changed) {
+        delete merged.calorieAdjust;
+        delete merged.calorieAdjustDay;
+      }
       setSetting('profile', merged);
       scheduleSync();
       showToast('Profil kaydedildi.');
@@ -357,6 +363,15 @@ function MainApp() {
     } catch (e) {
       showToast('Profil kaydedilemedi: ' + e.message);
       return false;
+    }
+  };
+
+  const handleDecision = (action) => {
+    if (action.type === 'go') setTab(...action.to);
+    else if (action.type === 'calories') {
+      handleSaveProfile({ calorieAdjust: action.calorieAdjust, calorieAdjustDay: today() }).then((saved) => {
+        if (saved) showToast(getSetting('nutritionProgram') ? 'Kalori hedefin değişti. Beslenme programını da yenile.' : 'Kalori hedefin değişti.', 5000);
+      });
     }
   };
 
@@ -451,6 +466,7 @@ function MainApp() {
           totals={totals}
           onStartWorkout={startWorkout}
           onNavigate={setTab}
+          onDecision={handleDecision}
           onQuickWaterAdd={handleQuickWaterAdd}
           onQuickMealAdd={(payload) => {
             handleAddEntry('meal', payload);
@@ -558,7 +574,7 @@ function MainApp() {
             </div>
           )}
           {nutritionSection === 'coach' && (
-            <AdaptiveMacroCoach profile={profile} entries={entries} target={target} />
+            <AdaptiveMacroCoach profile={profile} entries={entries} target={target} onDecision={handleDecision} />
           )}
         </div>
       )}
@@ -593,7 +609,7 @@ function MainApp() {
             <CoachView profile={profile} entries={entries} target={target} totals={totals} />
           )}
           {coachSection === 'report' && (
-            <WeeklyReport profile={profile} entries={entries} target={target} onSaveReport={handleSaveReport} />
+            <WeeklyReport profile={profile} entries={entries} target={target} onSaveReport={handleSaveReport} onDecision={handleDecision} onStartWorkout={startWorkout} />
           )}
           {coachSection === 'body' && (
             <div className="fx-stack">

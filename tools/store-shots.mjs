@@ -19,12 +19,12 @@ const errs=[]; p.on('pageerror',e=>errs.push(e.message));
 await p.goto(B+'/',{waitUntil:'networkidle2'}); await p.evaluate(fs.readFileSync(R+'/tools/store-seed.js','utf8'));
 await p.evaluate(()=>{localStorage.setItem('fit-theme-mode','dark');localStorage.setItem('fit-lang-v1','tr')});
 const SHOTS=[
- ['01','Antrenman, beslenme ve koç <em>tek uygulamada</em>','today',null],
+ ['01','Bugün ne yapacağını <em>rakamlarıyla söyler</em>','today',null],
  ['02','Her seti <em>saniyeler içinde</em> kaydet','training','start'],
  ['03','Türk mutfağı, <em>barkod</em> ve makrolar','nutrition',null],
- ['04','Evde ya da salonda, <em>sana göre program</em>','training','Hazır Programlar'],
- ['05','Kilonu ve ölçülerini <em>grafikte gör</em>','coach','Ölçüm & Değişim'],
- ['06','Oruç, interval, 1RM ve <em>fazlası</em>','tools',null]];
+ ['04','Neden ilerlemiyorum? <em>Cevabı kayıtlarında</em>','coach','Haftalık Rapor'],
+ ['05','Evde ya da salonda, <em>sana göre program</em>','training','Hazır Programlar'],
+ ['06','Kilonu ve ölçülerini <em>grafikte gör</em>','coach','Ölçüm & Değişim']];
 for(const [n,title,hash,act] of SHOTS){
  await p.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('fit-active-session')).forEach(k=>localStorage.removeItem(k)));
  await p.goto(B+'/__frame.html',{waitUntil:'load'}); await p.evaluate(t=>document.getElementById('t').innerHTML=t,title);
@@ -35,12 +35,13 @@ for(const [n,title,hash,act] of SHOTS){
  else if(act){await fr.evaluate(a=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim()===a)?.click(),act); await sl(1200);}
  await fr.evaluate(()=>{document.querySelectorAll('.dz-toast,[role=status]').forEach(e=>e.style.display='none')});
  await p.screenshot({path:`${OUT}/ios/${n}.png`});
+ await p.screenshot({path:`${OUT}/android/${n}.png`,clip:{x:0,y:0,width:440,height:880}});
 }
 // Play tanıtım görseli 1024x500
 await p.setViewport({width:1024,height:500,deviceScaleFactor:1});
 await p.setContent(`<html><body style="margin:0;width:1024px;height:500px;background:radial-gradient(80% 120% at 80% 50%,#3a120d,#0b0d10 70%);font-family:system-ui;display:flex;align-items:flex-start;justify-content:space-between;padding:0 70px;box-sizing:border-box;overflow:hidden">
 <div style="align-self:center"><div style="color:#fff;font:800 110px/1 system-ui;letter-spacing:-4px">FIT<span style="color:#ff4d3b">.</span></div>
-<div style="color:#fff;font:600 34px/1.2 system-ui;margin-top:18px;max-width:520px">Antrenman, kalori ve koç<br>tek uygulamada</div>
+<div style="color:#fff;font:600 34px/1.2 system-ui;margin-top:18px;max-width:520px">Bugün ne yapacağını<br>rakamlarıyla söyler</div>
 <div style="color:#9aa3ad;font:500 22px system-ui;margin-top:14px">Ücretsiz · Türkçe · Hesapsız başla</div></div>
 <div style="width:360px;height:470px;margin-top:60px;overflow:hidden;border-radius:36px 36px 0 0;box-shadow:0 30px 80px rgba(0,0,0,.6)"><img src="data:image/png;base64,${fs.readFileSync(OUT+'/ios/01.png').toString('base64')}" style="width:417px;margin:-170px 0 0 -28px"></div></body></html>`);
 await p.screenshot({path:`${OUT}/android/feature-graphic.png`});

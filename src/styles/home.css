@@ -916,3 +916,22 @@ button.dz-questStatus {
     display: none;
   }
 }
+
+/* Günün kararı */
+.dz-decision { border-color: var(--dz-accent); }
+.dz-decision--good { border-color: var(--dz-up); }
+.dz-decision--data { border-color: var(--dz-line); }
+.dz-decisionLabel { display: flex; align-items: center; gap: var(--dz-s2); }
+.dz-decisionTitle { margin: 0; color: var(--dz-text); font-size: 22px; font-weight: 700; line-height: 1.25; text-wrap: balance; overflow-wrap: anywhere; }
+h4.dz-decisionTitle { font-size: 15px; }
+.dz-proof { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: var(--dz-s3); margin: 0; padding: var(--dz-s3) 0; border-block: 1px solid var(--dz-line); }
+.dz-proof dt { color: var(--dz-text-2); font-size: 13px; line-height: 1.35; }
+.dz-proof dd { margin: 2px 0 0; color: var(--dz-text); font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.dz-decisionToggle { width: 100%; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.dz-decisionToggle > svg.is-warn { color: var(--dz-accent); }
+.dz-decisionToggle > svg.is-good { color: var(--dz-up); }
+.dz-decisionChevron { flex-shrink: 0; color: var(--dz-text-3); transition: transform 160ms ease-out; }
+.dz-decisionToggle[aria-expanded='true'] .dz-decisionChevron { transform: rotate(90deg); }
+.dz-decisionItem + .dz-decisionItem { border-top: 1px solid var(--dz-line); }
+.dz-decisionDetail { padding-bottom: var(--dz-s4); }
+@media (prefers-reduced-motion: reduce) { .dz-decisionChevron { transition: none; } }

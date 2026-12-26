@@ -1,6 +1,6 @@
 # Fit. — Mağaza Metinleri (App Store & Google Play)
 
-Ana mesaj: **Antrenman takibi, kalori/makro sayacı ve AI koç tek uygulamada.** Spor yapan kişi Hevy / MyFitnessPal / koç uygulamasına ayrı ayrı para ödemek zorunda kalmaz.
+Ana mesaj: **Bugün ne yapacağını, dayandığı rakamlarla söyler (Günün kararı).** Destekleyen mesaj: antrenman takibi, kalori/makro sayacı ve AI koç tek uygulamada. Spor yapan kişi Hevy / MyFitnessPal / koç uygulamasına ayrı ayrı para ödemek zorunda kalmaz.
 
 ---
 
@@ -8,18 +8,25 @@ Ana mesaj: **Antrenman takibi, kalori/makro sayacı ve AI koç tek uygulamada.**
 
 **Uygulama adı (≤30):** `Fit. – Antrenman, Kalori, Koç`
 
-**Alt başlık – App Store (≤30):** `Spor, beslenme ve AI koç`
+**Alt başlık – App Store (≤30):** `Bugün ne yapacağını söyler`
 
 **Kısa açıklama – Google Play (≤80):**
-`Antrenman günlüğü, kalori & makro sayacı ve AI koç tek uygulamada. Ücretsiz.`
+`Antrenman, öğün ve tartını birlikte okur, bugün ne yapacağını söyler. Ücretsiz.`
 
 **Tanıtım metni – App Store (≤170):**
-`3 ayrı uygulamaya para ödeme. Fit. antrenmanını, öğünlerini ve toparlanmanı tek yerde takip eder; AI koçun hepsini birlikte görür ve sana bugün ne yapacağını söyler.`
+`Neden ilerlemiyorum? Fit. antrenman, öğün, tartı ve uyku kayıtlarını birlikte okur, her gün tek bir karar ve dayandığı rakamları gösterir. İnternet ve hesap gerekmez.`
 
 **Açıklama:**
 
 ```
 Spor yapıyorsan büyük ihtimalle üç uygulama kullanıyorsun: biri antrenman için, biri kalori için, biri de koçluk için. Fit. üçünü tek uygulamada birleştirir ve birbirleriyle konuşturur.
+
+🎯 GÜNÜN KARARI
+• Antrenman, öğün, tartı ve uyku kayıtlarını birlikte okur, sana tek bir iş söyler
+• Kaloriyi mi değiştirmelisin, protein mi eksik, hangi harekette takıldın: nedeni rakamlarıyla yazar
+• Kalori hedefini tek dokunuşla günceller
+• Verin yetmiyorsa tahmin yürütmez, hangi kaydın eksik olduğunu söyler
+• Telefonunda çalışır; hesap ve internet gerekmez
 
 🏋️ ANTRENMAN GÜNLÜĞÜ
 • Canlı antrenman modu: set, tekrar, ağırlık ve RPE kaydı
@@ -66,12 +73,12 @@ Fit. tıbbi bir cihaz değildir. Yeni bir egzersiz veya beslenme programına ba�
 `antrenman,kalori,makro,diyet,spor,fitness,gym,protein,koç,program,beslenme,kilo,barkod,ağırlık`
 
 **Ekran görüntüsü başlıkları (sırasıyla):**
-1. `3 uygulama yerine tek uygulama` – Ana Sayfa (günün antrenmanı + halkalar)
+1. `Bugün ne yapacağını rakamlarıyla söyler` – Günün kararı
 2. `Her seti saniyeler içinde kaydet` – Canlı antrenman ekranı
-3. `280+ besin, Türk mutfağı ve barkod` – Beslenme araması "tavuk" sonuçları
-4. `Seni tanıyan AI koç` – Koç sohbeti
-5. `Toparlanmanı gör, akıllı antrenman yap` – Kas toparlanma haritası
-6. `Arkadaşlarınla seri yap` – Squad ekranı
+3. `Türk mutfağı, barkod ve makrolar` – Beslenme
+4. `Neden ilerlemiyorum? Cevabı kayıtlarında` – Haftalık rapor
+5. `Evde ya da salonda, sana göre program` – Hazır programlar
+6. `Kilonu ve ölçülerini grafikte gör` – Ölçüm ve değişim
 
 ---
 
@@ -79,11 +86,11 @@ Fit. tıbbi bir cihaz değildir. Yeni bir egzersiz veya beslenme programına ba�
 
 **Name:** `Fit. – Gym, Calories & Coach`
 
-**Subtitle:** `Training, nutrition & AI coach`
+**Subtitle:** `Know what to do today`
 
-**Play short description:** `Workout log, calorie & macro counter and an AI coach in one app. Free.`
+**Play short description:** `Reads your workouts, meals and weight together and tells you what to do today.`
 
-**Promotional text:** `Stop paying for three apps. Fit. tracks your workouts, meals and recovery in one place — and your AI coach sees all of it.`
+**Promotional text:** `Why am I not progressing? Fit. reads your workouts, meals, weight and sleep together and gives you one decision a day, with the numbers behind it.`
 
 **Keywords:** `workout,gym,calorie,macro,diet,fitness,protein,coach,training,nutrition,weight,barcode,strength`
 

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Sparkles, Users, ScanBarcode, Timer, Bot, ChevronDown } from 'lucide-react';
 import AccountNotice from '../components/AccountNotice.jsx';
+import { DecisionCard } from '../components/DecisionCard.jsx';
 import DisciplineHero from '../components/DisciplineHero.jsx';
 import PerformancePanel from '../components/PerformancePanel.jsx';
 import HeroWorkoutCard from '../components/HeroWorkoutCard.jsx';
@@ -12,6 +13,7 @@ import AthleteStoryCardModal from '../components/AthleteStoryCardModal.jsx';
 import StreakVaultModal from '../components/StreakVaultModal.jsx';
 import { getWorkoutForDay } from '../lib/workoutPlans.js';
 import { calculateCalories, today } from '../lib/calculations.js';
+import { decide } from '../lib/decisions.js';
 import { calculateGamification } from '../lib/streaks.js';
 import { calculateReadiness } from '../lib/readinessEngine.js';
 import { computeDiscipline } from '../lib/disciplineStats.js';
@@ -26,6 +28,7 @@ export default function TodayView({
   totals,
   onStartWorkout,
   onNavigate,
+  onDecision,
   onQuickWaterAdd,
   onQuickMealAdd,
   onSaveCheckin,
@@ -83,8 +86,22 @@ export default function TodayView({
     [entries, day, target, profile?.trainingFrequency]
   );
 
+  const decision = React.useMemo(
+    () => (isToday ? decide({ entries, profile, plan }) : null),
+    [isToday, entries, profile, plan]
+  );
+
   return (
     <div className="dz-today">
+      {/* GÜNÜN KARARI: kayıtlardan çıkan tek iş */}
+      {decision && (
+        <DecisionCard
+          result={decision}
+          onAct={(action) => (action.type === 'workout' ? onStartWorkout(plan) : onDecision(action))}
+          onSeeAll={() => onNavigate('progress', 'report')}
+        />
+      )}
+
       {/* 1. DİSİPLİN: seri, yolculuk günü, haftalık şerit */}
       <DisciplineHero
         name={profile?.name || t('today.champ')}

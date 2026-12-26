@@ -5,6 +5,7 @@ import AccountNotice from '../components/AccountNotice.jsx';
 import AiQuotaNote from '../components/AiQuotaNote.jsx';
 import { askCoach } from '../lib/aiCoach.js';
 import { aiAvailable, buildContext } from '../lib/api.js';
+import { decide, decisionContext } from '../lib/decisions.js';
 import { useI18n } from '../lib/i18n.js';
 
 export default function CoachView({
@@ -100,7 +101,7 @@ export default function CoachView({
     setBusy(true);
 
     try {
-      const context = buildContext({ entries, target, totals, days: 14 });
+      const context = [buildContext({ entries, target, totals, days: 14 }), decisionContext(decide({ entries, profile }))].filter(Boolean).join('\n');
       const answer = await askCoach(profile, context, q.trim());
       setMessages((prev) => [...prev, { sender: 'coach', text: answer }]);
     } catch (err) {

@@ -130,6 +130,9 @@ export function calculateTDEE(profile = {}) {
   return Math.round(bmr * multiplier);
 }
 
+/** Günün kararıyla uygulanan kişisel düzeltmenin sınırı (kcal) */
+export const MAX_CALORIE_ADJUST = 400;
+
 /**
  * Calculates daily target calories based on user goal (recomp, gain, cut).
  */
@@ -138,7 +141,10 @@ export function calculateCalories(profile = {}) {
   if (!tdee) return null;
 
   const goal = profile.goal || 'recomp';
-  const adjustment = FITNESS_GOALS[goal]?.calAdjustment ?? 0;
+  const personal = Math.max(-MAX_CALORIE_ADJUST, Math.min(MAX_CALORIE_ADJUST, Number(profile.calorieAdjust) || 0));
+  const total = (FITNESS_GOALS[goal]?.calAdjustment ?? 0) + personal;
+  // Büyüme çağında kalori açığı hedeflenmez
+  const adjustment = Number(profile.age) < 18 ? Math.max(0, total) : total;
 
   return Math.max(1200, Math.round(tdee + adjustment));
 }

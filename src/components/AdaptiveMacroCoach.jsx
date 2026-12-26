@@ -18,7 +18,7 @@ const SHOPPING_ITEMS = [
   { id: 'yesillik', label: 'Yeşillik, limon, zeytinyağı', cat: 'Yağ ve sebze' }
 ];
 
-export default function AdaptiveMacroCoach({ profile, entries, target }) {
+export default function AdaptiveMacroCoach({ profile, entries, target, onDecision }) {
   const [checkedItems, setCheckedItems] = useState(() => {
     try {
       return JSON.parse(localStorage.getItem('fit-shopping-checked')) || [];
@@ -61,6 +61,16 @@ export default function AdaptiveMacroCoach({ profile, entries, target }) {
             ['Aldığın ortalama', adaptive.avgIntake ? `${adaptive.avgIntake} kcal` : '–', `${adaptive.loggedDays} gün kayıt`]
           ]}
         />
+        {Number(profile.calorieAdjust) ? (
+          <div className="dz-stack dz-stack--tight">
+            <p className="dz-sub">
+              Hedefin, Günün kararı ile {profile.calorieAdjust > 0 ? '+' : ''}{profile.calorieAdjust} kcal değiştirildi.
+            </p>
+            <button type="button" className="dz-linkBtn" onClick={() => onDecision({ type: 'calories', calorieAdjust: 0 })}>
+              Formüldeki hedefe dön
+            </button>
+          </div>
+        ) : null}
       </Card>
 
       <Card

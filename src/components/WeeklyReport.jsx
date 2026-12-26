@@ -1,9 +1,13 @@
 import React, { useMemo, useState } from 'react';
 import { Check, Loader2 } from 'lucide-react';
 import { Card, Ring, Tiles } from './ui.jsx';
+import { DecisionList } from './DecisionCard.jsx';
 import AiQuotaNote from './AiQuotaNote.jsx';
 import { useI18n } from '../lib/i18n.js';
-import { callAI, buildContext } from '../lib/api.js';
+import { aiAvailable, callAI, buildContext } from '../lib/api.js';
+import { decide, decisionContext } from '../lib/decisions.js';
+import { getWorkoutForDay } from '../lib/workoutPlans.js';
+import AccountNotice from './AccountNotice.jsx';
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -21,7 +25,7 @@ function lastDays(n) {
  * Haftalık rapor: son 7 günün yerel istatistikleri + AI teşhisi ("neden ilerlemiyorum?").
  * AI raporu 'report' kaydı olarak saklanır.
  */
-export default function WeeklyReport({ profile, entries, target, onSaveReport }) {
+export default function WeeklyReport({ profile, entries, target, onSaveReport, onDecision, onStartWorkout }) {
   const { speechLang } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -60,6 +64,9 @@ export default function WeeklyReport({ profile, entries, target, onSaveReport })
     return { workoutDays, loggedDays, avgProtein, avgSleep, weightDelta, heat };
   }, [entries, since, days]);
 
+  const plan = getWorkoutForDay(profile.training || 'home', (new Date().getDay() + 6) % 7);
+  const decision = decide({ entries, profile, plan });
+
   const latestReport = (entries.report || [])[0];
   const report = latestReport?.payload;
   const reportIsFresh = latestReport && latestReport.day >= since;
@@ -70,7 +77,7 @@ export default function WeeklyReport({ profile, entries, target, onSaveReport })
     try {
       const res = await callAI('weekly', {
         profile,
-        context: buildContext({ entries, target, days: 7 }) + `\nHaftalık hedef antrenman günü: ${profile.trainingFrequency || 4}`
+        context: buildContext({ entries, target, days: 7 }) + `\n${decisionContext(decision)}\nHaftalık hedef antrenman günü: ${profile.trainingFrequency || 4}`
       });
       const d = res.data || {};
       onSaveReport({
@@ -93,6 +100,8 @@ export default function WeeklyReport({ profile, entries, target, onSaveReport })
 
   return (
     <div className="dz-stack">
+      <DecisionList result={decision} onAct={(action) => (action.type === 'workout' ? onStartWorkout(plan) : onDecision(action))} />
+
       <Card title="Son 7 gün">
         <Tiles
           items={[
@@ -177,15 +186,21 @@ export default function WeeklyReport({ profile, entries, target, onSaveReport })
 
       {error && <p className="dz-msg dz-msg--error" role="alert">{error}</p>}
 
-      <button type="button" className="fx-btn fx-btn--primary fx-btn--block" onClick={generate} disabled={busy}>
-        {busy && <Loader2 size={18} className="dz-spin" aria-hidden="true" />}
-        {busy ? 'Haftan inceleniyor…' : reportIsFresh ? 'Raporu güncelle' : 'Haftalık AI raporu oluştur'}
-      </button>
-      <div className="dz-centerRow">
-        <AiQuotaNote />
-      </div>
-      {stats.loggedDays < 3 && (
-        <p className="dz-footnote">Daha isabetli bir rapor için haftada en az 3 gün öğün kaydı gir.</p>
+      {aiAvailable() ? (
+        <>
+          <button type="button" className="fx-btn fx-btn--primary fx-btn--block" onClick={generate} disabled={busy}>
+            {busy && <Loader2 size={18} className="dz-spin" aria-hidden="true" />}
+            {busy ? 'Haftan inceleniyor…' : reportIsFresh ? 'Raporu güncelle' : 'Haftalık AI raporu oluştur'}
+          </button>
+          <div className="dz-centerRow">
+            <AiQuotaNote />
+          </div>
+          {stats.loggedDays < 3 && (
+            <p className="dz-footnote">Daha isabetli bir rapor için haftada en az 3 gün öğün kaydı gir.</p>
+          )}
+        </>
+      ) : (
+        <AccountNotice />
       )}
     </div>
   );

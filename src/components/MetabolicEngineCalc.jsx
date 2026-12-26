@@ -27,7 +27,9 @@ export default function MetabolicEngineCalc({ profile = {} }) {
   const usesLeanMass = bodyFat >= 4 && bodyFat <= 55;
   const bmr = usesLeanMass ? calculateKatchMcArdleBMR(weight, bodyFat) : calculateBMR(form);
   const tdee = bmr ? Math.round(bmr * ACTIVITY_LEVELS[form.activity].multiplier) : null;
-  const kcal = tdee ? Math.max(1200, tdee + GOALS.find(([id]) => id === goal)[2]) : null;
+  const delta = GOALS.find(([id]) => id === goal)[2];
+  // Büyüme çağında kalori açığı hedeflenmez
+  const kcal = tdee ? Math.max(1200, tdee + (Number(form.age) < 18 ? Math.max(0, delta) : delta)) : null;
   const protein = weight ? targets({ weight, goal }).protein : 0;
   const fat = Math.round(weight * 0.8);
   const carbs = kcal ? Math.max(50, Math.round((kcal - protein * 4 - fat * 9) / 4)) : 0;
@@ -72,7 +74,7 @@ export default function MetabolicEngineCalc({ profile = {} }) {
           items={[
             ['Dinlenirken', bmr ? `${bmr} kcal` : '–', 'BMR'],
             ['Günlük harcama', tdee ? `${tdee} kcal` : '–', 'TDEE'],
-            ['Hedef', kcal ? `${kcal} kcal` : '–', 'günde']
+            ['Formül hedefi', kcal ? `${kcal} kcal` : '–', 'günde']
           ]}
         />
         {kcal ? (
